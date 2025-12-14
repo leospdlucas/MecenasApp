@@ -169,8 +169,8 @@ class SubscriptionCheckoutRequest(BaseModel):
 
 # ============== HELPER FUNCTIONS ==============
 async def get_current_user(
-    request: Request = None,
-    x_dev_email: Optional[str] = Header(None)
+    request: Request,
+    x_dev_email: Optional[str] = Header(None, alias="X-Dev-Email")
 ) -> Optional[User]:
     """
     Get current user from either:

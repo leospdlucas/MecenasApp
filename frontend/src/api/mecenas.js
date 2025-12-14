@@ -15,6 +15,9 @@ export const worksAPI = {
 };
 
 export const campaignsAPI = {
+  list: (status) => api.get('/campaigns', { params: { status } }),
+  getById: (id) => api.get(`/campaigns/${id}`),
+  create: (data) => api.post('/campaigns', data),
   createCheckout: (id, amountBrl) => api.post(`/campaigns/${id}/pledges/checkout`, { amountBrl }),
 };
 

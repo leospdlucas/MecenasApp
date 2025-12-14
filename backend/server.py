@@ -179,26 +179,33 @@ async def get_current_user(
     
     OAuth2 takes precedence if both are provided.
     """
-    # Try OAuth2 first
+    # Try OAuth2 first (production mode)
     if token:
         try:
             token_data = decode_token(token)
             user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
             if user_doc:
                 user_doc = deserialize_datetime(user_doc, ['created_at'])
-                return User(**{k: v for k, v in user_doc.items() if k != 'password_hash'})
-        except:
-            pass  # Fallback to dev mode
+                # Create User object without password_hash
+                user_dict = {k: v for k, v in user_doc.items() if k != 'password_hash'}
+                return User(**user_dict)
+        except HTTPException:
+            # Token invalid, continue to dev mode fallback
+            pass
+        except Exception as e:
+            logger.error(f"Error decoding token: {str(e)}")
+            pass
     
-    # Fallback to dev mode
+    # Fallback to dev mode (X-Dev-Email header)
     if not x_dev_email:
         return None
     
     user_doc = await db.users.find_one({"email": x_dev_email}, {"_id": 0})
     if user_doc:
-        if isinstance(user_doc.get('created_at'), str):
-            user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
-        return User(**{k: v for k, v in user_doc.items() if k != 'password_hash'})
+        user_doc = deserialize_datetime(user_doc, ['created_at'])
+        # Remove password_hash if exists
+        user_dict = {k: v for k, v in user_doc.items() if k != 'password_hash'}
+        return User(**user_dict)
     
     # Create new user in dev mode
     new_user = User(email=x_dev_email)

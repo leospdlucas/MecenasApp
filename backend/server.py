@@ -168,9 +168,9 @@ class SubscriptionCheckoutRequest(BaseModel):
     plan: str
 
 # ============== HELPER FUNCTIONS ==============
-async def get_current_user(
+async def get_current_user_hybrid(
     x_dev_email: Optional[str] = Header(None),
-    token: Optional[str] = Depends(oauth2_scheme)
+    authorization: Optional[str] = Header(None)
 ) -> Optional[User]:
     """
     Get current user from either:

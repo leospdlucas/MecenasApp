@@ -179,11 +179,15 @@ async def get_current_user(
     OAuth2 takes precedence if both are provided.
     """
     # Try OAuth2 first
-    if token_data:
-        user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
-        if user_doc:
-            user_doc = deserialize_datetime(user_doc, ['created_at'])
-            return User(**{k: v for k, v in user_doc.items() if k != 'password_hash'})
+    if token:
+        try:
+            token_data = decode_token(token)
+            user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
+            if user_doc:
+                user_doc = deserialize_datetime(user_doc, ['created_at'])
+                return User(**{k: v for k, v in user_doc.items() if k != 'password_hash'})
+        except:
+            pass  # Fallback to dev mode
     
     # Fallback to dev mode
     if not x_dev_email:

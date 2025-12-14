@@ -10,11 +10,11 @@ import { ptBR } from 'date-fns/locale';
 const CampaignCard = ({ work, campaign }) => {
   const navigate = useNavigate();
 
-  // Mock data para demonstração
-  const raisedAmount = Math.floor(Math.random() * campaign.metaBrl);
-  const progress = (raisedAmount / campaign.metaBrl) * 100;
+  // Real data from API
+  const raisedAmount = campaign.raised_brl || 0;
+  const progress = campaign.meta_brl > 0 ? (raisedAmount / campaign.meta_brl) * 100 : 0;
   const daysLeft = Math.ceil(
-    (new Date(campaign.deadlineAt) - new Date()) / (1000 * 60 * 60 * 24)
+    (new Date(campaign.deadline_at) - new Date()) / (1000 * 60 * 60 * 24)
   );
 
   const formatCurrency = (value) => {

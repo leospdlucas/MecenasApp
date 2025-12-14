@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Search, Filter, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { campaignsAPI } from '../api/mecenas';
 
 // Mock data - em produção, viria da API
 const mockCampaigns = [

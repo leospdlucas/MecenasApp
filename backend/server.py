@@ -337,7 +337,41 @@ async def get_work(work_id: str):
     return work_doc
 
 # ============== CAMPAIGNS ENDPOINTS ==============
-@api_router.get("/campaigns")
+@api_router.get(
+    "/campaigns",
+    tags=["Campanhas"],
+    summary="Listar Campanhas",
+    description="""
+    Lista todas as campanhas ativas com suas obras associadas.
+    
+    Cada campanha inclui:
+    - Informações da obra (título, categoria, descrição)
+    - Meta financeira e valor arrecadado
+    - Progresso (%)
+    - Prazo final
+    """,
+    responses={
+        200: {
+            "description": "Lista de campanhas",
+            "content": {
+                "application/json": {
+                    "example": [{
+                        "id": "campaign-123",
+                        "work_id": "work-456",
+                        "meta_brl": 20000000,
+                        "raised_brl": 5000000,
+                        "min_pledge_brl": 50000,
+                        "status": "ACTIVE",
+                        "work": {
+                            "titulo": "Romance das Estações",
+                            "categoria": "Literatura"
+                        }
+                    }]
+                }
+            }
+        }
+    }
+)
 async def list_campaigns(status: Optional[str] = None):
     """List all active campaigns with their works"""
     query = {}

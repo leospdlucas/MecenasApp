@@ -23,9 +23,44 @@ db = client.get_database(os.environ.get('DB_NAME', 'mecenas'))
 # Stripe configuration
 stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_xxx')
 
-# Create the main app
-app = FastAPI(title="Mecenas API", version="1.0.0")
-api_router = APIRouter(prefix="/api")
+# Create the main app with enhanced OpenAPI config
+app = FastAPI(
+    title="Mecenas API",
+    version="1.0.0",
+    description="""
+## 🎭 Mecenas - Plataforma de Financiamento Coletivo Cultural
+
+API REST para conectar artistas e criadores com apoiadores e parceiros.
+
+### Funcionalidades Principais:
+
+* **Obras**: Criação e gestão de projetos culturais
+* **Campanhas**: Financiamento coletivo com metas e prazos
+* **Doações**: Sistema de apoio via Stripe
+* **Ofertas**: Parceiros podem fazer propostas comerciais para autores
+* **Assinaturas**: Planos para parceiros acessarem recursos premium
+
+### Autenticação (Dev Mode)
+
+Use o header `X-Dev-Email` com qualquer email para autenticar.
+Para promover usuário a AUTHOR ou PARTNER, use `/api/users/promote`.
+
+### Roles Disponíveis:
+
+* **READER**: Pode doar e navegar campanhas
+* **AUTHOR**: Pode criar obras e campanhas
+* **PARTNER**: Pode fazer ofertas e assinar planos
+* **ADMIN**: Acesso total
+    """,
+    contact={
+        "name": "Mecenas Support",
+        "email": "support@mecenas.app",
+    },
+    license_info={
+        "name": "MIT",
+    },
+)
+api_router = APIRouter(prefix="/api", tags=["API"])
 
 # ============== ENUMS ==============
 class Role(str, Enum):

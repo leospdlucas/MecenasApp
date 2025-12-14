@@ -488,9 +488,8 @@ async def promote_user(email: str, role: Role):
         403: {"description": "Apenas autores podem criar obras"}
     }
 )
-async def create_work(work_data: WorkCreate, x_dev_email: Optional[str] = Header(None)):
+async def create_work(work_data: WorkCreate, user: User = Depends(get_current_user)):
     """Cria uma nova obra cultural (literatura, música, arte, etc)"""
-    user = await get_current_user(x_dev_email)
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     

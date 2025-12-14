@@ -193,14 +193,56 @@ def deserialize_datetime(doc: dict, fields: List[str]) -> dict:
     return doc
 
 # ============== HEALTH CHECK ==============
-@api_router.get("/health")
+@api_router.get(
+    "/health",
+    tags=["Sistema"],
+    summary="Health Check",
+    description="Verifica se a API está operacional",
+    responses={
+        200: {
+            "description": "API funcionando corretamente",
+            "content": {
+                "application/json": {
+                    "example": {"status": "ok", "service": "mecenas-api"}
+                }
+            }
+        }
+    }
+)
 async def health_check():
+    """Verifica o status da API"""
     return {"status": "ok", "service": "mecenas-api"}
 
 # ============== USER MANAGEMENT (DEV) ==============
-@api_router.post("/users/promote")
+@api_router.post(
+    "/users/promote",
+    tags=["Usuários"],
+    summary="Promover Usuário a Role",
+    description="""
+    Promove um usuário existente para um novo role.
+    
+    **⚠️ APENAS PARA DESENVOLVIMENTO**
+    
+    Roles disponíveis:
+    - READER: Pode doar e navegar
+    - AUTHOR: Pode criar obras
+    - PARTNER: Pode fazer ofertas
+    - ADMIN: Acesso completo
+    """,
+    responses={
+        200: {
+            "description": "Usuário promovido com sucesso",
+            "content": {
+                "application/json": {
+                    "example": {"ok": True, "roles": ["READER", "AUTHOR"]}
+                }
+            }
+        },
+        404: {"description": "Usuário não encontrado"}
+    }
+)
 async def promote_user(email: str, role: Role):
-    """Promote user to a role (DEV only)"""
+    """Adiciona um novo role a um usuário existente"""
     user_doc = await db.users.find_one({"email": email})
     if not user_doc:
         raise HTTPException(status_code=404, detail="User not found")

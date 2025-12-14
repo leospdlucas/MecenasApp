@@ -14,39 +14,175 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [useOAuth, setUseOAuth] = useState(false); // Toggle between OAuth and Dev mode
 
-  // Configure axios to always send the dev auth header
+  // Load user from localStorage on mount
   useEffect(() => {
-    const savedEmail = localStorage.getItem('mecenas_user_email');
-    if (savedEmail) {
-      setUser({ email: savedEmail });
-      axios.defaults.headers.common['X-Dev-Email'] = savedEmail;
+    const accessToken = localStorage.getItem('mecenas_access_token');
+    const devEmail = localStorage.getItem('mecenas_user_email');
+    
+    if (accessToken) {
+      // OAuth2 mode
+      setUseOAuth(true);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
+      // Fetch user data
+      fetchUserData();
+    } else if (devEmail) {
+      // Dev mode
+      setUser({ email: devEmail, role: localStorage.getItem('mecenas_user_role') });
+      axios.defaults.headers.common['X-Dev-Email'] = devEmail;
     }
     setLoading(false);
   }, []);
 
-  const login = (email, role) => {
+  const fetchUserData = async () => {
+    try {
+      const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/auth/me`);
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+      logout();
+    }
+  };
+
+  const loginOAuth = async (email, password) => {
+    try {
+      const formData = new FormData();
+      formData.append('username', email);
+      formData.append('password', password);
+
+      const response = await axios.post(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/auth/login`,
+        formData,
+        {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+        }
+      );
+
+      const { access_token, refresh_token } = response.data;
+      
+      localStorage.setItem('mecenas_access_token', access_token);
+      localStorage.setItem('mecenas_refresh_token', refresh_token);
+      
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      delete axios.defaults.headers.common['X-Dev-Email'];
+      
+      setUseOAuth(true);
+      await fetchUserData();
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Login error:', error);
+      return { 
+        success: false, 
+        error: error.response?.data?.detail || 'Login failed' 
+      };
+    }
+  };
+
+  const registerOAuth = async (email, password, role = 'READER') => {
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/auth/register`,
+        { email, password, role }
+      );
+
+      const { access_token, refresh_token } = response.data;
+      
+      localStorage.setItem('mecenas_access_token', access_token);
+      localStorage.setItem('mecenas_refresh_token', refresh_token);
+      
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      delete axios.defaults.headers.common['X-Dev-Email'];
+      
+      setUseOAuth(true);
+      await fetchUserData();
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Register error:', error);
+      return { 
+        success: false, 
+        error: error.response?.data?.detail || 'Registration failed' 
+      };
+    }
+  };
+
+  const loginDev = (email, role) => {
     localStorage.setItem('mecenas_user_email', email);
     localStorage.setItem('mecenas_user_role', role);
     setUser({ email, role });
     axios.defaults.headers.common['X-Dev-Email'] = email;
+    delete axios.defaults.headers.common['Authorization'];
+    setUseOAuth(false);
   };
 
   const logout = () => {
+    localStorage.removeItem('mecenas_access_token');
+    localStorage.removeItem('mecenas_refresh_token');
     localStorage.removeItem('mecenas_user_email');
     localStorage.removeItem('mecenas_user_role');
     setUser(null);
+    delete axios.defaults.headers.common['Authorization'];
     delete axios.defaults.headers.common['X-Dev-Email'];
+    setUseOAuth(false);
+  };
+
+  const refreshAccessToken = async () => {
+    try {
+      const refreshToken = localStorage.getItem('mecenas_refresh_token');
+      if (!refreshToken) {
+        logout();
+        return false;
+      }
+
+      const response = await axios.post(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/auth/refresh?refresh_token=${refreshToken}`
+      );
+
+      const { access_token, refresh_token: new_refresh_token } = response.data;
+      
+      localStorage.setItem('mecenas_access_token', access_token);
+      localStorage.setItem('mecenas_refresh_token', new_refresh_token);
+      
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      
+      return true;
+    } catch (error) {
+      console.error('Token refresh error:', error);
+      logout();
+      return false;
+    }
+  };
+
+  const isAuthor = () => {
+    if (!user) return false;
+    if (useOAuth) {
+      return user.roles && user.roles.includes('AUTHOR');
+    }
+    return user.role === 'AUTHOR';
+  };
+
+  const isPartner = () => {
+    if (!user) return false;
+    if (useOAuth) {
+      return user.roles && user.roles.includes('PARTNER');
+    }
+    return user.role === 'PARTNER';
   };
 
   const value = {
     user,
-    login,
-    logout,
     loading,
-    isAuthor: () => user && localStorage.getItem('mecenas_user_role') === 'AUTHOR',
-    isPartner: () => user && localStorage.getItem('mecenas_user_role') === 'PARTNER',
+    useOAuth,
+    loginOAuth,
+    registerOAuth,
+    loginDev,
+    logout,
+    refreshAccessToken,
+    isAuthor,
+    isPartner,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 };

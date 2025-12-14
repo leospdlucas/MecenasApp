@@ -16,7 +16,8 @@ from auth import (
     Token, UserRegister, UserLogin, TokenData,
     get_password_hash, verify_password,
     create_access_token, create_refresh_token, decode_token,
-    get_current_user_oauth2, get_current_user_optional
+    get_current_user_oauth2, get_current_user_optional,
+    oauth2_scheme
 )
 
 ROOT_DIR = Path(__file__).parent

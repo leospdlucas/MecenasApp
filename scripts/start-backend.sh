@@ -1,6 +1,6 @@
 #!/bin/bash
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
-export PATH=$JAVA_HOME/bin:$PATH
+export PATH=/tmp/apache-maven-3.9.5/bin:$JAVA_HOME/bin:$PATH
 
 cd /app/Mecenas-App-Java/server
 
@@ -9,5 +9,5 @@ if [ -f .env ]; then
   export $(cat .env | grep -v '^#' | xargs)
 fi
 
-# Iniciar Spring Boot
-java -jar target/server-0.2.1.jar --server.port=8080
+# Iniciar com maven spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8080"

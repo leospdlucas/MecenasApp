@@ -46,8 +46,26 @@ const CreateWork = () => {
         descricao: formData.descricao,
       };
 
-      const response = await worksAPI.create(workData);
+      const workResponse = await worksAPI.create(workData);
       toast.success('Obra criada com sucesso!');
+      
+      // Criar campanha se os dados foram preenchidos
+      if (formData.metaBrl && formData.minPledgeBrl) {
+        try {
+          const campaignData = {
+            work_id: workResponse.data.id,
+            meta_brl: parseInt(formData.metaBrl) * 100, // converter para centavos
+            min_pledge_brl: parseInt(formData.minPledgeBrl) * 100,
+            deadline_days: parseInt(formData.deadlineDays) || 30,
+          };
+          await campaignsAPI.create(campaignData);
+          toast.success('Campanha criada com sucesso!');
+        } catch (error) {
+          console.error('Erro ao criar campanha:', error);
+          toast.warning('Obra criada, mas houve erro ao criar a campanha');
+        }
+      }
+      
       navigate('/author/dashboard');
     } catch (error) {
       console.error('Erro ao criar obra:', error);

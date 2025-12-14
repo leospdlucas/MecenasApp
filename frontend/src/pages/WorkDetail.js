@@ -1,0 +1,217 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Progress } from '../components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Avatar, AvatarFallback } from '../components/ui/avatar';
+import { Badge } from '../components/ui/badge';
+import { Calendar, Target, Users, Heart, Share2, ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
+import { campaignsAPI } from '../api/mecenas';
+
+const WorkDetail = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [donationAmount, setDonationAmount] = useState('');
+
+  // Mock data - em produção viria da API
+  const work = {
+    id: 1,
+    titulo: 'Romance das Estações',
+    categoria: 'Literatura',
+    descricao: 'Uma história envolvente sobre mudanças, perdas e novos começos que atravessa as quatro estações do ano. Um romance que explora as transformações da vida e como cada estação traz suas próprias lições.',
+    autor: { nome: 'Maria Silva', email: 'autor@mecenas.app' },
+  };
+
+  const campaign = {
+    id: 1,
+    metaBrl: 20000000,
+    minPledgeBrl: 50000,
+    deadlineAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+
+  const raisedAmount = 5000000;
+  const progress = (raisedAmount / campaign.metaBrl) * 100;
+  const daysLeft = 30;
+  const backersCount = 42;
+
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(value / 100);
+  };
+
+  const handleDonate = async () => {
+    if (!user) {
+      toast.error('Faça login para apoiar este projeto');
+      return;
+    }
+
+    const amount = parseInt(donationAmount) * 100;
+    if (!amount || amount < campaign.minPledgeBrl) {
+      toast.error(`O valor mínimo de doação é ${formatCurrency(campaign.minPledgeBrl)}`);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await campaignsAPI.createCheckout(campaign.id, amount);
+      if (response.data.url) {
+        toast.success('Redirecionando para pagamento...');
+        window.location.href = response.data.url;
+      }
+    } catch (error) {
+      console.error('Erro ao criar checkout:', error);
+      toast.error('Erro ao processar doação. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      <Button variant="ghost" onClick={() => navigate(-1)} className="mb-4">
+        <ArrowLeft className="w-4 h-4 mr-2" />
+        Voltar
+      </Button>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="w-full h-96 bg-gradient-to-br from-purple-400 to-blue-500 rounded-lg flex items-center justify-center mb-4">
+                <span className="text-white text-9xl">🎭</span>
+              </div>
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>
+                  <div className="flex items-center space-x-4 mb-4">
+                    <Badge variant="secondary">{work.categoria}</Badge>
+                    <div className="flex items-center space-x-2 text-gray-600">
+                      <Avatar className="w-6 h-6">
+                        <AvatarFallback className="text-xs">MS</AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm">por {work.autor.nome}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="icon">
+                    <Heart className="w-4 h-4" />
+                  </Button>
+                  <Button variant="outline" size="icon">
+                    <Share2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="about" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="about">Sobre</TabsTrigger>
+                  <TabsTrigger value="updates">Atualizações</TabsTrigger>
+                  <TabsTrigger value="backers">Apoiadores</TabsTrigger>
+                </TabsList>
+                <TabsContent value="about" className="space-y-4">
+                  <div>
+                    <h3 className="text-xl font-semibold mb-3">Sobre o Projeto</h3>
+                    <p className="text-gray-600 leading-relaxed">{work.descricao}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold mb-3">Objetivos</h3>
+                    <ul className="list-disc list-inside space-y-2 text-gray-600">
+                      <li>Finalizar a edição e revisão do manuscrito</li>
+                      <li>Produzir capa e ilustrações internas</li>
+                      <li>Impressão de 1000 cópias físicas</li>
+                      <li>Lançamento em formato digital</li>
+                    </ul>
+                  </div>
+                </TabsContent>
+                <TabsContent value="updates">
+                  <p className="text-gray-500 text-center py-8">Nenhuma atualização ainda.</p>
+                </TabsContent>
+                <TabsContent value="backers">
+                  <p className="text-gray-500 text-center py-8">{backersCount} apoiadores</p>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          <Card className="sticky top-4">
+            <CardHeader>
+              <CardTitle>Apoie Este Projeto</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div>
+                <div className="flex justify-between items-baseline mb-2">
+                  <span className="text-3xl font-bold text-purple-600">
+                    {formatCurrency(raisedAmount)}
+                  </span>
+                  <span className="text-sm text-gray-500">
+                    de {formatCurrency(campaign.metaBrl)}
+                  </span>
+                </div>
+                <Progress value={progress} className="h-3 mb-2" />
+                <p className="text-sm text-gray-600">{Math.round(progress)}% alcançado</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="flex items-center space-x-2 text-gray-600">
+                  <Users className="w-4 h-4" />
+                  <div>
+                    <p className="font-semibold">{backersCount}</p>
+                    <p className="text-xs">apoiadores</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2 text-gray-600">
+                  <Calendar className="w-4 h-4" />
+                  <div>
+                    <p className="font-semibold">{daysLeft}</p>
+                    <p className="text-xs">dias restantes</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t pt-4 space-y-3">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Valor da Doação (R$)</label>
+                  <Input
+                    type="number"
+                    placeholder={`Mínimo: ${formatCurrency(campaign.minPledgeBrl)}`}
+                    value={donationAmount}
+                    onChange={(e) => setDonationAmount(e.target.value)}
+                    min={campaign.minPledgeBrl / 100}
+                    data-testid="donation-input"
+                  />
+                </div>
+                <Button
+                  onClick={handleDonate}
+                  disabled={loading}
+                  className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                  data-testid="donate-btn"
+                >
+                  {loading ? 'Processando...' : 'Apoiar Agora'}
+                </Button>
+                <p className="text-xs text-gray-500 text-center">
+                  Pagamento seguro via Stripe
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default WorkDetail;

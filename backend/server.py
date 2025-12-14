@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Header
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,78 +6,487 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+from enum import Enum
+import stripe
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client.get_database(os.environ.get('DB_NAME', 'mecenas'))
 
-# Create the main app without a prefix
-app = FastAPI()
+# Stripe configuration
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_xxx')
 
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="Mecenas API", version="1.0.0")
 api_router = APIRouter(prefix="/api")
 
+# ============== ENUMS ==============
+class Role(str, Enum):
+    READER = "READER"
+    AUTHOR = "AUTHOR"
+    PARTNER = "PARTNER"
+    ADMIN = "ADMIN"
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+class WorkStatus(str, Enum):
+    DRAFT = "DRAFT"
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+
+class CampaignStatus(str, Enum):
+    DRAFT = "DRAFT"
+    ACTIVE = "ACTIVE"
+    FUNDED = "FUNDED"
+    FAILED = "FAILED"
+
+class OfferStatus(str, Enum):
+    DRAFT = "DRAFT"
+    SENT = "SENT"
+    ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
+
+# ============== MODELS ==============
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    email: str
+    roles: List[Role] = [Role.READER]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class Work(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    author_id: str
+    titulo: str
+    categoria: str
+    descricao: str
+    status: WorkStatus = WorkStatus.ACTIVE
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class Campaign(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    work_id: str
+    meta_brl: int  # em centavos
+    min_pledge_brl: int = 50000  # R$ 500 em centavos
+    raised_brl: int = 0
+    deadline_at: datetime
+    status: CampaignStatus = CampaignStatus.ACTIVE
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+class Pledge(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    campaign_id: str
+    user_id: str
+    valor_brl: int  # em centavos
+    status: str = "PENDING"  # PENDING, PAID, REFUNDED
+    stripe_session_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ContractOffer(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    work_id: str
+    partner_id: str
+    author_id: str
+    termos: Dict[str, Any] = {}
+    status: OfferStatus = OfferStatus.DRAFT
+    expira_em: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# ============== REQUEST/RESPONSE MODELS ==============
+class WorkCreate(BaseModel):
+    titulo: str
+    categoria: str
+    descricao: str
+
+class CampaignCreate(BaseModel):
+    work_id: str
+    meta_brl: int
+    min_pledge_brl: int = 50000
+    deadline_days: int = 30
+
+class PledgeCheckoutRequest(BaseModel):
+    amountBrl: int
+
+class OfferCreate(BaseModel):
+    workId: str
+    termos: Dict[str, Any] = {}
+    expiraEm: Optional[str] = None
+
+class SubscriptionCheckoutRequest(BaseModel):
+    plan: str
+
+# ============== HELPER FUNCTIONS ==============
+async def get_current_user(x_dev_email: Optional[str] = Header(None)) -> Optional[User]:
+    """Get or create user based on dev email header"""
+    if not x_dev_email:
+        return None
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    user_doc = await db.users.find_one({"email": x_dev_email}, {"_id": 0})
+    if user_doc:
+        if isinstance(user_doc.get('created_at'), str):
+            user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
+        return User(**user_doc)
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    # Create new user
+    new_user = User(email=x_dev_email)
+    doc = new_user.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.users.insert_one(doc)
+    return new_user
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+def serialize_datetime(doc: dict) -> dict:
+    """Convert datetime objects to ISO strings for MongoDB"""
+    for key, value in doc.items():
+        if isinstance(value, datetime):
+            doc[key] = value.isoformat()
+    return doc
 
-# Include the router in the main app
+def deserialize_datetime(doc: dict, fields: List[str]) -> dict:
+    """Convert ISO strings back to datetime objects"""
+    for field in fields:
+        if field in doc and isinstance(doc[field], str):
+            doc[field] = datetime.fromisoformat(doc[field])
+    return doc
+
+# ============== HEALTH CHECK ==============
+@api_router.get("/health")
+async def health_check():
+    return {"status": "ok", "service": "mecenas-api"}
+
+# ============== WORKS ENDPOINTS ==============
+@api_router.post("/works")
+async def create_work(work_data: WorkCreate, x_dev_email: Optional[str] = Header(None)):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    if Role.AUTHOR not in user.roles:
+        raise HTTPException(status_code=403, detail="Only authors can create works")
+    
+    work = Work(
+        author_id=user.id,
+        titulo=work_data.titulo,
+        categoria=work_data.categoria,
+        descricao=work_data.descricao
+    )
+    
+    doc = serialize_datetime(work.model_dump())
+    await db.works.insert_one(doc)
+    return {"id": work.id, "message": "Work created successfully"}
+
+@api_router.get("/works/{work_id}")
+async def get_work(work_id: str):
+    work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work_doc:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    work_doc = deserialize_datetime(work_doc, ['created_at'])
+    return work_doc
+
+# ============== CAMPAIGNS ENDPOINTS ==============
+@api_router.get("/campaigns")
+async def list_campaigns(status: Optional[str] = None):
+    """List all active campaigns with their works"""
+    query = {}
+    if status:
+        query["status"] = status
+    else:
+        query["status"] = CampaignStatus.ACTIVE
+    
+    campaigns = await db.campaigns.find(query, {"_id": 0}).to_list(100)
+    
+    # Enrich with work data
+    for campaign in campaigns:
+        campaign = deserialize_datetime(campaign, ['created_at', 'deadline_at'])
+        work = await db.works.find_one({"id": campaign["work_id"]}, {"_id": 0})
+        if work:
+            work = deserialize_datetime(work, ['created_at'])
+            campaign["work"] = work
+    
+    return campaigns
+
+@api_router.get("/campaigns/{campaign_id}")
+async def get_campaign(campaign_id: str):
+    campaign_doc = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign_doc:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    campaign_doc = deserialize_datetime(campaign_doc, ['created_at', 'deadline_at'])
+    
+    # Get associated work
+    work = await db.works.find_one({"id": campaign_doc["work_id"]}, {"_id": 0})
+    if work:
+        work = deserialize_datetime(work, ['created_at'])
+        campaign_doc["work"] = work
+    
+    return campaign_doc
+
+@api_router.post("/campaigns")
+async def create_campaign(
+    campaign_data: CampaignCreate,
+    x_dev_email: Optional[str] = Header(None)
+):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Verify work exists and belongs to user
+    work = await db.works.find_one({"id": campaign_data.work_id}, {"_id": 0})
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    if work["author_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Not your work")
+    
+    # Check if campaign already exists
+    existing = await db.campaigns.find_one({"work_id": campaign_data.work_id})
+    if existing:
+        raise HTTPException(status_code=400, detail="Campaign already exists for this work")
+    
+    campaign = Campaign(
+        work_id=campaign_data.work_id,
+        meta_brl=campaign_data.meta_brl,
+        min_pledge_brl=campaign_data.min_pledge_brl,
+        deadline_at=datetime.now(timezone.utc) + timedelta(days=campaign_data.deadline_days)
+    )
+    
+    doc = serialize_datetime(campaign.model_dump())
+    await db.campaigns.insert_one(doc)
+    return {"id": campaign.id, "message": "Campaign created successfully"}
+
+@api_router.post("/campaigns/{campaign_id}/pledges/checkout")
+async def create_pledge_checkout(
+    campaign_id: str,
+    pledge_data: PledgeCheckoutRequest,
+    x_dev_email: Optional[str] = Header(None)
+):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Get campaign
+    campaign_doc = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign_doc:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    campaign = Campaign(**deserialize_datetime(campaign_doc, ['created_at', 'deadline_at']))
+    
+    # Validate amount
+    if pledge_data.amountBrl < campaign.min_pledge_brl:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Minimum pledge is R$ {campaign.min_pledge_brl / 100:.2f}"
+        )
+    
+    # Create pledge
+    pledge = Pledge(
+        campaign_id=campaign_id,
+        user_id=user.id,
+        valor_brl=pledge_data.amountBrl
+    )
+    
+    doc = serialize_datetime(pledge.model_dump())
+    await db.pledges.insert_one(doc)
+    
+    # Get work for checkout description
+    work = await db.works.find_one({"id": campaign.work_id}, {"_id": 0})
+    work_title = work.get("titulo", "Projeto Cultural") if work else "Projeto Cultural"
+    
+    # Create Stripe Checkout Session
+    try:
+        base_url = os.environ.get('APP_BASE_URL', 'http://localhost:3000')
+        session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'brl',
+                    'product_data': {
+                        'name': f'Doação: {work_title}',
+                    },
+                    'unit_amount': pledge_data.amountBrl,
+                },
+                'quantity': 1,
+            }],
+            mode='payment',
+            success_url=f'{base_url}/works/{campaign.work_id}?paid=1',
+            cancel_url=f'{base_url}/works/{campaign.work_id}?canceled=1',
+            metadata={'pledge_id': pledge.id}
+        )
+        
+        # Update pledge with session ID
+        await db.pledges.update_one(
+            {"id": pledge.id},
+            {"$set": {"stripe_session_id": session.id}}
+        )
+        
+        return {"url": session.url}
+    except Exception as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Payment processing error")
+
+# ============== OFFERS ENDPOINTS ==============
+@api_router.post("/offers")
+async def create_offer(
+    offer_data: OfferCreate,
+    x_dev_email: Optional[str] = Header(None)
+):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    if Role.PARTNER not in user.roles:
+        raise HTTPException(status_code=403, detail="Only partners can create offers")
+    
+    # Get work and author
+    work = await db.works.find_one({"id": offer_data.workId}, {"_id": 0})
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    expira_em = datetime.now(timezone.utc) + timedelta(days=14)
+    if offer_data.expiraEm:
+        try:
+            expira_em = datetime.fromisoformat(offer_data.expiraEm)
+        except:
+            pass
+    
+    offer = ContractOffer(
+        work_id=offer_data.workId,
+        partner_id=user.id,
+        author_id=work["author_id"],
+        termos=offer_data.termos,
+        status=OfferStatus.SENT,
+        expira_em=expira_em
+    )
+    
+    doc = serialize_datetime(offer.model_dump())
+    await db.offers.insert_one(doc)
+    return {"id": offer.id, "status": offer.status}
+
+@api_router.post("/offers/{offer_id}/accept")
+async def accept_offer(offer_id: str, x_dev_email: Optional[str] = Header(None)):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    offer_doc = await db.offers.find_one({"id": offer_id}, {"_id": 0})
+    if not offer_doc:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    
+    if offer_doc["author_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Not your offer")
+    
+    await db.offers.update_one(
+        {"id": offer_id},
+        {"$set": {"status": OfferStatus.ACCEPTED}}
+    )
+    return {"ok": True, "message": "Offer accepted"}
+
+@api_router.post("/offers/{offer_id}/reject")
+async def reject_offer(offer_id: str, x_dev_email: Optional[str] = Header(None)):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    offer_doc = await db.offers.find_one({"id": offer_id}, {"_id": 0})
+    if not offer_doc:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    
+    if offer_doc["author_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Not your offer")
+    
+    await db.offers.update_one(
+        {"id": offer_id},
+        {"$set": {"status": OfferStatus.REJECTED}}
+    )
+    return {"ok": True, "message": "Offer rejected"}
+
+# ============== SUBSCRIPTIONS ENDPOINT ==============
+@api_router.post("/subscriptions/checkout")
+async def create_subscription_checkout(
+    sub_data: SubscriptionCheckoutRequest,
+    x_dev_email: Optional[str] = Header(None)
+):
+    user = await get_current_user(x_dev_email)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    if Role.PARTNER not in user.roles:
+        raise HTTPException(status_code=403, detail="Only partners can subscribe")
+    
+    # Price mapping
+    price_ids = {
+        'weekly': os.environ.get('STRIPE_PRICE_WEEKLY', 'price_weekly_test'),
+        'monthly': os.environ.get('STRIPE_PRICE_MONTHLY', 'price_monthly_test'),
+        'annual': os.environ.get('STRIPE_PRICE_ANNUAL', 'price_annual_test')
+    }
+    
+    price_id = price_ids.get(sub_data.plan, price_ids['monthly'])
+    
+    try:
+        base_url = os.environ.get('APP_BASE_URL', 'http://localhost:3000')
+        session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{'price': price_id, 'quantity': 1}],
+            mode='subscription',
+            success_url=f'{base_url}/partner/dashboard?sub=ok',
+            cancel_url=f'{base_url}/partner/dashboard?sub=cancel',
+            metadata={'user_id': user.id, 'plan': sub_data.plan}
+        )
+        
+        return {"url": session.url}
+    except Exception as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Subscription processing error")
+
+# ============== WEBHOOKS ==============
+@api_router.post("/webhooks/stripe")
+async def stripe_webhook(payload: dict):
+    """Handle Stripe webhooks"""
+    event_type = payload.get("type")
+    
+    if event_type == "checkout.session.completed":
+        session = payload.get("data", {}).get("object", {})
+        metadata = session.get("metadata", {})
+        
+        if "pledge_id" in metadata:
+            # Update pledge status
+            await db.pledges.update_one(
+                {"id": metadata["pledge_id"]},
+                {"$set": {"status": "PAID"}}
+            )
+            
+            # Update campaign raised amount
+            pledge = await db.pledges.find_one({"id": metadata["pledge_id"]}, {"_id": 0})
+            if pledge:
+                await db.campaigns.update_one(
+                    {"id": pledge["campaign_id"]},
+                    {"$inc": {"raised_brl": pledge["valor_brl"]}}
+                )
+    
+    return {"ok": True}
+
+# Include router
 app.include_router(api_router)
 
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
+# Logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'

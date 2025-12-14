@@ -258,8 +258,32 @@ async def promote_user(email: str, role: Role):
     return {"ok": True, "roles": current_roles}
 
 # ============== WORKS ENDPOINTS ==============
-@api_router.post("/works")
+@api_router.post(
+    "/works",
+    tags=["Obras"],
+    summary="Criar Nova Obra",
+    description="""
+    Cria uma nova obra cultural.
+    
+    **Requer**: Role AUTHOR
+    
+    Após criar a obra, você pode criar uma campanha de financiamento usando `/api/campaigns`.
+    """,
+    responses={
+        200: {
+            "description": "Obra criada com sucesso",
+            "content": {
+                "application/json": {
+                    "example": {"id": "uuid-123", "message": "Work created successfully"}
+                }
+            }
+        },
+        401: {"description": "Não autenticado"},
+        403: {"description": "Apenas autores podem criar obras"}
+    }
+)
 async def create_work(work_data: WorkCreate, x_dev_email: Optional[str] = Header(None)):
+    """Cria uma nova obra cultural (literatura, música, arte, etc)"""
     user = await get_current_user(x_dev_email)
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
@@ -278,8 +302,33 @@ async def create_work(work_data: WorkCreate, x_dev_email: Optional[str] = Header
     await db.works.insert_one(doc)
     return {"id": work.id, "message": "Work created successfully"}
 
-@api_router.get("/works/{work_id}")
+@api_router.get(
+    "/works/{work_id}",
+    tags=["Obras"],
+    summary="Obter Detalhes da Obra",
+    description="Retorna informações completas sobre uma obra específica",
+    responses={
+        200: {
+            "description": "Obra encontrada",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "id": "uuid-123",
+                        "author_id": "uuid-456",
+                        "titulo": "Romance das Estações",
+                        "categoria": "Literatura",
+                        "descricao": "Uma história sobre mudanças...",
+                        "status": "ACTIVE",
+                        "created_at": "2025-12-14T10:00:00Z"
+                    }
+                }
+            }
+        },
+        404: {"description": "Obra não encontrada"}
+    }
+)
 async def get_work(work_id: str):
+    """Busca uma obra pelo ID"""
     work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work_doc:
         raise HTTPException(status_code=404, detail="Work not found")

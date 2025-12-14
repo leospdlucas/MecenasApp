@@ -17,7 +17,7 @@ import { User, LogOut, LayoutDashboard, PlusCircle, Menu } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Navbar = () => {
-  const { user, login, logout, isAuthor, isPartner } = useAuth();
+  const { user, loginDev, logout, isAuthor, isPartner } = useAuth();
   const navigate = useNavigate();
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [email, setEmail] = useState('');

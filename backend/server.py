@@ -616,9 +616,9 @@ async def get_campaign(campaign_id: str):
 @api_router.post("/campaigns")
 async def create_campaign(
     campaign_data: CampaignCreate,
-    x_dev_email: Optional[str] = Header(None)
+    user: Optional[User] = Depends(get_current_user)
 ):
-    user = await get_current_user(x_dev_email)
+    # user already injected via Depends
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
@@ -678,9 +678,9 @@ async def create_campaign(
 async def create_pledge_checkout(
     campaign_id: str,
     pledge_data: PledgeCheckoutRequest,
-    x_dev_email: Optional[str] = Header(None)
+    user: Optional[User] = Depends(get_current_user)
 ):
-    user = await get_current_user(x_dev_email)
+    # user already injected via Depends
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
@@ -748,9 +748,9 @@ async def create_pledge_checkout(
 @api_router.post("/offers")
 async def create_offer(
     offer_data: OfferCreate,
-    x_dev_email: Optional[str] = Header(None)
+    user: Optional[User] = Depends(get_current_user)
 ):
-    user = await get_current_user(x_dev_email)
+    # user already injected via Depends
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
@@ -783,8 +783,8 @@ async def create_offer(
     return {"id": offer.id, "status": offer.status}
 
 @api_router.post("/offers/{offer_id}/accept")
-async def accept_offer(offer_id: str, x_dev_email: Optional[str] = Header(None)):
-    user = await get_current_user(x_dev_email)
+async def accept_offer(offer_id: str, user: Optional[User] = Depends(get_current_user)):
+    # user already injected via Depends
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
@@ -802,8 +802,8 @@ async def accept_offer(offer_id: str, x_dev_email: Optional[str] = Header(None))
     return {"ok": True, "message": "Offer accepted"}
 
 @api_router.post("/offers/{offer_id}/reject")
-async def reject_offer(offer_id: str, x_dev_email: Optional[str] = Header(None)):
-    user = await get_current_user(x_dev_email)
+async def reject_offer(offer_id: str, user: Optional[User] = Depends(get_current_user)):
+    # user already injected via Depends
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
@@ -824,9 +824,9 @@ async def reject_offer(offer_id: str, x_dev_email: Optional[str] = Header(None))
 @api_router.post("/subscriptions/checkout")
 async def create_subscription_checkout(
     sub_data: SubscriptionCheckoutRequest,
-    x_dev_email: Optional[str] = Header(None)
+    user: Optional[User] = Depends(get_current_user)
 ):
-    user = await get_current_user(x_dev_email)
+    # user already injected via Depends
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     

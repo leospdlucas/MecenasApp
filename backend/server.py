@@ -169,7 +169,7 @@ class SubscriptionCheckoutRequest(BaseModel):
 # ============== HELPER FUNCTIONS ==============
 async def get_current_user(
     x_dev_email: Optional[str] = Header(None),
-    token_data: Optional[TokenData] = Depends(get_current_user_optional)
+    token: Optional[str] = Depends(oauth2_scheme)
 ) -> Optional[User]:
     """
     Get current user from either:

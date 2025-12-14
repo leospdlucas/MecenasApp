@@ -441,7 +441,35 @@ async def create_campaign(
     await db.campaigns.insert_one(doc)
     return {"id": campaign.id, "message": "Campaign created successfully"}
 
-@api_router.post("/campaigns/{campaign_id}/pledges/checkout")
+@api_router.post(
+    "/campaigns/{campaign_id}/pledges/checkout",
+    tags=["Campanhas", "Pagamentos"],
+    summary="Criar Checkout de Doação",
+    description="""
+    Cria uma sessão de checkout do Stripe para doar a uma campanha.
+    
+    **Fluxo**:
+    1. Valida valor mínimo da doação
+    2. Cria pledge no banco
+    3. Gera sessão Stripe
+    4. Retorna URL de pagamento
+    
+    **Valores em centavos**: R$ 100,00 = 10000
+    """,
+    responses={
+        200: {
+            "description": "URL de checkout criada",
+            "content": {
+                "application/json": {
+                    "example": {"url": "https://checkout.stripe.com/..."}
+                }
+            }
+        },
+        400: {"description": "Valor abaixo do mínimo"},
+        401: {"description": "Não autenticado"},
+        404: {"description": "Campanha não encontrada"}
+    }
+)
 async def create_pledge_checkout(
     campaign_id: str,
     pledge_data: PledgeCheckoutRequest,

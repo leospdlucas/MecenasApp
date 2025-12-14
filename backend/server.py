@@ -162,6 +162,24 @@ def deserialize_datetime(doc: dict, fields: List[str]) -> dict:
 async def health_check():
     return {"status": "ok", "service": "mecenas-api"}
 
+# ============== USER MANAGEMENT (DEV) ==============
+@api_router.post("/users/promote")
+async def promote_user(email: str, role: Role):
+    """Promote user to a role (DEV only)"""
+    user_doc = await db.users.find_one({"email": email})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    current_roles = user_doc.get("roles", [])
+    if role not in current_roles:
+        current_roles.append(role)
+    
+    await db.users.update_one(
+        {"email": email},
+        {"$set": {"roles": current_roles}}
+    )
+    return {"ok": True, "roles": current_roles}
+
 # ============== WORKS ENDPOINTS ==============
 @api_router.post("/works")
 async def create_work(work_data: WorkCreate, x_dev_email: Optional[str] = Header(None)):

@@ -220,6 +220,173 @@ async def health_check():
     """Verifica o status da API"""
     return {"status": "ok", "service": "mecenas-api"}
 
+# ============== OAUTH2 AUTHENTICATION ==============
+@api_router.post(
+    "/auth/register",
+    tags=["Autenticação"],
+    summary="Registrar Novo Usuário",
+    description="""
+    Cria uma nova conta de usuário com email e senha.
+    
+    **Roles disponíveis no registro**:
+    - READER (padrão)
+    - AUTHOR
+    - PARTNER
+    
+    Após o registro, use `/auth/login` para obter tokens de acesso.
+    """,
+    response_model=Token,
+    responses={
+        200: {"description": "Usuário criado e tokens gerados"},
+        400: {"description": "Email já cadastrado"}
+    }
+)
+async def register(user_data: UserRegister):
+    """Registra um novo usuário e retorna tokens JWT"""
+    # Check if user exists
+    existing = await db.users.find_one({"email": user_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create user with hashed password
+    hashed_password = get_password_hash(user_data.password)
+    user = User(
+        email=user_data.email,
+        roles=[Role(user_data.role)]
+    )
+    
+    user_doc = user.model_dump()
+    user_doc["password_hash"] = hashed_password
+    user_doc = serialize_datetime(user_doc)
+    await db.users.insert_one(user_doc)
+    
+    # Generate tokens
+    access_token = create_access_token(
+        data={"sub": user.email, "roles": [r.value for r in user.roles]}
+    )
+    refresh_token = create_refresh_token(
+        data={"sub": user.email}
+    )
+    
+    return Token(access_token=access_token, refresh_token=refresh_token)
+
+@api_router.post(
+    "/auth/login",
+    tags=["Autenticação"],
+    summary="Login (OAuth2)",
+    description="""
+    Faz login com email e senha, retorna tokens JWT.
+    
+    **Tokens retornados**:
+    - `access_token`: Token de acesso (válido por 30 minutos)
+    - `refresh_token`: Token de atualização (válido por 7 dias)
+    
+    Use o access_token no header: `Authorization: Bearer <token>`
+    """,
+    response_model=Token,
+    responses={
+        200: {"description": "Login bem-sucedido"},
+        401: {"description": "Credenciais inválidas"}
+    }
+)
+async def login(form_data: OAuth2PasswordRequestForm = Depends()):
+    """Autentica usuário e retorna tokens JWT"""
+    # Find user
+    user_doc = await db.users.find_one({"email": form_data.username}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # Verify password
+    if not verify_password(form_data.password, user_doc.get("password_hash", "")):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # Generate tokens
+    access_token = create_access_token(
+        data={"sub": user_doc["email"], "roles": user_doc.get("roles", [])}
+    )
+    refresh_token = create_refresh_token(
+        data={"sub": user_doc["email"]}
+    )
+    
+    return Token(access_token=access_token, refresh_token=refresh_token)
+
+@api_router.post(
+    "/auth/refresh",
+    tags=["Autenticação"],
+    summary="Renovar Access Token",
+    description="""
+    Usa o refresh_token para obter um novo access_token.
+    
+    Útil quando o access_token expira (após 30 minutos).
+    """,
+    response_model=Token,
+    responses={
+        200: {"description": "Tokens renovados"},
+        401: {"description": "Refresh token inválido ou expirado"}
+    }
+)
+async def refresh_token(refresh_token: str):
+    """Renova o access token usando o refresh token"""
+    try:
+        token_data = decode_token(refresh_token)
+        
+        # Get updated user roles
+        user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
+        if not user_doc:
+            raise HTTPException(status_code=401, detail="User not found")
+        
+        # Generate new tokens
+        access_token = create_access_token(
+            data={"sub": token_data.email, "roles": user_doc.get("roles", [])}
+        )
+        new_refresh_token = create_refresh_token(
+            data={"sub": token_data.email}
+        )
+        
+        return Token(access_token=access_token, refresh_token=new_refresh_token)
+    except HTTPException:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+@api_router.get(
+    "/auth/me",
+    tags=["Autenticação"],
+    summary="Obter Usuário Atual",
+    description="Retorna informações do usuário autenticado pelo token JWT",
+    responses={
+        200: {
+            "description": "Dados do usuário",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "email": "usuario@mecenas.app",
+                        "roles": ["READER", "AUTHOR"]
+                    }
+                }
+            }
+        },
+        401: {"description": "Não autenticado"}
+    }
+)
+async def get_me(current_user: TokenData = Depends(get_current_user_oauth2)):
+    """Retorna os dados do usuário autenticado"""
+    user_doc = await db.users.find_one({"email": current_user.email}, {"_id": 0, "password_hash": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return deserialize_datetime(user_doc, ['created_at'])
+
 # ============== USER MANAGEMENT (DEV) ==============
 @api_router.post(
     "/users/promote",

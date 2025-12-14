@@ -13,7 +13,7 @@ from enum import Enum
 import stripe
 from fastapi.security import OAuth2PasswordRequestForm
 from auth import (
-    Token, UserRegister, UserLogin,
+    Token, UserRegister, UserLogin, TokenData,
     get_password_hash, verify_password,
     create_access_token, create_refresh_token, decode_token,
     get_current_user_oauth2, get_current_user_optional

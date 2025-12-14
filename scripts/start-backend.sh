@@ -10,4 +10,4 @@ if [ -f .env ]; then
 fi
 
 # Iniciar com maven spring-boot:run
-mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8080"
+mvn spring-boot:run -DskipTests -Dmaven.test.skip=true -Dspring-boot.run.arguments="--server.port=8080"

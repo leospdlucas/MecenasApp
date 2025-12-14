@@ -61,11 +61,20 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Simula carregamento da API
-    setTimeout(() => {
-      setCampaigns(mockCampaigns);
-      setLoading(false);
-    }, 500);
+    // Carregar campanhas reais da API
+    const loadCampaigns = async () => {
+      try {
+        const response = await campaignsAPI.list('ACTIVE');
+        setCampaigns(response.data || mockCampaigns);
+      } catch (error) {
+        console.error('Erro ao carregar campanhas:', error);
+        // Fallback para mock data
+        setCampaigns(mockCampaigns);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadCampaigns();
   }, []);
 
   const filteredCampaigns = campaigns.filter((item) => {

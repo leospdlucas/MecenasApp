@@ -23,12 +23,14 @@ const Navbar = () => {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('AUTHOR');
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!email) {
       toast.error('Por favor, insira um email');
       return;
     }
-    login(email, role);
+    
+    // For now, use dev mode (you can add a toggle later)
+    loginDev(email, role);
     setShowLoginDialog(false);
     toast.success(`Conectado como ${role}`);
   };

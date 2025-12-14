@@ -174,13 +174,14 @@ async def get_current_user_hybrid(
 ) -> Optional[User]:
     """
     Get current user from either:
-    1. OAuth2 JWT token (production)
+    1. OAuth2 JWT token (production) - Authorization: Bearer <token>
     2. X-Dev-Email header (development)
     
     OAuth2 takes precedence if both are provided.
     """
     # Try OAuth2 first (production mode)
-    if token:
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.replace("Bearer ", "")
         try:
             token_data = decode_token(token)
             user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})

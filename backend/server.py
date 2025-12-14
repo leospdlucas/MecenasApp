@@ -167,8 +167,25 @@ class SubscriptionCheckoutRequest(BaseModel):
     plan: str
 
 # ============== HELPER FUNCTIONS ==============
-async def get_current_user(x_dev_email: Optional[str] = Header(None)) -> Optional[User]:
-    """Get or create user based on dev email header"""
+async def get_current_user(
+    x_dev_email: Optional[str] = Header(None),
+    token_data: Optional[TokenData] = Depends(get_current_user_optional)
+) -> Optional[User]:
+    """
+    Get current user from either:
+    1. OAuth2 JWT token (production)
+    2. X-Dev-Email header (development)
+    
+    OAuth2 takes precedence if both are provided.
+    """
+    # Try OAuth2 first
+    if token_data:
+        user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
+        if user_doc:
+            user_doc = deserialize_datetime(user_doc, ['created_at'])
+            return User(**{k: v for k, v in user_doc.items() if k != 'password_hash'})
+    
+    # Fallback to dev mode
     if not x_dev_email:
         return None
     
@@ -176,9 +193,9 @@ async def get_current_user(x_dev_email: Optional[str] = Header(None)) -> Optiona
     if user_doc:
         if isinstance(user_doc.get('created_at'), str):
             user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
-        return User(**user_doc)
+        return User(**{k: v for k, v in user_doc.items() if k != 'password_hash'})
     
-    # Create new user
+    # Create new user in dev mode
     new_user = User(email=x_dev_email)
     doc = new_user.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()

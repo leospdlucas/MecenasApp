@@ -215,6 +215,9 @@ async def get_current_user_hybrid(
     await db.users.insert_one(doc)
     return new_user
 
+# Alias for backward compatibility
+get_current_user = get_current_user_hybrid
+
 def serialize_datetime(doc: dict) -> dict:
     """Convert datetime objects to ISO strings for MongoDB"""
     for key, value in doc.items():

@@ -168,9 +168,9 @@ class SubscriptionCheckoutRequest(BaseModel):
     plan: str
 
 # ============== HELPER FUNCTIONS ==============
-async def get_current_user_hybrid(
-    x_dev_email: Optional[str] = Header(None, alias="X-Dev-Email"),
-    authorization: Optional[str] = Header(None, alias="Authorization")
+async def get_current_user(
+    request: Request = None,
+    x_dev_email: Optional[str] = Header(None)
 ) -> Optional[User]:
     """
     Get current user from either:
@@ -180,22 +180,24 @@ async def get_current_user_hybrid(
     OAuth2 takes precedence if both are provided.
     """
     # Try OAuth2 first (production mode)
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.replace("Bearer ", "")
-        try:
-            token_data = decode_token(token)
-            user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
-            if user_doc:
-                user_doc = deserialize_datetime(user_doc, ['created_at'])
-                # Create User object without password_hash
-                user_dict = {k: v for k, v in user_doc.items() if k != 'password_hash'}
-                return User(**user_dict)
-        except HTTPException:
-            # Token invalid, continue to dev mode fallback
-            pass
-        except Exception as e:
-            logger.error(f"Error decoding token: {str(e)}")
-            pass
+    if request:
+        authorization = request.headers.get("authorization")
+        if authorization and isinstance(authorization, str) and authorization.startswith("Bearer "):
+            token = authorization.replace("Bearer ", "")
+            try:
+                token_data = decode_token(token)
+                user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
+                if user_doc:
+                    user_doc = deserialize_datetime(user_doc, ['created_at'])
+                    # Create User object without password_hash
+                    user_dict = {k: v for k, v in user_doc.items() if k != 'password_hash'}
+                    return User(**user_dict)
+            except HTTPException:
+                # Token invalid, continue to dev mode fallback
+                pass
+            except Exception as e:
+                logger.error(f"Error decoding token: {str(e)}")
+                pass
     
     # Fallback to dev mode (X-Dev-Email header)
     if not x_dev_email:
@@ -214,9 +216,6 @@ async def get_current_user_hybrid(
     doc['created_at'] = doc['created_at'].isoformat()
     await db.users.insert_one(doc)
     return new_user
-
-# Alias for backward compatibility
-get_current_user = get_current_user_hybrid
 
 def serialize_datetime(doc: dict) -> dict:
     """Convert datetime objects to ISO strings for MongoDB"""

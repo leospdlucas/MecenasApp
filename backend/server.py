@@ -279,6 +279,70 @@ def deserialize_datetime(doc: dict, fields: List[str]) -> dict:
             doc[field] = datetime.fromisoformat(doc[field])
     return doc
 
+# ============== CPF/CNPJ VALIDATION ==============
+def validate_cpf(cpf: str) -> bool:
+    """Valida CPF brasileiro"""
+    # Remove caracteres não numéricos
+    cpf = ''.join(filter(str.isdigit, cpf))
+    
+    # CPF deve ter 11 dígitos
+    if len(cpf) != 11:
+        return False
+    
+    # CPFs inválidos conhecidos
+    if cpf in ['00000000000', '11111111111', '22222222222', '33333333333',
+               '44444444444', '55555555555', '66666666666', '77777777777',
+               '88888888888', '99999999999']:
+        return False
+    
+    # Validação do primeiro dígito verificador
+    sum_digits = sum(int(cpf[i]) * (10 - i) for i in range(9))
+    digit1 = (sum_digits * 10 % 11) % 10
+    if int(cpf[9]) != digit1:
+        return False
+    
+    # Validação do segundo dígito verificador
+    sum_digits = sum(int(cpf[i]) * (11 - i) for i in range(10))
+    digit2 = (sum_digits * 10 % 11) % 10
+    if int(cpf[10]) != digit2:
+        return False
+    
+    return True
+
+def validate_cnpj(cnpj: str) -> bool:
+    """Valida CNPJ brasileiro"""
+    # Remove caracteres não numéricos
+    cnpj = ''.join(filter(str.isdigit, cnpj))
+    
+    # CNPJ deve ter 14 dígitos
+    if len(cnpj) != 14:
+        return False
+    
+    # CNPJs inválidos conhecidos
+    if cnpj in ['00000000000000', '11111111111111', '22222222222222',
+                '33333333333333', '44444444444444', '55555555555555',
+                '66666666666666', '77777777777777', '88888888888888',
+                '99999999999999']:
+        return False
+    
+    # Validação do primeiro dígito verificador
+    weights1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    sum_digits = sum(int(cnpj[i]) * weights1[i] for i in range(12))
+    digit1 = (sum_digits % 11)
+    digit1 = 0 if digit1 < 2 else 11 - digit1
+    if int(cnpj[12]) != digit1:
+        return False
+    
+    # Validação do segundo dígito verificador
+    weights2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    sum_digits = sum(int(cnpj[i]) * weights2[i] for i in range(13))
+    digit2 = (sum_digits % 11)
+    digit2 = 0 if digit2 < 2 else 11 - digit2
+    if int(cnpj[13]) != digit2:
+        return False
+    
+    return True
+
 # ============== HEALTH CHECK ==============
 @api_router.get(
     "/health",

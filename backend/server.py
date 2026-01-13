@@ -133,7 +133,20 @@ class Pledge(BaseModel):
     stripe_session_id: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class ContractOffer(BaseModel):
+class Demo(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    work_id: str
+    file_name: str
+    file_path: str  # caminho local ou S3 URL
+    file_type: str  # 'pdf', 'image', 'audio', 'video', 'text'
+    mime_type: str
+    file_size: int  # bytes
+    is_public: bool = True
+    allowed_users: List[str] = []  # lista de user_ids com acesso (se privado)
+    access_expires_at: Optional[datetime] = None  # validade do acesso
+    watermark_enabled: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     work_id: str

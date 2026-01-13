@@ -147,6 +147,8 @@ class Demo(BaseModel):
     access_expires_at: Optional[datetime] = None  # validade do acesso
     watermark_enabled: bool = True
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ContractOffer(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     work_id: str

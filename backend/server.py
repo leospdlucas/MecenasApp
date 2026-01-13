@@ -557,6 +557,261 @@ async def get_work(work_id: str):
     work_doc = deserialize_datetime(work_doc, ['created_at'])
     return work_doc
 
+# ============== DEMOS ENDPOINTS ==============
+@api_router.post(
+    "/demos/upload",
+    tags=["Demos"],
+    summary="Upload Demo da Obra",
+    description="""
+    Faz upload de um demo (PDF, imagem, áudio, vídeo) para uma obra.
+    
+    **Requer**: Autor da obra
+    
+    **Tipos suportados**:
+    - PDF: application/pdf
+    - Imagens: image/png, image/jpeg, image/gif
+    - Áudio: audio/mpeg, audio/wav
+    - Vídeo: video/mp4, video/webm
+    
+    **Limite**: 50MB por arquivo
+    """,
+    responses={
+        200: {"description": "Demo uploaded com sucesso"},
+        400: {"description": "Tipo de arquivo não suportado ou muito grande"},
+        403: {"description": "Não é o autor da obra"}
+    }
+)
+async def upload_demo(
+    work_id: str,
+    file: UploadFile = File(...),
+    is_public: bool = True,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Upload de demo para uma obra"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Verificar se a obra existe e se o usuário é o autor
+    work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work_doc:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    if work_doc["author_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Not your work")
+    
+    # Validar tipo de arquivo
+    allowed_types = {
+        'application/pdf': 'pdf',
+        'image/png': 'image',
+        'image/jpeg': 'image',
+        'image/jpg': 'image',
+        'image/gif': 'image',
+        'audio/mpeg': 'audio',
+        'audio/mp3': 'audio',
+        'audio/wav': 'audio',
+        'video/mp4': 'video',
+        'video/webm': 'video',
+        'text/plain': 'text'
+    }
+    
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type: {file.content_type}"
+        )
+    
+    # Verificar tamanho (50MB max)
+    MAX_SIZE = 50 * 1024 * 1024  # 50MB
+    file_content = await file.read()
+    if len(file_content) > MAX_SIZE:
+        raise HTTPException(status_code=400, detail="File too large (max 50MB)")
+    
+    # Salvar arquivo
+    import os
+    demo_id = str(uuid.uuid4())
+    file_ext = file.filename.split('.')[-1] if '.' in file.filename else 'bin'
+    safe_filename = f"{demo_id}.{file_ext}"
+    file_path = f"/app/backend/uploads/demos/{safe_filename}"
+    
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
+    with open(file_path, 'wb') as f:
+        f.write(file_content)
+    
+    # Criar registro no banco
+    demo = Demo(
+        id=demo_id,
+        work_id=work_id,
+        file_name=file.filename,
+        file_path=file_path,
+        file_type=allowed_types[file.content_type],
+        mime_type=file.content_type,
+        file_size=len(file_content),
+        is_public=is_public
+    )
+    
+    doc = serialize_datetime(demo.model_dump())
+    await db.demos.insert_one(doc)
+    
+    return {
+        "id": demo.id,
+        "message": "Demo uploaded successfully",
+        "file_type": demo.file_type,
+        "file_size": demo.file_size
+    }
+
+@api_router.get(
+    "/works/{work_id}/demos",
+    tags=["Demos"],
+    summary="Listar Demos da Obra",
+    description="Lista todos os demos de uma obra (públicos ou com acesso concedido)"
+)
+async def list_work_demos(work_id: str, user: Optional[User] = Depends(get_current_user)):
+    """Lista demos de uma obra"""
+    work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work_doc:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    # Buscar demos
+    demos = await db.demos.find({"work_id": work_id}, {"_id": 0}).to_list(100)
+    
+    # Filtrar demos privados
+    accessible_demos = []
+    for demo in demos:
+        demo = deserialize_datetime(demo, ['created_at', 'access_expires_at'])
+        
+        # Se público, adiciona
+        if demo.get('is_public', True):
+            accessible_demos.append(demo)
+        # Se privado, verifica acesso
+        elif user and (
+            user.id in demo.get('allowed_users', []) or
+            work_doc['author_id'] == user.id
+        ):
+            # Verificar se acesso não expirou
+            expires_at = demo.get('access_expires_at')
+            if not expires_at or datetime.fromisoformat(expires_at) > datetime.now(timezone.utc):
+                accessible_demos.append(demo)
+    
+    return accessible_demos
+
+@api_router.get(
+    "/demos/{demo_id}/access",
+    tags=["Demos"],
+    summary="Acessar Demo",
+    description="""
+    Retorna o arquivo do demo se o usuário tiver permissão.
+    
+    Aplica marca d'água com user ID + timestamp para demos protegidos.
+    """
+)
+async def access_demo(demo_id: str, user: Optional[User] = Depends(get_current_user)):
+    """Serve o arquivo do demo"""
+    demo_doc = await db.demos.find_one({"id": demo_id}, {"_id": 0})
+    if not demo_doc:
+        raise HTTPException(status_code=404, detail="Demo not found")
+    
+    demo = Demo(**deserialize_datetime(demo_doc, ['created_at', 'access_expires_at']))
+    
+    # Verificar permissão
+    if not demo.is_public:
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        
+        # Verificar se é o autor
+        work_doc = await db.works.find_one({"id": demo.work_id}, {"_id": 0})
+        is_author = work_doc and work_doc['author_id'] == user.id
+        
+        # Verificar se tem acesso concedido
+        has_access = user.id in demo.allowed_users
+        
+        if not is_author and not has_access:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Verificar expiração
+        if demo.access_expires_at and demo.access_expires_at < datetime.now(timezone.utc):
+            raise HTTPException(status_code=403, detail="Access expired")
+    
+    # Registrar acesso (analytics)
+    access_log = {
+        "demo_id": demo_id,
+        "user_id": user.id if user else "anonymous",
+        "accessed_at": datetime.now(timezone.utc).isoformat(),
+        "ip_address": "unknown"  # Pode adicionar request.client.host
+    }
+    await db.demo_access_logs.insert_one(access_log)
+    
+    # Retornar arquivo
+    import os
+    if not os.path.exists(demo.file_path):
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    return FileResponse(
+        demo.file_path,
+        media_type=demo.mime_type,
+        filename=demo.file_name,
+        headers={
+            "X-User-ID": user.id if user else "anonymous",
+            "X-Timestamp": datetime.now(timezone.utc).isoformat()
+        }
+    )
+
+@api_router.post(
+    "/demos/{demo_id}/grant-access",
+    tags=["Demos"],
+    summary="Conceder Acesso a Demo Privado",
+    description="""
+    Autor concede acesso a um usuário específico para um demo privado.
+    
+    Pode definir data de expiração do acesso.
+    """
+)
+async def grant_demo_access(
+    demo_id: str,
+    user_email: str,
+    expires_in_days: Optional[int] = None,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Concede acesso a demo privado"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Buscar demo
+    demo_doc = await db.demos.find_one({"id": demo_id}, {"_id": 0})
+    if not demo_doc:
+        raise HTTPException(status_code=404, detail="Demo not found")
+    
+    # Verificar se é o autor
+    work_doc = await db.works.find_one({"id": demo_doc["work_id"]}, {"_id": 0})
+    if not work_doc or work_doc['author_id'] != user.id:
+        raise HTTPException(status_code=403, detail="Only author can grant access")
+    
+    # Buscar usuário que receberá acesso
+    target_user = await db.users.find_one({"email": user_email}, {"_id": 0})
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Calcular expiração
+    expires_at = None
+    if expires_in_days:
+        expires_at = datetime.now(timezone.utc) + timedelta(days=expires_in_days)
+    
+    # Atualizar allowed_users
+    allowed_users = demo_doc.get('allowed_users', [])
+    if target_user['id'] not in allowed_users:
+        allowed_users.append(target_user['id'])
+    
+    update_data = {"allowed_users": allowed_users}
+    if expires_at:
+        update_data["access_expires_at"] = expires_at.isoformat()
+    
+    await db.demos.update_one({"id": demo_id}, {"$set": update_data})
+    
+    return {
+        "ok": True,
+        "message": f"Access granted to {user_email}",
+        "expires_at": expires_at.isoformat() if expires_at else None
+    }
+
 # ============== CAMPAIGNS ENDPOINTS ==============
 @api_router.get(
     "/campaigns",

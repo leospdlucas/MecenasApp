@@ -203,6 +203,18 @@ class OfferCreate(BaseModel):
 class SubscriptionCheckoutRequest(BaseModel):
     plan: str
 
+# KYC Models
+class KYCSubmission(BaseModel):
+    full_name: str
+    cpf: Optional[str] = None
+    cnpj: Optional[str] = None
+    company_name: Optional[str] = None
+    birth_date: Optional[str] = None  # YYYY-MM-DD
+    phone: Optional[str] = None
+    address: Optional[Dict[str, str]] = None
+    terms_accepted: bool
+    privacy_accepted: bool
+
 # ============== HELPER FUNCTIONS ==============
 async def get_current_user(
     request: Request,

@@ -102,6 +102,26 @@ class User(BaseModel):
     email: str
     roles: List[Role] = [Role.READER]
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    # KYC Fields
+    full_name: Optional[str] = None
+    cpf: Optional[str] = None  # Pessoa Física
+    cnpj: Optional[str] = None  # Pessoa Jurídica
+    company_name: Optional[str] = None  # Razão Social (para CNPJ)
+    birth_date: Optional[str] = None  # YYYY-MM-DD
+    phone: Optional[str] = None
+    address: Optional[Dict[str, str]] = None  # {street, city, state, zip, country}
+    
+    # Terms & Privacy
+    terms_accepted: bool = False
+    terms_accepted_at: Optional[datetime] = None
+    privacy_accepted: bool = False
+    privacy_accepted_at: Optional[datetime] = None
+    
+    # KYC Status
+    kyc_status: str = "pending"  # pending, approved, rejected
+    kyc_verified_at: Optional[datetime] = None
+    kyc_rejection_reason: Optional[str] = None
 
 class Work(BaseModel):
     model_config = ConfigDict(extra="ignore")

@@ -531,6 +531,105 @@ async def get_me(current_user: TokenData = Depends(get_current_user_oauth2)):
     
     return deserialize_datetime(user_doc, ['created_at'])
 
+# ============== KYC ENDPOINTS ==============
+@api_router.post(
+    "/kyc/submit",
+    tags=["KYC"],
+    summary="Submeter Dados KYC",
+    description="""
+    Submete dados de KYC (Know Your Customer) para verificação.
+    
+    **Pessoa Física**: Fornecer CPF
+    **Pessoa Jurídica**: Fornecer CNPJ + Razão Social
+    
+    Ambos devem aceitar termos de uso e política de privacidade.
+    """,
+    responses={
+        200: {"description": "KYC submetido com sucesso"},
+        400: {"description": "CPF/CNPJ inválido ou dados faltando"}
+    }
+)
+async def submit_kyc(
+    kyc_data: KYCSubmission,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Submete dados de KYC"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Validar termos
+    if not kyc_data.terms_accepted or not kyc_data.privacy_accepted:
+        raise HTTPException(
+            status_code=400,
+            detail="Must accept terms and privacy policy"
+        )
+    
+    # Validar CPF ou CNPJ
+    if kyc_data.cpf:
+        if not validate_cpf(kyc_data.cpf):
+            raise HTTPException(status_code=400, detail="Invalid CPF")
+    
+    if kyc_data.cnpj:
+        if not validate_cnpj(kyc_data.cnpj):
+            raise HTTPException(status_code=400, detail="Invalid CNPJ")
+        if not kyc_data.company_name:
+            raise HTTPException(status_code=400, detail="Company name required for CNPJ")
+    
+    # Deve ter CPF ou CNPJ
+    if not kyc_data.cpf and not kyc_data.cnpj:
+        raise HTTPException(status_code=400, detail="CPF or CNPJ required")
+    
+    # Atualizar usuário
+    now = datetime.now(timezone.utc)
+    update_data = {
+        "full_name": kyc_data.full_name,
+        "cpf": kyc_data.cpf,
+        "cnpj": kyc_data.cnpj,
+        "company_name": kyc_data.company_name,
+        "birth_date": kyc_data.birth_date,
+        "phone": kyc_data.phone,
+        "address": kyc_data.address,
+        "terms_accepted": True,
+        "terms_accepted_at": now.isoformat(),
+        "privacy_accepted": True,
+        "privacy_accepted_at": now.isoformat(),
+        "kyc_status": "pending"
+    }
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": update_data}
+    )
+    
+    return {
+        "ok": True,
+        "message": "KYC submitted successfully",
+        "status": "pending"
+    }
+
+@api_router.get(
+    "/kyc/status",
+    tags=["KYC"],
+    summary="Status do KYC",
+    description="Retorna o status da verificação KYC do usuário"
+)
+async def get_kyc_status(user: Optional[User] = Depends(get_current_user)):
+    """Retorna status do KYC"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    
+    return {
+        "kyc_status": user_doc.get("kyc_status", "pending"),
+        "kyc_verified_at": user_doc.get("kyc_verified_at"),
+        "kyc_rejection_reason": user_doc.get("kyc_rejection_reason"),
+        "cpf_provided": bool(user_doc.get("cpf")),
+        "cnpj_provided": bool(user_doc.get("cnpj")),
+        "terms_accepted": user_doc.get("terms_accepted", False),
+        "privacy_accepted": user_doc.get("privacy_accepted", False)
+    }
+
 # ============== USER MANAGEMENT (DEV) ==============
 @api_router.post(
     "/users/promote",

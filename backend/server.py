@@ -128,6 +128,9 @@ class User(BaseModel):
     total_donated_brl: int = 0  # total em centavos
     campaigns_funded: int = 0  # número de campanhas financiadas com sucesso
     reputation_updated_at: Optional[datetime] = None
+    
+    # Partner Preferences (para role PARTNER)
+    partner_interests: Dict[str, Any] = {}  # {categories: [], budget_range: [], regions: []}
 
 class Work(BaseModel):
     model_config = ConfigDict(extra="ignore")

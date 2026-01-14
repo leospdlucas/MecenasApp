@@ -138,6 +138,9 @@ class Work(BaseModel):
     descricao: str
     status: WorkStatus = WorkStatus.ACTIVE
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    # Preferências de Matching
+    author_preferences: Dict[str, Any] = {}  # {tags: [], regions: [], partner_types: [], open_to_partners: bool}
 
 class Campaign(BaseModel):
     model_config = ConfigDict(extra="ignore")

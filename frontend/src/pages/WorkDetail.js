@@ -135,8 +135,9 @@ const WorkDetail = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="about" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="about">Sobre</TabsTrigger>
+                  <TabsTrigger value="demos">Demos ({demos.length})</TabsTrigger>
                   <TabsTrigger value="updates">Atualizações</TabsTrigger>
                   <TabsTrigger value="backers">Apoiadores</TabsTrigger>
                 </TabsList>

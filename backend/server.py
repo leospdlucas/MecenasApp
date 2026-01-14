@@ -1765,6 +1765,109 @@ async def get_matching_suggestions(user: Optional[User] = Depends(get_current_us
     
     return suggestions
 
+# ============== LIVES ENDPOINTS ==============
+@api_router.post(
+    "/lives/create",
+    tags=["Lives"],
+    summary="Criar Live",
+    description="""
+    Autor cria uma live para seus apoiadores.
+    
+    Plataformas suportadas: YouTube, Zoom, Google Meet, ou link customizado
+    """
+)
+async def create_live(
+    title: str,
+    description: str,
+    platform: str,
+    link: str,
+    scheduled_at: str,  # ISO format
+    work_id: Optional[str] = None,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Cria uma live"""
+    if not user or Role.AUTHOR not in user.roles:
+        raise HTTPException(status_code=403, detail="Only authors can create lives")
+    
+    live = Live(
+        author_id=user.id,
+        work_id=work_id,
+        title=title,
+        description=description,
+        platform=platform,
+        link=link,
+        scheduled_at=datetime.fromisoformat(scheduled_at)
+    )
+    
+    doc = serialize_datetime(live.model_dump())
+    await db.lives.insert_one(doc)
+    
+    # Notificar apoiadores (simplificado)
+    if work_id:
+        # Buscar apoiadores da campanha
+        campaign = await db.campaigns.find_one({"work_id": work_id}, {"_id": 0})
+        if campaign:
+            pledges = await db.pledges.find(
+                {"campaign_id": campaign["id"], "status": "PAID"},
+                {"_id": 0}
+            ).to_list(1000)
+            
+            supporter_ids = list(set(p["user_id"] for p in pledges))
+            for supporter_id in supporter_ids:
+                await create_notification(
+                    supporter_id,
+                    "live_scheduled",
+                    f"Nova Live: {title}",
+                    f"{user.email} agendou uma live para {scheduled_at}",
+                    f"/lives/{live.id}"
+                )
+    
+    return {"id": live.id, "message": "Live created", "link": link}
+
+@api_router.get(
+    "/lives",
+    tags=["Lives"],
+    summary="Listar Lives",
+    description="Lista lives agendadas e passadas"
+)
+async def list_lives(upcoming_only: bool = True):
+    """Lista lives"""
+    query = {}
+    if upcoming_only:
+        query["scheduled_at"] = {"$gte": datetime.now(timezone.utc).isoformat()}
+    
+    lives = await db.lives.find(query, {"_id": 0}).sort("scheduled_at", 1).to_list(50)
+    return [deserialize_datetime(live, ['created_at', 'scheduled_at', 'ended_at']) for live in lives]
+
+@api_router.post(
+    "/lives/{live_id}/register",
+    tags=["Lives"],
+    summary="Registrar Presença na Live",
+    description="Usuário registra que participará da live"
+)
+async def register_for_live(
+    live_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Registra presença em live"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    live_doc = await db.lives.find_one({"id": live_id}, {"_id": 0})
+    if not live_doc:
+        raise HTTPException(status_code=404, detail="Live not found")
+    
+    # Adicionar à lista de attendees
+    attendees = live_doc.get("attendees", [])
+    if user.id not in attendees:
+        attendees.append(user.id)
+        await db.lives.update_one(
+            {"id": live_id},
+            {"$set": {"attendees": attendees}}
+        )
+    
+    return {"ok": True, "message": "Registered for live"}
+
 # ============== SUBSCRIPTIONS ENDPOINT ==============
 @api_router.post("/subscriptions/checkout")
 async def create_subscription_checkout(

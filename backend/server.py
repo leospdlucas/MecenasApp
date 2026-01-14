@@ -349,6 +349,69 @@ def validate_cnpj(cnpj: str) -> bool:
     
     return True
 
+# ============== REPUTATION SYSTEM ==============
+def calculate_reputation_level(total_donated_brl: int, campaigns_funded: int) -> str:
+    """
+    Calcula o nível de reputação baseado em doações e campanhas financiadas.
+    
+    Níveis:
+    - Standard: início
+    - Bronze: R$ 1.000+ OU 3+ campanhas
+    - Silver: R$ 5.000+ OU 10+ campanhas
+    - Gold: R$ 20.000+ OU 25+ campanhas
+    - Diamond: R$ 50.000+ E 50+ campanhas
+    """
+    total_reais = total_donated_brl / 100
+    
+    if total_reais >= 50000 and campaigns_funded >= 50:
+        return "diamond"
+    elif total_reais >= 20000 or campaigns_funded >= 25:
+        return "gold"
+    elif total_reais >= 5000 or campaigns_funded >= 10:
+        return "silver"
+    elif total_reais >= 1000 or campaigns_funded >= 3:
+        return "bronze"
+    else:
+        return "standard"
+
+async def update_user_reputation(user_id: str):
+    """Atualiza a reputação de um usuário baseado em suas doações"""
+    # Buscar todas as doações PAID do usuário
+    pledges = await db.pledges.find({"user_id": user_id, "status": "PAID"}, {"_id": 0}).to_list(1000)
+    
+    total_donated = sum(p.get("valor_brl", 0) for p in pledges)
+    
+    # Contar campanhas únicas que foram financiadas com sucesso
+    unique_campaigns = set()
+    for pledge in pledges:
+        campaign_id = pledge.get("campaign_id")
+        if campaign_id:
+            campaign = await db.campaigns.find_one({"id": campaign_id, "status": "FUNDED"}, {"_id": 0})
+            if campaign:
+                unique_campaigns.add(campaign_id)
+    
+    campaigns_funded = len(unique_campaigns)
+    new_level = calculate_reputation_level(total_donated, campaigns_funded)
+    
+    # Atualizar usuário
+    await db.users.update_one(
+        {"id": user_id},
+        {
+            "$set": {
+                "reputation_level": new_level,
+                "total_donated_brl": total_donated,
+                "campaigns_funded": campaigns_funded,
+                "reputation_updated_at": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    )
+    
+    return {
+        "level": new_level,
+        "total_donated_brl": total_donated,
+        "campaigns_funded": campaigns_funded
+    }
+
 # ============== HEALTH CHECK ==============
 @api_router.get(
     "/health",

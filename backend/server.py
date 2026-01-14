@@ -275,6 +275,11 @@ class KYCSubmission(BaseModel):
     terms_accepted: bool
     privacy_accepted: bool
 
+class ChatMessageSend(BaseModel):
+    to_user_email: str
+    message: str
+    work_id: Optional[str] = None
+
 # ============== HELPER FUNCTIONS ==============
 async def get_current_user(
     request: Request,

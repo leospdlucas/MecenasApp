@@ -153,6 +153,9 @@ class Campaign(BaseModel):
     # Janelas de Tempo
     reading_window_days: int = 7  # Dias para leitura do demo antes de doar
     decision_window_days: int = 3  # Dias após meta atingida para decisões finais
+    
+    # Perks/Recompensas por Tier
+    perks: List[Dict[str, Any]] = []  # [{tier: "bronze", min_amount_brl: 50000, rewards: ["..."]}, ...]
 
 class Pledge(BaseModel):
     model_config = ConfigDict(extra="ignore")

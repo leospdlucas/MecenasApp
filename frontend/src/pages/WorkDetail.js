@@ -8,9 +8,11 @@ import { Progress } from '../components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
-import { Calendar, Target, Users, Heart, Share2, ArrowLeft } from 'lucide-react';
+import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import { campaignsAPI } from '../api/mecenas';
+import { campaignsAPI, worksAPI } from '../api/mecenas';
+import DemoViewer from '../components/DemoViewer';
+import axios from 'axios';
 
 const WorkDetail = () => {
   const { id } = useParams();

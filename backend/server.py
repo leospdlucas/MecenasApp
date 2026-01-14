@@ -149,6 +149,10 @@ class Campaign(BaseModel):
     deadline_at: datetime
     status: CampaignStatus = CampaignStatus.ACTIVE
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    # Janelas de Tempo
+    reading_window_days: int = 7  # Dias para leitura do demo antes de doar
+    decision_window_days: int = 3  # Dias após meta atingida para decisões finais
 
 class Pledge(BaseModel):
     model_config = ConfigDict(extra="ignore")

@@ -1455,9 +1455,7 @@ async def reject_offer(offer_id: str, user: Optional[User] = Depends(get_current
     description="Envia uma mensagem privada para outro usuário"
 )
 async def send_message(
-    to_user_email: str,
-    message: str,
-    work_id: Optional[str] = None,
+    msg_data: ChatMessageSend,
     user: Optional[User] = Depends(get_current_user)
 ):
     """Envia mensagem 1:1"""
@@ -1465,7 +1463,7 @@ async def send_message(
         raise HTTPException(status_code=401, detail="Unauthorized")
     
     # Buscar destinatário
-    to_user = await db.users.find_one({"email": to_user_email}, {"_id": 0})
+    to_user = await db.users.find_one({"email": msg_data.to_user_email}, {"_id": 0})
     if not to_user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -1473,12 +1471,21 @@ async def send_message(
     chat_message = ChatMessage(
         from_user_id=user.id,
         to_user_id=to_user["id"],
-        work_id=work_id,
-        message=message
+        work_id=msg_data.work_id,
+        message=msg_data.message
     )
     
     doc = serialize_datetime(chat_message.model_dump())
     await db.chat_messages.insert_one(doc)
+    
+    # Criar notificação
+    await create_notification(
+        to_user["id"],
+        "new_message",
+        "Nova mensagem",
+        f"{user.email} enviou uma mensagem",
+        f"/chat/{user.id}"
+    )
     
     return {
         "id": chat_message.id,

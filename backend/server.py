@@ -204,6 +204,9 @@ class CampaignCreate(BaseModel):
     meta_brl: int
     min_pledge_brl: int = 50000
     deadline_days: int = 30
+    reading_window_days: int = 7
+    decision_window_days: int = 3
+    perks: List[Dict[str, Any]] = []
 
 class PledgeCheckoutRequest(BaseModel):
     amountBrl: int

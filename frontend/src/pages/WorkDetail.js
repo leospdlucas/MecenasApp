@@ -8,9 +8,11 @@ import { Progress } from '../components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
-import { Calendar, Target, Users, Heart, Share2, ArrowLeft } from 'lucide-react';
+import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import { campaignsAPI } from '../api/mecenas';
+import { campaignsAPI, worksAPI } from '../api/mecenas';
+import DemoViewer from '../components/DemoViewer';
+import axios from 'axios';
 
 const WorkDetail = () => {
   const { id } = useParams();
@@ -18,6 +20,25 @@ const WorkDetail = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [donationAmount, setDonationAmount] = useState('');
+  const [demos, setDemos] = useState([]);
+  const [loadingDemos, setLoadingDemos] = useState(true);
+
+  useEffect(() => {
+    loadDemos();
+  }, [id]);
+
+  const loadDemos = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/works/${id}/demos`
+      );
+      setDemos(response.data);
+    } catch (error) {
+      console.error('Error loading demos:', error);
+    } finally {
+      setLoadingDemos(false);
+    }
+  };
 
   // Mock data - em produção viria da API
   const work = {
@@ -114,8 +135,9 @@ const WorkDetail = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="about" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="about">Sobre</TabsTrigger>
+                  <TabsTrigger value="demos">Demos ({demos.length})</TabsTrigger>
                   <TabsTrigger value="updates">Atualizações</TabsTrigger>
                   <TabsTrigger value="backers">Apoiadores</TabsTrigger>
                 </TabsList>
@@ -133,6 +155,24 @@ const WorkDetail = () => {
                       <li>Lançamento em formato digital</li>
                     </ul>
                   </div>
+                </TabsContent>
+                <TabsContent value="demos" className="space-y-4">
+                  {loadingDemos ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+                    </div>
+                  ) : demos.length > 0 ? (
+                    <div className="space-y-4">
+                      {demos.map((demo) => (
+                        <DemoViewer key={demo.id} demoId={demo.id} demo={demo} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                      <p className="text-gray-500">Nenhum demo disponível ainda</p>
+                    </div>
+                  )}
                 </TabsContent>
                 <TabsContent value="updates">
                   <p className="text-gray-500 text-center py-8">Nenhuma atualização ainda.</p>

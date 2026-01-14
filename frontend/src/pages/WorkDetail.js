@@ -20,6 +20,25 @@ const WorkDetail = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [donationAmount, setDonationAmount] = useState('');
+  const [demos, setDemos] = useState([]);
+  const [loadingDemos, setLoadingDemos] = useState(true);
+
+  useEffect(() => {
+    loadDemos();
+  }, [id]);
+
+  const loadDemos = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/works/${id}/demos`
+      );
+      setDemos(response.data);
+    } catch (error) {
+      console.error('Error loading demos:', error);
+    } finally {
+      setLoadingDemos(false);
+    }
+  };
 
   // Mock data - em produção viria da API
   const work = {

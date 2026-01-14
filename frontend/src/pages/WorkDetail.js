@@ -156,6 +156,24 @@ const WorkDetail = () => {
                     </ul>
                   </div>
                 </TabsContent>
+                <TabsContent value="demos" className="space-y-4">
+                  {loadingDemos ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+                    </div>
+                  ) : demos.length > 0 ? (
+                    <div className="space-y-4">
+                      {demos.map((demo) => (
+                        <DemoViewer key={demo.id} demoId={demo.id} demo={demo} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                      <p className="text-gray-500">Nenhum demo disponível ainda</p>
+                    </div>
+                  )}
+                </TabsContent>
                 <TabsContent value="updates">
                   <p className="text-gray-500 text-center py-8">Nenhuma atualização ainda.</p>
                 </TabsContent>

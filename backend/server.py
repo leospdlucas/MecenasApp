@@ -1409,6 +1409,116 @@ async def reject_offer(offer_id: str, user: Optional[User] = Depends(get_current
     )
     return {"ok": True, "message": "Offer rejected"}
 
+# ============== CHAT ENDPOINTS ==============
+@api_router.post(
+    "/chat/send",
+    tags=["Chat"],
+    summary="Enviar Mensagem 1:1",
+    description="Envia uma mensagem privada para outro usuário"
+)
+async def send_message(
+    to_user_email: str,
+    message: str,
+    work_id: Optional[str] = None,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Envia mensagem 1:1"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Buscar destinatário
+    to_user = await db.users.find_one({"email": to_user_email}, {"_id": 0})
+    if not to_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Criar mensagem
+    chat_message = ChatMessage(
+        from_user_id=user.id,
+        to_user_id=to_user["id"],
+        work_id=work_id,
+        message=message
+    )
+    
+    doc = serialize_datetime(chat_message.model_dump())
+    await db.chat_messages.insert_one(doc)
+    
+    return {
+        "id": chat_message.id,
+        "message": "Message sent",
+        "created_at": chat_message.created_at.isoformat()
+    }
+
+@api_router.get(
+    "/chat/conversations",
+    tags=["Chat"],
+    summary="Listar Conversas",
+    description="Lista todas as conversas do usuário (com últimas mensagens)"
+)
+async def list_conversations(user: Optional[User] = Depends(get_current_user)):
+    """Lista conversas do usuário"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Buscar mensagens enviadas ou recebidas
+    messages = await db.chat_messages.find({
+        "$or": [
+            {"from_user_id": user.id},
+            {"to_user_id": user.id}
+        ]
+    }, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Agrupar por conversa (outro usuário)
+    conversations = {}
+    for msg in messages:
+        msg = deserialize_datetime(msg, ['created_at'])
+        other_user_id = msg['to_user_id'] if msg['from_user_id'] == user.id else msg['from_user_id']
+        
+        if other_user_id not in conversations:
+            other_user = await db.users.find_one({"id": other_user_id}, {"_id": 0})
+            conversations[other_user_id] = {
+                "user_id": other_user_id,
+                "user_email": other_user.get("email"),
+                "user_name": other_user.get("full_name"),
+                "last_message": msg['message'],
+                "last_message_at": msg['created_at'],
+                "unread_count": 0
+            }
+        
+        # Contar não lidas
+        if msg['to_user_id'] == user.id and not msg.get('read', False):
+            conversations[other_user_id]['unread_count'] += 1
+    
+    return list(conversations.values())
+
+@api_router.get(
+    "/chat/messages/{other_user_id}",
+    tags=["Chat"],
+    summary="Obter Mensagens da Conversa",
+    description="Retorna todas as mensagens entre você e outro usuário"
+)
+async def get_conversation_messages(
+    other_user_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Retorna mensagens de uma conversa"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    messages = await db.chat_messages.find({
+        "$or": [
+            {"from_user_id": user.id, "to_user_id": other_user_id},
+            {"from_user_id": other_user_id, "to_user_id": user.id}
+        ]
+    }, {"_id": 0}).sort("created_at", 1).to_list(1000)
+    
+    # Marcar como lidas
+    await db.chat_messages.update_many(
+        {"from_user_id": other_user_id, "to_user_id": user.id, "read": False},
+        {"$set": {"read": True}}
+    )
+    
+    return [deserialize_datetime(msg, ['created_at']) for msg in messages]
+
 # ============== SUBSCRIPTIONS ENDPOINT ==============
 @api_router.post("/subscriptions/checkout")
 async def create_subscription_checkout(

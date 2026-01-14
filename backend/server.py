@@ -222,6 +222,21 @@ class Notification(BaseModel):
     read: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+# Lives
+class Live(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    author_id: str
+    work_id: Optional[str] = None
+    title: str
+    description: str
+    platform: str  # 'youtube', 'zoom', 'meet', 'custom'
+    link: str  # Link da live
+    scheduled_at: datetime
+    ended_at: Optional[datetime] = None
+    attendees: List[str] = []  # user_ids que confirmaram presença
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # ============== REQUEST/RESPONSE MODELS ==============
 class WorkCreate(BaseModel):
     titulo: str

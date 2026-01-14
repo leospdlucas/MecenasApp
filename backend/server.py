@@ -122,6 +122,12 @@ class User(BaseModel):
     kyc_status: str = "pending"  # pending, approved, rejected
     kyc_verified_at: Optional[datetime] = None
     kyc_rejection_reason: Optional[str] = None
+    
+    # Reputation System
+    reputation_level: str = "standard"  # standard, bronze, silver, gold, diamond
+    total_donated_brl: int = 0  # total em centavos
+    campaigns_funded: int = 0  # número de campanhas financiadas com sucesso
+    reputation_updated_at: Optional[datetime] = None
 
 class Work(BaseModel):
     model_config = ConfigDict(extra="ignore")

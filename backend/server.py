@@ -1531,6 +1531,80 @@ async def get_conversation_messages(
     
     return [deserialize_datetime(msg, ['created_at']) for msg in messages]
 
+# ============== NOTIFICATIONS ==============
+async def create_notification(user_id: str, type: str, title: str, message: str, link: Optional[str] = None):
+    """Helper para criar notificação"""
+    notif = Notification(
+        user_id=user_id,
+        type=type,
+        title=title,
+        message=message,
+        link=link
+    )
+    doc = serialize_datetime(notif.model_dump())
+    await db.notifications.insert_one(doc)
+    return notif.id
+
+@api_router.get(
+    "/notifications",
+    tags=["Notificações"],
+    summary="Listar Notificações",
+    description="Lista todas as notificações do usuário (não lidas primeiro)"
+)
+async def list_notifications(
+    limit: int = 50,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Lista notificações do usuário"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Buscar notificações (não lidas primeiro)
+    notifications = await db.notifications.find(
+        {"user_id": user.id},
+        {"_id": 0}
+    ).sort([("read", 1), ("created_at", -1)]).limit(limit).to_list(limit)
+    
+    return [deserialize_datetime(n, ['created_at']) for n in notifications]
+
+@api_router.post(
+    "/notifications/{notification_id}/read",
+    tags=["Notificações"],
+    summary="Marcar Como Lida",
+    description="Marca uma notificação como lida"
+)
+async def mark_notification_read(
+    notification_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Marca notificação como lida"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.notifications.update_one(
+        {"id": notification_id, "user_id": user.id},
+        {"$set": {"read": True}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    
+    return {"ok": True}
+
+@api_router.get(
+    "/notifications/unread/count",
+    tags=["Notificações"],
+    summary="Contar Não Lidas",
+    description="Retorna número de notificações não lidas"
+)
+async def count_unread_notifications(user: Optional[User] = Depends(get_current_user)):
+    """Conta notificações não lidas"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    count = await db.notifications.count_documents({"user_id": user.id, "read": False})
+    return {"count": count}
+
 # ============== SUBSCRIPTIONS ENDPOINT ==============
 @api_router.post("/subscriptions/checkout")
 async def create_subscription_checkout(

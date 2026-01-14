@@ -193,6 +193,17 @@ class ContractOffer(BaseModel):
     expira_em: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+# Chat/Messages
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    from_user_id: str
+    to_user_id: str
+    work_id: Optional[str] = None  # contexto da conversa
+    message: str
+    read: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # ============== REQUEST/RESPONSE MODELS ==============
 class WorkCreate(BaseModel):
     titulo: str

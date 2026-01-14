@@ -699,6 +699,39 @@ async def get_kyc_status(user: Optional[User] = Depends(get_current_user)):
         "privacy_accepted": user_doc.get("privacy_accepted", False)
     }
 
+@api_router.get(
+    "/users/{user_id}/reputation",
+    tags=["Reputação"],
+    summary="Consultar Reputação",
+    description="""
+    Retorna o nível de reputação e estatísticas de um usuário.
+    
+    **Níveis de Reputação:**
+    - **Standard**: Início (padrão)
+    - **Bronze**: R$ 1.000+ OU 3+ campanhas financiadas
+    - **Silver**: R$ 5.000+ OU 10+ campanhas financiadas  
+    - **Gold**: R$ 20.000+ OU 25+ campanhas financiadas
+    - **Diamond**: R$ 50.000+ E 50+ campanhas financiadas
+    """
+)
+async def get_user_reputation(user_id: str):
+    """Retorna reputação de um usuário"""
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Atualizar reputação (recalcular)
+    reputation_data = await update_user_reputation(user_id)
+    
+    return {
+        "user_id": user_id,
+        "email": user_doc.get("email"),
+        "reputation_level": reputation_data["level"],
+        "total_donated_brl": reputation_data["total_donated_brl"],
+        "campaigns_funded": reputation_data["campaigns_funded"],
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
 # ============== USER MANAGEMENT (DEV) ==============
 @api_router.post(
     "/users/promote",

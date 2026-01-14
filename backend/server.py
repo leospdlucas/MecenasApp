@@ -1611,6 +1611,145 @@ async def count_unread_notifications(user: Optional[User] = Depends(get_current_
     count = await db.notifications.count_documents({"user_id": user.id, "read": False})
     return {"count": count}
 
+# ============== MATCHING & PREFERENCES ==============
+@api_router.post(
+    "/works/{work_id}/preferences",
+    tags=["Matching"],
+    summary="Definir Preferências da Obra",
+    description="""
+    Autor define preferências para matching com parceiros.
+    
+    Exemplo:
+    {
+      "tags": ["literatura", "romance", "brasileiro"],
+      "regions": ["sudeste", "sul"],
+      "partner_types": ["editora", "livraria"],
+      "open_to_partners": true
+    }
+    """
+)
+async def set_work_preferences(
+    work_id: str,
+    preferences: Dict[str, Any],
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Define preferências de matching para uma obra"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work_doc or work_doc["author_id"] != user.id:
+        raise HTTPException(status_code=403, detail="Not your work")
+    
+    await db.works.update_one(
+        {"id": work_id},
+        {"$set": {"author_preferences": preferences}}
+    )
+    
+    return {"ok": True, "message": "Preferences updated"}
+
+@api_router.post(
+    "/partners/interests",
+    tags=["Matching"],
+    summary="Definir Interesses do Parceiro",
+    description="""
+    Parceiro define seus interesses para matching com obras.
+    
+    Exemplo:
+    {
+      "categories": ["Literatura", "Música"],
+      "budget_range": [10000000, 50000000],
+      "regions": ["sudeste"]
+    }
+    """
+)
+async def set_partner_interests(
+    interests: Dict[str, Any],
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Define interesses de um parceiro"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    if Role.PARTNER not in user.roles:
+        raise HTTPException(status_code=403, detail="Only partners can set interests")
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"partner_interests": interests}}
+    )
+    
+    return {"ok": True, "message": "Interests updated"}
+
+@api_router.get(
+    "/matching/suggestions",
+    tags=["Matching"],
+    summary="Obter Sugestões de Matching",
+    description="""
+    Retorna sugestões baseadas em interesses mútuos.
+    
+    Para Parceiros: obras que combinam com seus interesses
+    Para Autores: parceiros interessados em suas categorias
+    """
+)
+async def get_matching_suggestions(user: Optional[User] = Depends(get_current_user)):
+    """Retorna sugestões de matching"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    suggestions = []
+    
+    if Role.PARTNER in user.roles:
+        # Buscar obras que combinam com interesses do parceiro
+        user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+        interests = user_doc.get("partner_interests", {})
+        categories = interests.get("categories", [])
+        
+        if categories:
+            works = await db.works.find(
+                {"categoria": {"$in": categories}, "author_preferences.open_to_partners": True},
+                {"_id": 0}
+            ).limit(10).to_list(10)
+            
+            for work in works:
+                work = deserialize_datetime(work, ['created_at'])
+                suggestions.append({
+                    "type": "work",
+                    "work": work,
+                    "match_score": 0.8,  # Simplificado
+                    "reason": f"Categoria: {work['categoria']}"
+                })
+    
+    elif Role.AUTHOR in user.roles:
+        # Buscar parceiros interessados nas categorias das obras do autor
+        works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
+        author_categories = list(set(w.get("categoria") for w in works))
+        
+        if author_categories:
+            partners = await db.users.find(
+                {
+                    "roles": "PARTNER",
+                    "partner_interests.categories": {"$in": author_categories}
+                },
+                {"_id": 0}
+            ).limit(10).to_list(10)
+            
+            for partner in partners:
+                partner = deserialize_datetime(partner, ['created_at'])
+                suggestions.append({
+                    "type": "partner",
+                    "partner": {
+                        "id": partner["id"],
+                        "email": partner["email"],
+                        "company_name": partner.get("company_name"),
+                        "reputation_level": partner.get("reputation_level", "standard")
+                    },
+                    "match_score": 0.75,
+                    "reason": f"Interesse em: {', '.join(author_categories)}"
+                })
+    
+    return suggestions
+
 # ============== SUBSCRIPTIONS ENDPOINT ==============
 @api_router.post("/subscriptions/checkout")
 async def create_subscription_checkout(

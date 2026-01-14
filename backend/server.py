@@ -204,6 +204,18 @@ class ChatMessage(BaseModel):
     read: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+# Notifications
+class Notification(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    type: str  # 'new_message', 'campaign_milestone', 'new_offer', 'access_granted', 'campaign_success'
+    title: str
+    message: str
+    link: Optional[str] = None  # URL para ação
+    read: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # ============== REQUEST/RESPONSE MODELS ==============
 class WorkCreate(BaseModel):
     titulo: str

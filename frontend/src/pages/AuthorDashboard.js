@@ -209,7 +209,7 @@ const AuthorDashboard = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="metrics" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="metrics">
             <BarChart3 className="w-4 h-4 mr-2" />
             Métricas
@@ -217,6 +217,10 @@ const AuthorDashboard = () => {
           <TabsTrigger value="works">
             <FileText className="w-4 h-4 mr-2" />
             Minhas Obras
+          </TabsTrigger>
+          <TabsTrigger value="demos">
+            <Upload className="w-4 h-4 mr-2" />
+            Demos
           </TabsTrigger>
           <TabsTrigger value="perks">
             <Gift className="w-4 h-4 mr-2" />

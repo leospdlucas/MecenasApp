@@ -161,6 +161,11 @@ const Navbar = () => {
                           Dashboard Parceiro
                         </DropdownMenuItem>
                       )}
+                      {/* Dashboard Patrocinador - disponível para todos */}
+                      <DropdownMenuItem onClick={() => navigate('/sponsor/dashboard')}>
+                        <LayoutDashboard className="w-4 h-4 mr-2" />
+                        Dashboard Patrocinador
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => navigate('/chat')} className="md:hidden">
                         <MessageCircle className="w-4 h-4 mr-2" />
                         Mensagens

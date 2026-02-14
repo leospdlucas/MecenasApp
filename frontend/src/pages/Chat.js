@@ -117,6 +117,39 @@ const Chat = () => {
     return email?.substring(0, 2).toUpperCase() || 'U';
   };
 
+  const handleSearchUsers = async () => {
+    if (!searchEmail.trim()) return;
+    
+    setSearching(true);
+    try {
+      // Buscar autores que correspondem ao email
+      const response = await api.get(`/search/authors?q=${encodeURIComponent(searchEmail)}&limit=10`);
+      setSearchResults(response.data.authors || []);
+    } catch (error) {
+      console.error('Erro ao buscar usuários:', error);
+      toast.error('Erro ao buscar usuários');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const startConversation = async (targetUser) => {
+    const userEmail = targetUser.email || `${targetUser.name}@mecenas.app`;
+    try {
+      // Enviar uma mensagem inicial
+      await chatAPI.sendMessage(userEmail, 'Olá! Gostaria de conversar com você.');
+      toast.success('Conversa iniciada!');
+      setShowNewChatDialog(false);
+      setSearchEmail('');
+      setSearchResults([]);
+      // Recarregar conversas
+      await loadConversations();
+    } catch (error) {
+      console.error('Erro ao iniciar conversa:', error);
+      toast.error('Erro ao iniciar conversa');
+    }
+  };
+
   // Show loading while auth is checking
   if (authLoading) {
     return (

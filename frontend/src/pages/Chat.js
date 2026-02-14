@@ -13,7 +13,7 @@ import { chatAPI } from '../api/mecenas';
 const Chat = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
@@ -23,8 +23,8 @@ const Chat = () => {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
-    // Wait for auth to load before checking user
-    if (user === undefined) return;
+    // Wait for auth to finish loading
+    if (authLoading) return;
     
     if (!user) {
       toast.error('Faça login para acessar o chat');
@@ -32,7 +32,7 @@ const Chat = () => {
       return;
     }
     loadConversations();
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   useEffect(() => {
     if (userId) {

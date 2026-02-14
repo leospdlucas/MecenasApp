@@ -211,6 +211,8 @@ export const AuthProvider = ({ children }) => {
     loginOAuth,
     registerOAuth,
     loginDev,
+    loginWithGoogle,
+    setUserFromGoogle,
     logout,
     refreshAccessToken,
     isAuthor,

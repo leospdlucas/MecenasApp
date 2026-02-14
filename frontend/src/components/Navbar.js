@@ -13,26 +13,71 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
-import { User, LogOut, LayoutDashboard, PlusCircle, Menu } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
-  const { user, loginDev, logout, isAuthor, isPartner } = useAuth();
+  const { user, loginDev, loginOAuth, registerOAuth, logout, isAuthor, isPartner, useOAuth } = useAuth();
   const navigate = useNavigate();
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('AUTHOR');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('READER');
+  const [loading, setLoading] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
 
-  const handleLogin = async () => {
+  const handleDevLogin = async () => {
     if (!email) {
       toast.error('Por favor, insira um email');
       return;
     }
-    
-    // For now, use dev mode (you can add a toggle later)
     loginDev(email, role);
     setShowLoginDialog(false);
+    setEmail('');
+    setPassword('');
     toast.success(`Conectado como ${role}`);
+  };
+
+  const handleOAuthLogin = async () => {
+    if (!email || !password) {
+      toast.error('Por favor, preencha todos os campos');
+      return;
+    }
+    setLoading(true);
+    const result = await loginOAuth(email, password);
+    setLoading(false);
+    if (result.success) {
+      setShowLoginDialog(false);
+      setEmail('');
+      setPassword('');
+      toast.success('Login realizado com sucesso!');
+    } else {
+      toast.error(result.error || 'Erro ao fazer login');
+    }
+  };
+
+  const handleRegister = async () => {
+    if (!email || !password) {
+      toast.error('Por favor, preencha todos os campos');
+      return;
+    }
+    if (password.length < 6) {
+      toast.error('A senha deve ter pelo menos 6 caracteres');
+      return;
+    }
+    setLoading(true);
+    const result = await registerOAuth(email, password, role);
+    setLoading(false);
+    if (result.success) {
+      setShowLoginDialog(false);
+      setEmail('');
+      setPassword('');
+      toast.success('Conta criada com sucesso!');
+    } else {
+      toast.error(result.error || 'Erro ao criar conta');
+    }
   };
 
   const handleLogout = () => {
@@ -55,10 +100,22 @@ const Navbar = () => {
               </span>
             </Link>
 
+            {/* Navigation Links */}
+            <div className="hidden md:flex items-center space-x-4">
+              <Link to="/lives" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
+                <Video className="w-4 h-4" />
+                <span>Lives</span>
+              </Link>
+              <Link to="/matching" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
+                <Sparkles className="w-4 h-4" />
+                <span>Matching</span>
+              </Link>
+            </div>
+
             <div className="flex items-center space-x-4">
               {user ? (
                 <>
-                  {isAuthor() && (
+                  {isAuthor && isAuthor() && (
                     <Button
                       variant="outline"
                       onClick={() => navigate('/create-work')}
@@ -69,28 +126,49 @@ const Navbar = () => {
                     </Button>
                   )}
 
+                  {/* Chat Button */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => navigate('/chat')}
+                    className="hidden md:flex"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                  </Button>
+
+                  {/* Notifications */}
+                  <NotificationBell />
+
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className="flex items-center space-x-2">
                         <User className="w-5 h-5" />
-                        <span className="hidden md:inline">{user.email}</span>
+                        <span className="hidden md:inline max-w-32 truncate">{user.email}</span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
                       <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      {isAuthor() && (
+                      {isAuthor && isAuthor() && (
                         <DropdownMenuItem onClick={() => navigate('/author/dashboard')}>
                           <LayoutDashboard className="w-4 h-4 mr-2" />
                           Dashboard Autor
                         </DropdownMenuItem>
                       )}
-                      {isPartner() && (
+                      {isPartner && isPartner() && (
                         <DropdownMenuItem onClick={() => navigate('/partner/dashboard')}>
                           <LayoutDashboard className="w-4 h-4 mr-2" />
                           Dashboard Parceiro
                         </DropdownMenuItem>
                       )}
+                      <DropdownMenuItem onClick={() => navigate('/chat')} className="md:hidden">
+                        <MessageCircle className="w-4 h-4 mr-2" />
+                        Mensagens
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate('/matching')}>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Matching
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={handleLogout} className="text-red-600">
                         <LogOut className="w-4 h-4 mr-2" />
@@ -108,41 +186,130 @@ const Navbar = () => {
       </nav>
 
       <Dialog open={showLoginDialog} onOpenChange={setShowLoginDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Entrar no Mecenas</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="seu@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="role">Tipo de Conta</Label>
-              <select
-                id="role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
-              >
-                <option value="AUTHOR">Autor (Criador de Projetos)</option>
-                <option value="PARTNER">Parceiro (Patrocinador)</option>
-                <option value="READER">Leitor (Apoiador)</option>
-              </select>
-            </div>
-            <p className="text-sm text-gray-500">
-              * Este é um ambiente de desenvolvimento. Use qualquer email para testar.
-            </p>
-            <Button onClick={handleLogin} className="w-full">
-              Entrar
-            </Button>
-          </div>
+          <Tabs defaultValue="oauth" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="oauth">Email/Senha</TabsTrigger>
+              <TabsTrigger value="dev">Modo Dev</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="oauth" className="space-y-4 py-4">
+              <Tabs value={authMode} onValueChange={setAuthMode}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="login">Login</TabsTrigger>
+                  <TabsTrigger value="register">Criar Conta</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="login" className="space-y-4 pt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email-oauth">Email</Label>
+                    <Input
+                      id="email-oauth"
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Senha</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                  <Button 
+                    onClick={handleOAuthLogin} 
+                    className="w-full" 
+                    disabled={loading}
+                  >
+                    {loading ? 'Entrando...' : 'Entrar'}
+                  </Button>
+                </TabsContent>
+                
+                <TabsContent value="register" className="space-y-4 pt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email-register">Email</Label>
+                    <Input
+                      id="email-register"
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password-register">Senha</Label>
+                    <Input
+                      id="password-register"
+                      type="password"
+                      placeholder="Mínimo 6 caracteres"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="role-register">Tipo de Conta</Label>
+                    <select
+                      id="role-register"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="READER">Leitor (Apoiador)</option>
+                      <option value="AUTHOR">Autor (Criador de Projetos)</option>
+                      <option value="PARTNER">Parceiro (Patrocinador)</option>
+                    </select>
+                  </div>
+                  <Button 
+                    onClick={handleRegister} 
+                    className="w-full"
+                    disabled={loading}
+                  >
+                    {loading ? 'Criando...' : 'Criar Conta'}
+                  </Button>
+                </TabsContent>
+              </Tabs>
+            </TabsContent>
+            
+            <TabsContent value="dev" className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="email-dev">Email</Label>
+                <Input
+                  id="email-dev"
+                  type="email"
+                  placeholder="qualquer@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="role-dev">Tipo de Conta</Label>
+                <select
+                  id="role-dev"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="AUTHOR">Autor (Criador de Projetos)</option>
+                  <option value="PARTNER">Parceiro (Patrocinador)</option>
+                  <option value="READER">Leitor (Apoiador)</option>
+                </select>
+              </div>
+              <p className="text-sm text-gray-500">
+                * Este é o modo de desenvolvimento. Use qualquer email para testar.
+              </p>
+              <Button onClick={handleDevLogin} className="w-full">
+                Entrar (Dev Mode)
+              </Button>
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
     </>

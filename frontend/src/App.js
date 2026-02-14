@@ -7,6 +7,10 @@ import WorkDetail from './pages/WorkDetail';
 import CreateWork from './pages/CreateWork';
 import AuthorDashboard from './pages/AuthorDashboard';
 import PartnerDashboard from './pages/PartnerDashboard';
+import Chat from './pages/Chat';
+import Lives from './pages/Lives';
+import Notifications from './pages/Notifications';
+import Matching from './pages/Matching';
 import { Toaster } from 'sonner';
 import './App.css';
 
@@ -23,6 +27,11 @@ function App() {
               <Route path="/create-work" element={<CreateWork />} />
               <Route path="/author/dashboard" element={<AuthorDashboard />} />
               <Route path="/partner/dashboard" element={<PartnerDashboard />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/chat/:userId" element={<Chat />} />
+              <Route path="/lives" element={<Lives />} />
+              <Route path="/notifications" element={<Notifications />} />
+              <Route path="/matching" element={<Matching />} />
             </Routes>
           </main>
           <Toaster position="top-right" richColors />

@@ -1880,6 +1880,104 @@ async def create_pledge_checkout(
         logger.error(f"Stripe error: {str(e)}")
         raise HTTPException(status_code=500, detail="Payment processing error")
 
+# ============== EMAIL NOTIFICATIONS ENDPOINTS ==============
+class EmailNotificationPreferences(BaseModel):
+    email_new_message: bool = True
+    email_donation_received: bool = True
+    email_campaign_milestone: bool = True
+    email_live_reminder: bool = True
+    email_new_offer: bool = True
+
+@api_router.post(
+    "/notifications/email/preferences",
+    tags=["Notificações", "Email"],
+    summary="Configurar Preferências de Email",
+    description="Define quais tipos de notificação o usuário deseja receber por email"
+)
+async def set_email_preferences(
+    preferences: EmailNotificationPreferences,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Define preferências de notificação por email"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"email_preferences": preferences.model_dump()}}
+    )
+    
+    return {"ok": True, "message": "Email preferences updated"}
+
+@api_router.get(
+    "/notifications/email/preferences",
+    tags=["Notificações", "Email"],
+    summary="Obter Preferências de Email"
+)
+async def get_email_preferences(user: Optional[User] = Depends(get_current_user)):
+    """Retorna preferências de notificação por email"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    
+    return user_doc.get("email_preferences", {
+        "email_new_message": True,
+        "email_donation_received": True,
+        "email_campaign_milestone": True,
+        "email_live_reminder": True,
+        "email_new_offer": True
+    })
+
+@api_router.post(
+    "/notifications/email/test",
+    tags=["Notificações", "Email"],
+    summary="Enviar Email de Teste",
+    description="Envia um email de teste para verificar a configuração"
+)
+async def send_test_email(
+    background_tasks: BackgroundTasks,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Envia email de teste para o usuário logado"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Send welcome email as test
+    background_tasks.add_task(email_service.send_welcome_email, user.email, user.email.split('@')[0])
+    
+    return {
+        "ok": True,
+        "message": f"Test email queued for {user.email}"
+    }
+
+# Helper function to send email notifications with user preference check
+async def send_notification_email(
+    user_id: str,
+    notification_type: str,
+    email_func,
+    *args,
+    **kwargs
+):
+    """
+    Send notification email if user has enabled this type
+    
+    Args:
+        user_id: User ID to send notification to
+        notification_type: Type of notification (e.g., 'email_new_message')
+        email_func: Email function to call
+        *args, **kwargs: Arguments to pass to email function
+    """
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user_doc:
+        return
+    
+    email_prefs = user_doc.get("email_preferences", {})
+    
+    # Default to True if preference not set
+    if email_prefs.get(notification_type, True):
+        await email_func(user_doc.get("email"), *args, **kwargs)
+
 # ============== OFFERS ENDPOINTS ==============
 @api_router.post("/offers")
 async def create_offer(

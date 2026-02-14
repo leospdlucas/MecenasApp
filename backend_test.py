@@ -188,6 +188,14 @@ class MecenasAPITester:
         """Test Admin Dashboard (requires ADMIN role)"""
         print("=== Testing Admin Dashboard ===")
         
+        # Step 0: Create user first by making a request with X-Dev-Email header
+        try:
+            headers = {"X-Dev-Email": "admin@test.com"}
+            # Make a simple request to create the user
+            self.session.get(f"{self.base_url}/health", headers=headers)
+        except:
+            pass  # Ignore any errors, just trying to create the user
+        
         # Step 1: Promote user to ADMIN
         try:
             promote_url = f"{self.base_url}/users/promote"

@@ -34,7 +34,8 @@ const DemoViewer = ({ demoId, demo }) => {
     setLoading(true);
     try {
       const response = await axios.get(`${API_BASE}/api/demos/${demoId}/access`, {
-        responseType: 'blob'
+        responseType: 'blob',
+        headers: getAuthHeaders()
       });
       
       const url = window.URL.createObjectURL(new Blob([response.data]));

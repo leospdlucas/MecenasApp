@@ -23,15 +23,64 @@ const WorkDetail = () => {
   const [donationAmount, setDonationAmount] = useState('');
   const [demos, setDemos] = useState([]);
   const [loadingDemos, setLoadingDemos] = useState(true);
+  const [work, setWork] = useState(null);
+  const [campaign, setCampaign] = useState(null);
+  const [loadingWork, setLoadingWork] = useState(true);
 
   useEffect(() => {
+    loadWork();
     loadDemos();
   }, [id]);
+
+  const loadWork = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/works/${id}`
+      );
+      const workData = response.data;
+      setWork({
+        id: workData.id,
+        titulo: workData.titulo,
+        categoria: workData.categoria,
+        subcategoria: workData.subcategoria,
+        descricao: workData.descricao,
+        autor: {
+          id: workData.author_id,
+          nome: workData.author?.name || workData.author?.email?.split('@')[0] || 'Autor',
+          email: workData.author?.email || ''
+        }
+      });
+      
+      // Buscar campanha se existir
+      if (workData.campaign_id) {
+        try {
+          const campResponse = await axios.get(
+            `${process.env.REACT_APP_BACKEND_URL}/api/campaigns/${workData.campaign_id}`
+          );
+          setCampaign(campResponse.data);
+        } catch (error) {
+          console.error('Error loading campaign:', error);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading work:', error);
+      // Fallback para dados mock se não encontrar
+      setWork({
+        id: id,
+        titulo: 'Obra não encontrada',
+        categoria: 'Desconhecida',
+        descricao: 'Esta obra não foi encontrada no sistema.',
+        autor: { id: null, nome: 'Desconhecido', email: '' }
+      });
+    } finally {
+      setLoadingWork(false);
+    }
+  };
 
   const loadDemos = async () => {
     try {
       const response = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/works/${id}/demos`
+        `${process.env.REACT_APP_BACKEND_URL}/api/works/${id}/demos`
       );
       setDemos(response.data);
     } catch (error) {
@@ -41,26 +90,16 @@ const WorkDetail = () => {
     }
   };
 
-  // Mock data - em produção viria da API
-  const work = {
-    id: 1,
-    titulo: 'Romance das Estações',
-    categoria: 'Literatura',
-    descricao: 'Uma história envolvente sobre mudanças, perdas e novos começos que atravessa as quatro estações do ano. Um romance que explora as transformações da vida e como cada estação traz suas próprias lições.',
-    autor: { nome: 'Maria Silva', email: 'autor@mecenas.app' },
-  };
-
-  const campaign = {
-    id: 1,
-    metaBrl: 20000000,
-    minPledgeBrl: 50000,
-    deadlineAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-  };
-
-  const raisedAmount = 5000000;
-  const progress = (raisedAmount / campaign.metaBrl) * 100;
-  const daysLeft = 30;
-  const backersCount = 42;
+  // Calcular valores da campanha
+  const raisedAmount = campaign?.raised_brl || 0;
+  const goalAmount = campaign?.meta_brl || 0;
+  const progress = goalAmount > 0 ? (raisedAmount / goalAmount) * 100 : 0;
+  const minPledge = campaign?.min_pledge_brl || 1000; // R$10 default
+  const backersCount = campaign?.backers_count || 0;
+  
+  // Calcular dias restantes
+  const deadlineAt = campaign?.deadline_at ? new Date(campaign.deadline_at) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const daysLeft = Math.max(0, Math.ceil((deadlineAt - new Date()) / (1000 * 60 * 60 * 24)));
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('pt-BR', {

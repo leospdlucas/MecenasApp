@@ -113,4 +113,11 @@ export const sponsorsAPI = {
   getDashboard: () => api.get('/sponsors/dashboard'),
 };
 
+// Plans API
+export const plansAPI = {
+  getInfo: () => api.get('/plans/info'),
+  getMyPlan: () => api.get('/plans/my-plan'),
+  createUpgradeCheckout: (planPeriod) => api.post(`/plans/upgrade/checkout?plan_period=${planPeriod}`),
+};
+
 export default api;

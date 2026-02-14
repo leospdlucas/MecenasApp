@@ -7,12 +7,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Badge } from '../components/ui/badge';
 import { 
   PlusCircle, Eye, TrendingUp, Users, DollarSign, FileText, 
-  CheckCircle, XCircle, BarChart3, Gift, Settings
+  CheckCircle, XCircle, BarChart3, Gift, Settings, Upload
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../api/mecenas';
 import AuthorMetrics from '../components/AuthorMetrics';
 import PerksManager from '../components/PerksManager';
+import DemoUpload from '../components/DemoUpload';
 
 const AuthorDashboard = () => {
   const navigate = useNavigate();

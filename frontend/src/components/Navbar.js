@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
-  const { user, loginDev, loginOAuth, registerOAuth, logout, isAuthor, isPartner, useOAuth } = useAuth();
+  const { user, loginDev, loginOAuth, registerOAuth, logout, isAuthor, isPartner, isSponsor, useOAuth } = useAuth();
   const navigate = useNavigate();
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [email, setEmail] = useState('');

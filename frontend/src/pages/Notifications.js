@@ -102,6 +102,15 @@ const Notifications = () => {
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
+  // Show loading while auth is checking
+  if (authLoading) {
+    return (
+      <div className="max-w-4xl mx-auto flex justify-center py-20">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      </div>
+    );
+  }
+
   if (!user) return null;
 
   return (

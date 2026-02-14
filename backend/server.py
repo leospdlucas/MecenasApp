@@ -249,6 +249,7 @@ class Campaign(BaseModel):
     meta_brl: int  # em centavos
     min_pledge_brl: int = 50000  # R$ 500 em centavos
     raised_brl: int = 0
+    platform_fee_collected_brl: int = 0  # Total de taxas coletadas
     deadline_at: datetime
     status: CampaignStatus = CampaignStatus.ACTIVE
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -266,6 +267,8 @@ class Pledge(BaseModel):
     campaign_id: str
     user_id: str
     valor_brl: int  # em centavos
+    platform_fee_brl: int = 0  # Taxa da plataforma em centavos
+    author_receives_brl: int = 0  # Valor líquido que o autor recebe
     status: str = "PENDING"  # PENDING, PAID, REFUNDED
     stripe_session_id: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

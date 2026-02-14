@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles, Shield } from 'lucide-react';
+import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles, Shield, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import NotificationBell from './NotificationBell';
 
@@ -102,6 +102,10 @@ const Navbar = () => {
 
             {/* Navigation Links */}
             <div className="hidden md:flex items-center space-x-4">
+              <Link to="/search" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
+                <Search className="w-4 h-4" />
+                <span>Explorar</span>
+              </Link>
               <Link to="/lives" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
                 <Video className="w-4 h-4" />
                 <span>Lives</span>

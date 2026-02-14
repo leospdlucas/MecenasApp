@@ -12,6 +12,7 @@ import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText } from 'luc
 import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
 import DemoViewer from '../components/DemoViewer';
+import FollowButton from '../components/FollowButton';
 import axios from 'axios';
 
 const WorkDetail = () => {

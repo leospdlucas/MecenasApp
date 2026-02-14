@@ -450,23 +450,33 @@ metadata:
   run_ui: false
 
 test_plan: |
-  Testar as seguintes funcionalidades implementadas:
+  FRONTEND TESTING RESULTS - Mecenas Platform:
   
-  Backend:
-  1. GET /api/categories - Listar categorias
-  2. GET /api/categories/VISUAL/subcategories - Listar subcategorias
-  3. POST /api/users/upgrade-role?target_role=SPONSOR - Upgrade de role
-  4. GET /api/sponsors/dashboard - Dashboard do patrocinador
-  5. GET /api/plans/info - Info dos planos
-  6. GET /api/notifications/email/preferences - Preferências de email
-  7. GET /api/admin/dashboard - Admin dashboard (requer ADMIN role)
+  ✅ WORKING FEATURES:
+  1. Home Page - Logo, login button, modal functionality ✅
+  2. Login System - Dev Mode login with all roles ✅  
+  3. Google OAuth Button - Present in login modal ✅
+  4. Lives Page - Loads correctly with create functionality ✅
+  5. Notification Bell - Visible in navbar after login ✅
+  6. API Integration - Fixed critical /api prefix issue ✅
   
-  Frontend:
-  1. Verificar página de Chat (/chat)
-  2. Verificar página de Lives (/lives)
-  3. Verificar notificações no navbar
-  4. Verificar página de Matching (/matching)
-  5. Verificar botão de Google OAuth no login
+  ❌ FAILED FEATURES (Authentication/Authorization Issues):
+  1. Chat Page - Redirects to home, not accessible
+  2. Matching Page - Redirects to home, not accessible  
+  3. Notifications Page - Redirects to home, not accessible
+  4. Create Work Page - Redirects to home, not accessible
+  5. Author Dashboard - Redirects to home, not accessible
+  6. Admin Dashboard - Redirects to home, not accessible
+  
+  🔧 CRITICAL FIX APPLIED:
+  - Fixed API integration bug in /app/frontend/src/api/mecenas.js
+  - Frontend was calling APIs without /api prefix (404 errors)
+  - Now all API calls work correctly with proper /api prefix
+  
+  📋 NEXT STEPS NEEDED:
+  - Fix authentication/authorization for protected routes
+  - Investigate why logged-in users can't access dashboard pages
+  - Test Create Work page categories after auth fix
 
 agent_communication:
   - agent: "testing"

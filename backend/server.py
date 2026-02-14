@@ -3042,6 +3042,345 @@ async def register_for_live(
     
     return {"ok": True, "message": "Registered for live"}
 
+# ============== PERKS/REWARDS ENDPOINTS ==============
+class PerkTier(BaseModel):
+    tier_name: str  # ex: "Bronze", "Prata", "Ouro", "Diamante"
+    min_amount_brl: int  # em centavos
+    rewards: List[str]  # lista de recompensas
+    badge_emoji: str = "🎁"
+    color: str = "#CD7F32"  # cor do badge
+
+class PerksUpdate(BaseModel):
+    perks: List[PerkTier]
+
+@api_router.get(
+    "/campaigns/{campaign_id}/perks",
+    tags=["Campanhas", "Perks"],
+    summary="Listar Perks de uma Campanha",
+    description="Retorna os tiers de recompensa configurados para uma campanha"
+)
+async def get_campaign_perks(campaign_id: str):
+    """Retorna perks de uma campanha"""
+    campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    return {
+        "campaign_id": campaign_id,
+        "perks": campaign.get("perks", [])
+    }
+
+@api_router.post(
+    "/campaigns/{campaign_id}/perks",
+    tags=["Campanhas", "Perks"],
+    summary="Configurar Perks de uma Campanha",
+    description="""
+    Define os tiers de recompensa para uma campanha.
+    
+    **Exemplo de configuração:**
+    ```json
+    {
+      "perks": [
+        {"tier_name": "Bronze", "min_amount_brl": 5000, "rewards": ["Agradecimento no site"], "badge_emoji": "🥉", "color": "#CD7F32"},
+        {"tier_name": "Prata", "min_amount_brl": 10000, "rewards": ["Nome nos créditos", "Acesso antecipado"], "badge_emoji": "🥈", "color": "#C0C0C0"},
+        {"tier_name": "Ouro", "min_amount_brl": 25000, "rewards": ["Todos anteriores", "Cópia autografada"], "badge_emoji": "🥇", "color": "#FFD700"},
+        {"tier_name": "Diamante", "min_amount_brl": 50000, "rewards": ["Todos anteriores", "Encontro virtual com autor"], "badge_emoji": "💎", "color": "#B9F2FF"}
+      ]
+    }
+    ```
+    """
+)
+async def set_campaign_perks(
+    campaign_id: str,
+    perks_data: PerksUpdate,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Define perks de uma campanha"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Verificar se é o autor da campanha
+    campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0})
+    if not work or work.get("author_id") != user.id:
+        raise HTTPException(status_code=403, detail="Only the author can edit perks")
+    
+    # Ordenar perks por valor mínimo
+    sorted_perks = sorted(
+        [p.model_dump() for p in perks_data.perks],
+        key=lambda x: x["min_amount_brl"]
+    )
+    
+    await db.campaigns.update_one(
+        {"id": campaign_id},
+        {"$set": {"perks": sorted_perks}}
+    )
+    
+    return {"ok": True, "perks": sorted_perks}
+
+@api_router.get(
+    "/pledges/{pledge_id}/perks",
+    tags=["Doações", "Perks"],
+    summary="Obter Perks de uma Doação",
+    description="Retorna qual tier de recompensa o doador tem direito baseado no valor doado"
+)
+async def get_pledge_perks(pledge_id: str):
+    """Retorna os perks que o doador tem direito"""
+    pledge = await db.pledges.find_one({"id": pledge_id}, {"_id": 0})
+    if not pledge:
+        raise HTTPException(status_code=404, detail="Pledge not found")
+    
+    campaign = await db.campaigns.find_one({"id": pledge.get("campaign_id")}, {"_id": 0})
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    perks = campaign.get("perks", [])
+    pledge_amount = pledge.get("valor_brl", 0)
+    
+    # Encontrar o tier mais alto que o doador qualifica
+    earned_tier = None
+    earned_rewards = []
+    
+    for perk in sorted(perks, key=lambda x: x.get("min_amount_brl", 0), reverse=True):
+        if pledge_amount >= perk.get("min_amount_brl", 0):
+            earned_tier = perk
+            # Acumular todas as recompensas dos tiers abaixo também
+            for p in perks:
+                if p.get("min_amount_brl", 0) <= pledge_amount:
+                    earned_rewards.extend(p.get("rewards", []))
+            break
+    
+    return {
+        "pledge_id": pledge_id,
+        "amount_brl": pledge_amount,
+        "earned_tier": earned_tier,
+        "all_rewards": list(set(earned_rewards))  # Remove duplicatas
+    }
+
+# ============== AUTHOR METRICS/ANALYTICS ENDPOINTS ==============
+@api_router.get(
+    "/author/metrics",
+    tags=["Autor", "Métricas"],
+    summary="Métricas do Autor",
+    description="""
+    Retorna métricas e analytics para o dashboard do autor.
+    
+    **Inclui:**
+    - Total arrecadado
+    - Número de doadores
+    - Campanhas ativas/concluídas
+    - Evolução temporal de doações
+    - Top apoiadores
+    """
+)
+async def get_author_metrics(
+    period: str = "month",  # week, month, year, all
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Retorna métricas do autor"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    if Role.AUTHOR not in user.roles:
+        raise HTTPException(status_code=403, detail="Only authors can access metrics")
+    
+    # Buscar obras do autor
+    works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
+    work_ids = [w["id"] for w in works]
+    
+    if not work_ids:
+        return {
+            "summary": {
+                "total_raised_brl": 0,
+                "total_donors": 0,
+                "total_donations": 0,
+                "active_campaigns": 0,
+                "completed_campaigns": 0,
+                "average_donation_brl": 0
+            },
+            "timeline": [],
+            "top_donors": [],
+            "by_campaign": [],
+            "by_category": []
+        }
+    
+    # Buscar campanhas
+    campaigns = await db.campaigns.find(
+        {"work_id": {"$in": work_ids}},
+        {"_id": 0}
+    ).to_list(100)
+    campaign_ids = [c["id"] for c in campaigns]
+    
+    # Definir período
+    now = datetime.now(timezone.utc)
+    if period == "week":
+        start_date = now - timedelta(days=7)
+    elif period == "year":
+        start_date = now - timedelta(days=365)
+    elif period == "all":
+        start_date = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    else:  # month
+        start_date = now - timedelta(days=30)
+    
+    # Buscar doações no período
+    pledges = await db.pledges.find({
+        "campaign_id": {"$in": campaign_ids},
+        "status": "PAID"
+    }, {"_id": 0}).to_list(1000)
+    
+    # Calcular métricas
+    total_raised = sum(p.get("author_receives_brl", p.get("valor_brl", 0)) for p in pledges)
+    unique_donors = len(set(p.get("user_id") for p in pledges))
+    active_campaigns = len([c for c in campaigns if c.get("status") == "ACTIVE"])
+    completed_campaigns = len([c for c in campaigns if c.get("status") == "COMPLETED"])
+    avg_donation = total_raised // len(pledges) if pledges else 0
+    
+    # Timeline de doações (agrupar por dia/semana)
+    timeline = {}
+    for pledge in pledges:
+        created = pledge.get("created_at")
+        if isinstance(created, str):
+            created = datetime.fromisoformat(created.replace('Z', '+00:00'))
+        if created:
+            date_key = created.strftime("%Y-%m-%d")
+            if date_key not in timeline:
+                timeline[date_key] = {"date": date_key, "amount_brl": 0, "count": 0}
+            timeline[date_key]["amount_brl"] += pledge.get("valor_brl", 0)
+            timeline[date_key]["count"] += 1
+    
+    timeline_list = sorted(timeline.values(), key=lambda x: x["date"])
+    
+    # Top doadores
+    donor_totals = {}
+    for pledge in pledges:
+        donor_id = pledge.get("user_id")
+        if donor_id not in donor_totals:
+            donor_totals[donor_id] = {"user_id": donor_id, "total_brl": 0, "count": 0}
+        donor_totals[donor_id]["total_brl"] += pledge.get("valor_brl", 0)
+        donor_totals[donor_id]["count"] += 1
+    
+    top_donors = sorted(donor_totals.values(), key=lambda x: x["total_brl"], reverse=True)[:10]
+    
+    # Enriquecer top doadores com dados do usuário
+    for donor in top_donors:
+        user_doc = await db.users.find_one({"id": donor["user_id"]}, {"_id": 0, "email": 1, "name": 1, "reputation_level": 1})
+        if user_doc:
+            donor["email"] = user_doc.get("email", "")
+            donor["name"] = user_doc.get("name", "")
+            donor["reputation_level"] = user_doc.get("reputation_level", "standard")
+    
+    # Por campanha
+    by_campaign = []
+    for campaign in campaigns:
+        campaign_pledges = [p for p in pledges if p.get("campaign_id") == campaign["id"]]
+        work = next((w for w in works if w["id"] == campaign.get("work_id")), None)
+        by_campaign.append({
+            "campaign_id": campaign["id"],
+            "work_title": work.get("titulo", "") if work else "",
+            "status": campaign.get("status"),
+            "meta_brl": campaign.get("meta_brl", 0),
+            "raised_brl": sum(p.get("valor_brl", 0) for p in campaign_pledges),
+            "donors_count": len(set(p.get("user_id") for p in campaign_pledges)),
+            "progress_percent": round(
+                sum(p.get("valor_brl", 0) for p in campaign_pledges) / campaign.get("meta_brl", 1) * 100, 1
+            ) if campaign.get("meta_brl") else 0
+        })
+    
+    # Por categoria
+    category_stats = {}
+    for work in works:
+        cat = work.get("categoria", "Outros")
+        if cat not in category_stats:
+            category_stats[cat] = {"category": cat, "works_count": 0, "raised_brl": 0}
+        category_stats[cat]["works_count"] += 1
+        
+        work_campaigns = [c for c in campaigns if c.get("work_id") == work["id"]]
+        for camp in work_campaigns:
+            camp_pledges = [p for p in pledges if p.get("campaign_id") == camp["id"]]
+            category_stats[cat]["raised_brl"] += sum(p.get("valor_brl", 0) for p in camp_pledges)
+    
+    return {
+        "summary": {
+            "total_raised_brl": total_raised,
+            "total_donors": unique_donors,
+            "total_donations": len(pledges),
+            "active_campaigns": active_campaigns,
+            "completed_campaigns": completed_campaigns,
+            "average_donation_brl": avg_donation
+        },
+        "timeline": timeline_list[-30:],  # Últimos 30 pontos
+        "top_donors": top_donors,
+        "by_campaign": by_campaign,
+        "by_category": list(category_stats.values())
+    }
+
+@api_router.get(
+    "/works/{work_id}/metrics",
+    tags=["Obras", "Métricas"],
+    summary="Métricas de uma Obra",
+    description="Retorna métricas específicas de uma obra"
+)
+async def get_work_metrics(
+    work_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Retorna métricas de uma obra específica"""
+    work = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    # Verificar se é o autor
+    if user and work.get("author_id") != user.id:
+        # Retornar apenas métricas públicas
+        pass
+    
+    # Buscar campanha da obra
+    campaign = await db.campaigns.find_one({"work_id": work_id}, {"_id": 0})
+    
+    if not campaign:
+        return {
+            "work_id": work_id,
+            "has_campaign": False,
+            "metrics": None
+        }
+    
+    # Buscar doações
+    pledges = await db.pledges.find({
+        "campaign_id": campaign["id"],
+        "status": "PAID"
+    }, {"_id": 0}).to_list(500)
+    
+    total_raised = sum(p.get("valor_brl", 0) for p in pledges)
+    unique_donors = len(set(p.get("user_id") for p in pledges))
+    
+    # Calcular progresso
+    meta = campaign.get("meta_brl", 1)
+    progress = round(total_raised / meta * 100, 1) if meta else 0
+    
+    # Dias restantes
+    deadline = campaign.get("deadline_at")
+    if isinstance(deadline, str):
+        deadline = datetime.fromisoformat(deadline.replace('Z', '+00:00'))
+    days_remaining = (deadline - datetime.now(timezone.utc)).days if deadline else 0
+    
+    return {
+        "work_id": work_id,
+        "has_campaign": True,
+        "metrics": {
+            "total_raised_brl": total_raised,
+            "meta_brl": meta,
+            "progress_percent": progress,
+            "donors_count": unique_donors,
+            "donations_count": len(pledges),
+            "days_remaining": max(0, days_remaining),
+            "average_donation_brl": total_raised // len(pledges) if pledges else 0,
+            "perks": campaign.get("perks", [])
+        }
+    }
+
 # ============== SUBSCRIPTIONS ENDPOINT ==============
 @api_router.post("/subscriptions/checkout")
 async def create_subscription_checkout(

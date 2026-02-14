@@ -175,10 +175,70 @@ const Chat = () => {
         {/* Conversations List */}
         <Card className="md:col-span-1 overflow-hidden">
           <CardHeader className="border-b">
-            <CardTitle className="text-lg flex items-center">
-              <MessageCircle className="w-5 h-5 mr-2" />
-              Conversas
-            </CardTitle>
+            <div className="flex justify-between items-center">
+              <CardTitle className="text-lg flex items-center">
+                <MessageCircle className="w-5 h-5 mr-2" />
+                Conversas
+              </CardTitle>
+              <Dialog open={showNewChatDialog} onOpenChange={setShowNewChatDialog}>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Nova Conversa</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="flex space-x-2">
+                      <Input
+                        placeholder="Buscar por nome ou email..."
+                        value={searchEmail}
+                        onChange={(e) => setSearchEmail(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSearchUsers()}
+                      />
+                      <Button onClick={handleSearchUsers} disabled={searching}>
+                        <Search className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    
+                    {searching ? (
+                      <div className="text-center py-4">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+                      </div>
+                    ) : searchResults.length > 0 ? (
+                      <div className="space-y-2 max-h-64 overflow-y-auto">
+                        {searchResults.map((result) => (
+                          <div
+                            key={result.id}
+                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer"
+                            onClick={() => startConversation(result)}
+                          >
+                            <div className="flex items-center space-x-3">
+                              <Avatar>
+                                <AvatarFallback className="bg-purple-100 text-purple-600">
+                                  {getInitials(result.email || result.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <p className="font-medium">{result.name || result.email?.split('@')[0]}</p>
+                                <p className="text-sm text-gray-500">{result.email}</p>
+                              </div>
+                            </div>
+                            <Button size="sm">Iniciar</Button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : searchEmail && !searching ? (
+                      <p className="text-center text-gray-500 py-4">Nenhum usuário encontrado</p>
+                    ) : (
+                      <p className="text-center text-gray-500 py-4">Digite um nome ou email para buscar</p>
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
           </CardHeader>
           <CardContent className="p-0 overflow-y-auto h-[calc(100%-60px)]">
             {loading ? (

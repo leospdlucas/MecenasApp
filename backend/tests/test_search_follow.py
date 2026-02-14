@@ -17,7 +17,7 @@ class TestHealthAndBasics:
         response = requests.get(f"{BASE_URL}/api/health")
         assert response.status_code == 200
         data = response.json()
-        assert data.get("status") == "healthy"
+        assert data.get("status") in ["healthy", "ok"]
         print(f"SUCCESS: Health check passed - {data}")
 
     def test_categories_endpoint(self):

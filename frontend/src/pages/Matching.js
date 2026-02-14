@@ -120,6 +120,15 @@ const Matching = () => {
     return badges[level] || badges.standard;
   };
 
+  // Show loading while auth is checking
+  if (authLoading) {
+    return (
+      <div className="max-w-6xl mx-auto flex justify-center py-20">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      </div>
+    );
+  }
+
   if (!user) return null;
 
   return (

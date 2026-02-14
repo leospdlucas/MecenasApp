@@ -1864,7 +1864,11 @@ async def get_financial_report(
         403: {"description": "Apenas autores podem criar obras"}
     }
 )
-async def create_work(work_data: WorkCreate, user: Optional[User] = Depends(get_current_user)):
+async def create_work(
+    work_data: WorkCreate, 
+    background_tasks: BackgroundTasks,
+    user: Optional[User] = Depends(get_current_user)
+):
     """Cria uma nova obra cultural (literatura, música, arte, etc)"""
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
@@ -1899,6 +1903,10 @@ async def create_work(work_data: WorkCreate, user: Optional[User] = Depends(get_
     
     doc = serialize_datetime(work.model_dump())
     await db.works.insert_one(doc)
+    
+    # Notificar seguidores em background
+    background_tasks.add_task(notify_followers_new_work, user.id, work.id, work.titulo)
+    
     return {"id": work.id, "message": "Work created successfully"}
 
 @api_router.get(

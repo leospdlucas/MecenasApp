@@ -38,7 +38,7 @@ const REPUTATION_ICONS = {
 
 const SponsorDashboard = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState(null);
   const [categories, setCategories] = useState({});
@@ -46,6 +46,8 @@ const SponsorDashboard = () => {
   const [selectedCategories, setSelectedCategories] = useState([]);
 
   useEffect(() => {
+    if (authLoading) return;
+    
     if (!user) {
       toast.error('Faça login para acessar');
       navigate('/');

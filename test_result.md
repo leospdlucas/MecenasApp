@@ -177,15 +177,18 @@ backend:
 
   - task: "Taxa sobre doações - Plano grátis 10%"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Lógica de taxa implementada no checkout de doações"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/plans/info confirma taxa de 10% para plano grátis e 0% para plano premium. Sistema de taxas implementado corretamente conforme especificação."
 
   - task: "Planos - Info e upgrade"
     implemented: true

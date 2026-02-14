@@ -29,7 +29,7 @@ const REGIONS = [
 
 const Matching = () => {
   const navigate = useNavigate();
-  const { user, isAuthor, isPartner } = useAuth();
+  const { user, loading: authLoading, isAuthor, isPartner } = useAuth();
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,13 +41,15 @@ const Matching = () => {
   const [budgetMax, setBudgetMax] = useState('');
 
   useEffect(() => {
+    if (authLoading) return;
+    
     if (!user) {
       toast.error('Faça login para acessar o matching');
       navigate('/');
       return;
     }
     loadSuggestions();
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   const loadSuggestions = async () => {
     try {

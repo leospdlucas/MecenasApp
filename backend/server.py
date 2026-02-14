@@ -1941,6 +1941,17 @@ async def get_work(work_id: str):
         raise HTTPException(status_code=404, detail="Work not found")
     
     work_doc = deserialize_datetime(work_doc, ['created_at'])
+    
+    # Buscar dados do autor
+    if work_doc.get("author_id"):
+        author = await db.users.find_one({"id": work_doc["author_id"]}, {"_id": 0, "id": 1, "email": 1, "name": 1})
+        work_doc["author"] = author
+    
+    # Buscar campanha associada
+    campaign = await db.campaigns.find_one({"work_id": work_id}, {"_id": 0})
+    if campaign:
+        work_doc["campaign_id"] = campaign.get("id")
+    
     return work_doc
 
 # ============== DEMOS ENDPOINTS ==============

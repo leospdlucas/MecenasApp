@@ -446,6 +446,21 @@ frontend:
         agent: "testing"
         comment: "✅ FIXED: Corrigido API_BASE_URL em /app/frontend/src/api/mecenas.js para adicionar '/api' ao REACT_APP_BACKEND_URL. Todas as chamadas API agora funcionam corretamente."
 
+  - task: "AuthorDashboard Page"
+    implemented: true
+    working: true
+    file: "pages/AuthorDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Dashboard do autor com obras e estatísticas"
+      - working: true
+        agent: "testing"
+        comment: "✅ RETESTED AFTER AUTH FIX: Dashboard do Autor agora acessível via dropdown do usuário após login. Página carrega corretamente com título 'Dashboard do Autor', estatísticas (Total Arrecadado, Apoiadores, Obras Publicadas, Ofertas Pendentes), botão 'Nova Obra' funcional, e abas 'Minhas Obras' e 'Ofertas Recebidas'. Navegação direta via URL ainda redireciona, mas acesso via interface funciona."
+
   - task: "Home Page with Login/Navigation"
     implemented: true
     working: true

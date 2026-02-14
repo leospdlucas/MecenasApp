@@ -1301,6 +1301,360 @@ async def promote_user(email: str, role: Role):
     )
     return {"ok": True, "roles": current_roles}
 
+# ============== ADMIN DASHBOARD ENDPOINTS ==============
+@api_router.get(
+    "/admin/dashboard",
+    tags=["Admin"],
+    summary="Dashboard Administrativo",
+    description="""
+    Retorna estatísticas gerais da plataforma.
+    
+    **Requer**: Role ADMIN
+    """
+)
+async def get_admin_dashboard(user: Optional[User] = Depends(get_current_user)):
+    """Retorna estatísticas administrativas"""
+    if not user or Role.ADMIN not in user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Estatísticas gerais
+    total_users = await db.users.count_documents({})
+    total_authors = await db.users.count_documents({"roles": "AUTHOR"})
+    total_partners = await db.users.count_documents({"roles": "PARTNER"})
+    total_sponsors = await db.users.count_documents({"roles": "SPONSOR"})
+    
+    total_works = await db.works.count_documents({})
+    total_campaigns = await db.campaigns.count_documents({})
+    active_campaigns = await db.campaigns.count_documents({"status": "ACTIVE"})
+    
+    total_donations = await db.pledges.count_documents({"status": "PAID"})
+    
+    # Calcular valor total arrecadado
+    pipeline = [
+        {"$match": {"status": "PAID"}},
+        {"$group": {"_id": None, "total": {"$sum": "$valor_brl"}}}
+    ]
+    donation_total = await db.pledges.aggregate(pipeline).to_list(1)
+    total_raised_brl = donation_total[0]["total"] if donation_total else 0
+    
+    # Usuários pendentes de verificação KYC
+    pending_kyc = await db.users.count_documents({"kyc_status": "pending_review"})
+    
+    # Obras recentes
+    recent_works = await db.works.find({}, {"_id": 0}).sort("created_at", -1).limit(10).to_list(10)
+    
+    # Campanhas recentes
+    recent_campaigns = await db.campaigns.find({}, {"_id": 0}).sort("created_at", -1).limit(10).to_list(10)
+    
+    return {
+        "stats": {
+            "users": {
+                "total": total_users,
+                "authors": total_authors,
+                "partners": total_partners,
+                "sponsors": total_sponsors
+            },
+            "content": {
+                "works": total_works,
+                "campaigns": total_campaigns,
+                "active_campaigns": active_campaigns
+            },
+            "financial": {
+                "total_donations": total_donations,
+                "total_raised_brl": total_raised_brl
+            },
+            "moderation": {
+                "pending_kyc": pending_kyc
+            }
+        },
+        "recent_works": recent_works,
+        "recent_campaigns": recent_campaigns
+    }
+
+@api_router.get(
+    "/admin/users",
+    tags=["Admin"],
+    summary="Listar Usuários (Admin)",
+    description="Lista todos os usuários com filtros e paginação"
+)
+async def admin_list_users(
+    role: Optional[str] = None,
+    kyc_status: Optional[str] = None,
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 20,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Lista usuários com filtros"""
+    if not user or Role.ADMIN not in user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Build query
+    query = {}
+    if role:
+        query["roles"] = role.upper()
+    if kyc_status:
+        query["kyc_status"] = kyc_status
+    if search:
+        query["$or"] = [
+            {"email": {"$regex": search, "$options": "i"}},
+            {"full_name": {"$regex": search, "$options": "i"}}
+        ]
+    
+    # Get users
+    users = await db.users.find(query, {"_id": 0, "password_hash": 0}).skip(skip).limit(limit).sort("created_at", -1).to_list(limit)
+    total = await db.users.count_documents(query)
+    
+    return {
+        "users": users,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.get(
+    "/admin/works",
+    tags=["Admin"],
+    summary="Listar Obras (Admin)",
+    description="Lista todas as obras com informações do autor"
+)
+async def admin_list_works(
+    status: Optional[str] = None,
+    categoria: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 20,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Lista obras com filtros"""
+    if not user or Role.ADMIN not in user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    query = {}
+    if status:
+        query["status"] = status.upper()
+    if categoria:
+        query["categoria"] = categoria.upper()
+    
+    works = await db.works.find(query, {"_id": 0}).skip(skip).limit(limit).sort("created_at", -1).to_list(limit)
+    total = await db.works.count_documents(query)
+    
+    # Enrich with author info
+    enriched_works = []
+    for work in works:
+        author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "email": 1, "full_name": 1})
+        enriched_works.append({
+            **work,
+            "author": author
+        })
+    
+    return {
+        "works": enriched_works,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.post(
+    "/admin/works/{work_id}/moderate",
+    tags=["Admin"],
+    summary="Moderar Obra",
+    description="Aprova, suspende ou rejeita uma obra"
+)
+async def moderate_work(
+    work_id: str,
+    action: str,  # approve, suspend, reject
+    reason: Optional[str] = None,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Modera uma obra"""
+    if not user or Role.ADMIN not in user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    valid_actions = ["approve", "suspend", "reject"]
+    if action not in valid_actions:
+        raise HTTPException(status_code=400, detail=f"Invalid action. Must be one of: {valid_actions}")
+    
+    work = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    status_map = {
+        "approve": "ACTIVE",
+        "suspend": "DRAFT",  # Volta para rascunho
+        "reject": "COMPLETED"  # Marca como encerrada
+    }
+    
+    update_data = {
+        "status": status_map[action],
+        "moderation_action": action,
+        "moderation_reason": reason,
+        "moderated_by": user.id,
+        "moderated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.works.update_one({"id": work_id}, {"$set": update_data})
+    
+    return {"ok": True, "action": action, "new_status": status_map[action]}
+
+@api_router.post(
+    "/admin/users/{user_id}/moderate",
+    tags=["Admin"],
+    summary="Moderar Usuário",
+    description="Bane, suspende ou ativa um usuário"
+)
+async def moderate_user(
+    user_id: str,
+    action: str,  # ban, suspend, activate
+    reason: Optional[str] = None,
+    admin_user: Optional[User] = Depends(get_current_user)
+):
+    """Modera um usuário"""
+    if not admin_user or Role.ADMIN not in admin_user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    valid_actions = ["ban", "suspend", "activate"]
+    if action not in valid_actions:
+        raise HTTPException(status_code=400, detail=f"Invalid action. Must be one of: {valid_actions}")
+    
+    target_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    status_map = {
+        "ban": "banned",
+        "suspend": "suspended",
+        "activate": "active"
+    }
+    
+    update_data = {
+        "account_status": status_map[action],
+        "moderation_action": action,
+        "moderation_reason": reason,
+        "moderated_by": admin_user.id,
+        "moderated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.update_one({"id": user_id}, {"$set": update_data})
+    
+    return {"ok": True, "action": action, "new_status": status_map[action]}
+
+@api_router.get(
+    "/admin/kyc/pending",
+    tags=["Admin", "KYC"],
+    summary="Listar KYC Pendentes",
+    description="Lista usuários com KYC pendente de aprovação"
+)
+async def list_pending_kyc(
+    skip: int = 0,
+    limit: int = 20,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Lista KYC pendentes de aprovação"""
+    if not user or Role.ADMIN not in user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    pending_users = await db.users.find(
+        {"kyc_status": "pending_review"},
+        {"_id": 0, "password_hash": 0}
+    ).skip(skip).limit(limit).to_list(limit)
+    
+    total = await db.users.count_documents({"kyc_status": "pending_review"})
+    
+    return {
+        "users": pending_users,
+        "total": total
+    }
+
+@api_router.post(
+    "/admin/kyc/{user_id}/review",
+    tags=["Admin", "KYC"],
+    summary="Revisar KYC",
+    description="Aprova ou rejeita KYC de um usuário"
+)
+async def review_kyc(
+    user_id: str,
+    action: str,  # approve, reject
+    reason: Optional[str] = None,
+    admin_user: Optional[User] = Depends(get_current_user)
+):
+    """Revisa e aprova/rejeita KYC"""
+    if not admin_user or Role.ADMIN not in admin_user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    if action not in ["approve", "reject"]:
+        raise HTTPException(status_code=400, detail="Action must be 'approve' or 'reject'")
+    
+    target_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    new_status = "approved" if action == "approve" else "rejected"
+    
+    update_data = {
+        "kyc_status": new_status,
+        "kyc_reviewed_by": admin_user.id,
+        "kyc_reviewed_at": datetime.now(timezone.utc).isoformat(),
+        "kyc_rejection_reason": reason if action == "reject" else None
+    }
+    
+    await db.users.update_one({"id": user_id}, {"$set": update_data})
+    
+    return {"ok": True, "user_id": user_id, "new_kyc_status": new_status}
+
+@api_router.get(
+    "/admin/reports/financial",
+    tags=["Admin", "Relatórios"],
+    summary="Relatório Financeiro",
+    description="Retorna relatório financeiro da plataforma"
+)
+async def get_financial_report(
+    period: str = "month",  # week, month, year
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Gera relatório financeiro"""
+    if not user or Role.ADMIN not in user.roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Define period
+    now = datetime.now(timezone.utc)
+    if period == "week":
+        start_date = now - timedelta(days=7)
+    elif period == "year":
+        start_date = now - timedelta(days=365)
+    else:  # month
+        start_date = now - timedelta(days=30)
+    
+    # Get donations in period
+    pipeline = [
+        {"$match": {"status": "PAID", "created_at": {"$gte": start_date.isoformat()}}},
+        {"$group": {
+            "_id": None,
+            "total_donations": {"$sum": 1},
+            "total_amount": {"$sum": "$valor_brl"},
+            "total_fees": {"$sum": "$platform_fee_brl"}
+        }}
+    ]
+    
+    donations_stats = await db.pledges.aggregate(pipeline).to_list(1)
+    donations = donations_stats[0] if donations_stats else {"total_donations": 0, "total_amount": 0, "total_fees": 0}
+    
+    # Get subscription revenue (from partners)
+    subscriptions = await db.subscriptions.count_documents({"status": "active"})
+    
+    return {
+        "period": period,
+        "start_date": start_date.isoformat(),
+        "end_date": now.isoformat(),
+        "donations": {
+            "count": donations.get("total_donations", 0),
+            "total_brl": donations.get("total_amount", 0),
+            "platform_fees_brl": donations.get("total_fees", 0)
+        },
+        "subscriptions": {
+            "active_count": subscriptions
+        }
+    }
+
 # ============== WORKS ENDPOINTS ==============
 @api_router.post(
     "/works",

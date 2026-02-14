@@ -20,7 +20,7 @@ const CATEGORY_ICONS = {
 
 const CreateWork = () => {
   const navigate = useNavigate();
-  const { user, isAuthor } = useAuth();
+  const { user, loading: authLoading, isAuthor } = useAuth();
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState({});
   const [subcategories, setSubcategories] = useState([]);
@@ -36,12 +36,15 @@ const CreateWork = () => {
   });
 
   useEffect(() => {
+    if (authLoading) return;
+    
     if (!user || !isAuthor()) {
       toast.error('Apenas autores podem criar obras');
       navigate('/');
+      return;
     }
     loadCategories();
-  }, [user, isAuthor, navigate]);
+  }, [user, authLoading, isAuthor, navigate]);
 
   useEffect(() => {
     if (formData.categoria) {

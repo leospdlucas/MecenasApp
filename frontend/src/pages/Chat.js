@@ -23,6 +23,9 @@ const Chat = () => {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
+    // Wait for auth to load before checking user
+    if (user === undefined) return;
+    
     if (!user) {
       toast.error('Faça login para acessar o chat');
       navigate('/');

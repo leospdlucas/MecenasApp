@@ -303,9 +303,10 @@ const Navbar = () => {
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
                 >
-                  <option value="AUTHOR">Autor (Criador de Projetos)</option>
-                  <option value="PARTNER">Parceiro (Patrocinador)</option>
                   <option value="READER">Leitor (Apoiador)</option>
+                  <option value="SPONSOR">Patrocinador (Doador Frequente)</option>
+                  <option value="AUTHOR">Autor (Criador de Projetos)</option>
+                  <option value="PARTNER">Parceiro Comercial (Editora, etc)</option>
                 </select>
               </div>
               <p className="text-sm text-gray-500">

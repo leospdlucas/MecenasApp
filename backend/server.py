@@ -201,6 +201,13 @@ class User(BaseModel):
     
     # Partner Preferences (para role PARTNER)
     partner_interests: Dict[str, Any] = {}  # {categories: [], budget_range: [], regions: []}
+    
+    # Sponsor Preferences (para role SPONSOR)
+    sponsor_preferences: Dict[str, Any] = {}  # {favorite_categories: [], min_donation: int, notification_prefs: {}}
+    
+    # Plan Information
+    plan_type: str = "free"  # free, premium
+    plan_expires_at: Optional[datetime] = None
 
 class Work(BaseModel):
     model_config = ConfigDict(extra="ignore")

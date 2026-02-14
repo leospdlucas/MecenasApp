@@ -18,7 +18,7 @@ import api from '../api/mecenas';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const { user, isAdmin } = useAuth();
+  const { user, loading: authLoading, isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState(null);
   const [users, setUsers] = useState([]);
@@ -31,6 +31,8 @@ const AdminDashboard = () => {
   const [moderationType, setModerationType] = useState('');
 
   useEffect(() => {
+    if (authLoading) return;
+    
     if (!user) {
       toast.error('Faça login para acessar');
       navigate('/');
@@ -49,7 +51,7 @@ const AdminDashboard = () => {
       }
     };
     checkAdmin();
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   const loadDashboard = async () => {
     try {

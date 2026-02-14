@@ -286,6 +286,30 @@ backend:
         agent: "main"
         comment: "Endpoint /users/upgrade-role implementado"
 
+  - task: "Author Metrics API - Métricas e Analytics"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/author/metrics?period=month funcionando corretamente com role AUTHOR. Retorna estrutura completa com summary, timeline, top_donors, by_campaign, by_category. Usuário autor@teste.com promovido com sucesso e métricas acessíveis."
+
+  - task: "Campaign Perks API - Sistema de Recompensas"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/campaigns/{id}/perks e POST /api/campaigns/{id}/perks funcionando perfeitamente. Criada obra e campanha de teste, configurado perk Bronze (R$50 mínimo) com sucesso. Perks persistem corretamente no banco de dados. Sistema de tiers de recompensa implementado conforme especificação."
+
 frontend:
   - task: "Chat Page"
     implemented: true

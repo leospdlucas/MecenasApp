@@ -75,13 +75,83 @@ api_router = APIRouter(prefix="/api", tags=["API"])
 class Role(str, Enum):
     READER = "READER"
     AUTHOR = "AUTHOR"
-    PARTNER = "PARTNER"
+    PARTNER = "PARTNER"  # Parceiro comercial (editora, gravadora, etc)
+    SPONSOR = "SPONSOR"  # Patrocinador (doador frequente)
     ADMIN = "ADMIN"
 
 class WorkStatus(str, Enum):
     DRAFT = "DRAFT"
     ACTIVE = "ACTIVE"
     COMPLETED = "COMPLETED"
+
+# ============== CATEGORIAS ESTRUTURADAS ==============
+class CategoryType(str, Enum):
+    VISUAL = "VISUAL"
+    PERFORMANCE = "PERFORMANCE"
+    NARRATIVA = "NARRATIVA"
+    AUDIOVISUAL = "AUDIOVISUAL"
+
+# Categorias e subcategorias predefinidas
+CATEGORIES = {
+    "VISUAL": {
+        "name": "Artes Visuais",
+        "subcategories": [
+            "Pintura",
+            "Escultura",
+            "Fotografia",
+            "Gravura",
+            "Desenho",
+            "Arte Digital",
+            "Instalação",
+            "Arte Urbana",
+            "Cerâmica",
+            "Artesanato"
+        ]
+    },
+    "PERFORMANCE": {
+        "name": "Performance",
+        "subcategories": [
+            "Dança",
+            "Teatro",
+            "Circo",
+            "Ópera",
+            "Performance Art",
+            "Stand-up",
+            "Musical",
+            "Mágica",
+            "Contação de Histórias"
+        ]
+    },
+    "NARRATIVA": {
+        "name": "Narrativa",
+        "subcategories": [
+            "Romance",
+            "Conto",
+            "Poesia",
+            "Crônica",
+            "Ensaio",
+            "Biografia",
+            "HQ/Quadrinhos",
+            "Literatura Infantil",
+            "Não-Ficção",
+            "Roteiro"
+        ]
+    },
+    "AUDIOVISUAL": {
+        "name": "Audiovisual",
+        "subcategories": [
+            "Música",
+            "Cinema",
+            "Documentário",
+            "Animação",
+            "Videoclipe",
+            "Podcast",
+            "Série Web",
+            "Games",
+            "Audiobook"
+        ]
+    }
+}
 
 class CampaignStatus(str, Enum):
     DRAFT = "DRAFT"

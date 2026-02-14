@@ -2063,6 +2063,7 @@ async def reject_offer(offer_id: str, user: Optional[User] = Depends(get_current
 )
 async def send_message(
     msg_data: ChatMessageSend,
+    background_tasks: BackgroundTasks,
     user: Optional[User] = Depends(get_current_user)
 ):
     """Envia mensagem 1:1"""
@@ -2085,7 +2086,7 @@ async def send_message(
     doc = serialize_datetime(chat_message.model_dump())
     await db.chat_messages.insert_one(doc)
     
-    # Criar notificação
+    # Criar notificação in-app
     await create_notification(
         to_user["id"],
         "new_message",
@@ -2093,6 +2094,22 @@ async def send_message(
         f"{user.email} enviou uma mensagem",
         f"/chat/{user.id}"
     )
+    
+    # Enviar notificação por email (em background)
+    email_prefs = to_user.get("email_preferences", {})
+    if email_prefs.get("email_new_message", True):
+        work_title = None
+        if msg_data.work_id:
+            work = await db.works.find_one({"id": msg_data.work_id}, {"_id": 0})
+            work_title = work.get("titulo") if work else None
+        
+        background_tasks.add_task(
+            email_service.send_new_message_notification,
+            to_user["email"],
+            user.email.split('@')[0],
+            msg_data.message,
+            work_title
+        )
     
     return {
         "id": chat_message.id,

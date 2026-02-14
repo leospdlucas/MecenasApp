@@ -1840,6 +1840,29 @@ async def get_financial_report(
     }
 
 # ============== WORKS ENDPOINTS ==============
+@api_router.get(
+    "/works",
+    tags=["Obras"],
+    summary="Listar Obras",
+    description="Lista todas as obras (ou apenas do autor logado)"
+)
+async def list_works(
+    author_only: bool = False,
+    status: Optional[str] = None,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Lista obras"""
+    query = {}
+    
+    if author_only and user:
+        query["author_id"] = user.id
+    
+    if status:
+        query["status"] = status.upper()
+    
+    works = await db.works.find(query, {"_id": 0}).to_list(100)
+    return [deserialize_datetime(w, ['created_at']) for w in works]
+
 @api_router.post(
     "/works",
     tags=["Obras"],

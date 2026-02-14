@@ -171,6 +171,22 @@ export const AuthProvider = ({ children }) => {
     return user.role === 'PARTNER';
   };
 
+  const isSponsor = () => {
+    if (!user) return false;
+    if (useOAuth) {
+      return user.roles && user.roles.includes('SPONSOR');
+    }
+    return user.role === 'SPONSOR';
+  };
+
+  const isAdmin = () => {
+    if (!user) return false;
+    if (useOAuth) {
+      return user.roles && user.roles.includes('ADMIN');
+    }
+    return user.role === 'ADMIN';
+  };
+
   const value = {
     user,
     loading,
@@ -182,6 +198,8 @@ export const AuthProvider = ({ children }) => {
     refreshAccessToken,
     isAuthor,
     isPartner,
+    isSponsor,
+    isAdmin,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

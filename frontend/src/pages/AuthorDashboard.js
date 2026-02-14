@@ -314,6 +314,115 @@ const AuthorDashboard = () => {
           )}
         </TabsContent>
 
+        {/* Demos Tab */}
+        <TabsContent value="demos" className="space-y-4">
+          {works.length > 0 ? (
+            <>
+              {works.length > 1 && (
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {works.map((work) => (
+                    <Button
+                      key={work.id}
+                      variant={selectedWorkForDemo === work.id ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setSelectedWorkForDemo(work.id)}
+                    >
+                      {work.titulo}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              
+              {selectedWorkForDemo && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Upload Section */}
+                  <DemoUpload 
+                    workId={selectedWorkForDemo} 
+                    onUploadComplete={handleDemoUploaded}
+                  />
+                  
+                  {/* Existing Demos */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Demos Enviados</CardTitle>
+                      <CardDescription>
+                        {demos[selectedWorkForDemo]?.length || 0} demo(s) para esta obra
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {demos[selectedWorkForDemo]?.length > 0 ? (
+                        <div className="space-y-3">
+                          {demos[selectedWorkForDemo].map((demo) => (
+                            <div 
+                              key={demo.id} 
+                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                            >
+                              <div className="flex items-center space-x-3">
+                                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                                  demo.file_type === 'pdf' ? 'bg-red-100 text-red-600' :
+                                  demo.file_type === 'image' ? 'bg-blue-100 text-blue-600' :
+                                  demo.file_type === 'audio' ? 'bg-green-100 text-green-600' :
+                                  demo.file_type === 'video' ? 'bg-purple-100 text-purple-600' :
+                                  'bg-gray-100 text-gray-600'
+                                }`}>
+                                  {demo.file_type === 'pdf' ? '📄' :
+                                   demo.file_type === 'image' ? '🖼️' :
+                                   demo.file_type === 'audio' ? '🎵' :
+                                   demo.file_type === 'video' ? '🎬' : '📁'}
+                                </div>
+                                <div>
+                                  <p className="font-medium text-sm truncate max-w-[200px]">
+                                    {demo.file_name}
+                                  </p>
+                                  <div className="flex items-center space-x-2 text-xs text-gray-500">
+                                    <span>{demo.file_type}</span>
+                                    <span>•</span>
+                                    <span>{(demo.file_size / 1024 / 1024).toFixed(2)} MB</span>
+                                    <span>•</span>
+                                    <Badge variant={demo.is_public ? 'default' : 'secondary'} className="text-xs">
+                                      {demo.is_public ? 'Público' : 'Privado'}
+                                    </Badge>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => navigate(`/works/${selectedWorkForDemo}`)}
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-gray-500">
+                          <Upload className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                          <p>Nenhum demo enviado para esta obra</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </>
+          ) : (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Upload className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                <p className="text-gray-500 text-lg">Nenhuma obra para adicionar demos</p>
+                <p className="text-gray-400 text-sm mt-2">Crie uma obra primeiro</p>
+                <Button onClick={() => navigate('/create-work')} className="mt-4">
+                  <PlusCircle className="w-4 h-4 mr-2" />
+                  Criar Obra
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
         {/* Perks Tab */}
         <TabsContent value="perks" className="space-y-4">
           {campaigns.length > 0 ? (

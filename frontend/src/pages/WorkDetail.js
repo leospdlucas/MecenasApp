@@ -114,7 +114,7 @@ const WorkDetail = () => {
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>
-                  <div className="flex items-center space-x-4 mb-4">
+                  <div className="flex items-center flex-wrap gap-3 mb-4">
                     <Badge variant="secondary">{work.categoria}</Badge>
                     <div className="flex items-center space-x-2 text-gray-600">
                       <Avatar className="w-6 h-6">
@@ -122,6 +122,11 @@ const WorkDetail = () => {
                       </Avatar>
                       <span className="text-sm">por {work.autor.nome}</span>
                     </div>
+                    <FollowButton 
+                      authorId={work.autor.id || "mock-author-id"} 
+                      authorName={work.autor.nome}
+                      showCount={true}
+                    />
                   </div>
                 </div>
                 <div className="flex space-x-2">

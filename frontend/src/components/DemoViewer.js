@@ -9,7 +9,20 @@ const DemoViewer = ({ demoId, demo }) => {
   const [loading, setLoading] = useState(false);
   const [accessUrl, setAccessUrl] = useState(null);
 
-  const API_BASE = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+  const API_BASE = process.env.REACT_APP_BACKEND_URL;
+
+  // Get auth headers
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('mecenas_access_token');
+    const devEmail = localStorage.getItem('mecenas_user_email');
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    } else if (devEmail) {
+      headers['X-Dev-Email'] = devEmail;
+    }
+    return headers;
+  };
 
   useEffect(() => {
     if (demo?.is_public) {

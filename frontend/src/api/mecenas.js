@@ -98,6 +98,19 @@ export const kycAPI = {
 export const usersAPI = {
   getReputation: (userId) => api.get(`/users/${userId}/reputation`),
   promote: (email, role) => api.post(`/users/promote?email=${email}&role=${role}`),
+  upgradeRole: (targetRole) => api.post(`/users/upgrade-role?target_role=${targetRole}`),
+};
+
+// Categories API
+export const categoriesAPI = {
+  list: () => api.get('/categories'),
+  getSubcategories: (categoryType) => api.get(`/categories/${categoryType}/subcategories`),
+};
+
+// Sponsors API
+export const sponsorsAPI = {
+  setPreferences: (preferences) => api.post('/sponsors/preferences', preferences),
+  getDashboard: () => api.get('/sponsors/dashboard'),
 };
 
 export default api;

@@ -10,18 +10,20 @@ import { notificationsAPI } from '../api/mecenas';
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
+    
     if (!user) {
       toast.error('Faça login para ver notificações');
       navigate('/');
       return;
     }
     loadNotifications();
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   const loadNotifications = async () => {
     try {

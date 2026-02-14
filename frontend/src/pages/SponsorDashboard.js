@@ -55,7 +55,7 @@ const SponsorDashboard = () => {
     }
     loadDashboard();
     loadCategories();
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   const loadDashboard = async () => {
     try {

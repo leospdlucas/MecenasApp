@@ -101,3 +101,315 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  Verificar e implementar funcionalidades faltantes do projeto Mecenas:
+  1. Frontend para Chat/Lives/Notificações
+  2. Role PATROCINADOR + Categorias estruturadas
+  3. Taxa sobre doações + Planos (Monetização Dual)
+  4. Notificações por Email (Resend)
+  5. Admin Dashboard com Moderação
+  6. Google OAuth
+
+backend:
+  - task: "Chat API - Envio e listagem de mensagens 1:1"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoint /chat/send e /chat/messages implementado"
+
+  - task: "Lives API - Criar e listar lives"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /lives/create, /lives, /lives/{id}/register implementados"
+
+  - task: "Notificações API - Listar e marcar como lidas"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /notifications implementados"
+
+  - task: "Role SPONSOR - Novo role separado de READER"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Role SPONSOR adicionado com endpoints /sponsors/preferences e /sponsors/dashboard"
+
+  - task: "Categorias estruturadas - VISUAL, PERFORMANCE, NARRATIVA, AUDIOVISUAL"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /categories e /categories/{type}/subcategories implementados"
+
+  - task: "Taxa sobre doações - Plano grátis 10%"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Lógica de taxa implementada no checkout de doações"
+
+  - task: "Planos - Info e upgrade"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /plans/info, /plans/my-plan, /plans/upgrade/checkout"
+
+  - task: "Email Service - Resend integration"
+    implemented: true
+    working: "NA"
+    file: "email_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Módulo email_service.py criado com templates e funções de envio"
+
+  - task: "Email Preferences API"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /notifications/email/preferences e /notifications/email/test"
+
+  - task: "Admin Dashboard API"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /admin/dashboard, /admin/users, /admin/works, /admin/kyc/pending"
+
+  - task: "Admin Moderation API"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /admin/users/{id}/moderate, /admin/works/{id}/moderate, /admin/kyc/{id}/review"
+
+  - task: "Google OAuth - Emergent Auth"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints /auth/google/session, /auth/google/me, /auth/google/logout"
+
+  - task: "Upgrade de Role autoatendido"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoint /users/upgrade-role implementado"
+
+frontend:
+  - task: "Chat Page"
+    implemented: true
+    working: "NA"
+    file: "pages/Chat.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Página de chat com conversas e mensagens"
+
+  - task: "Lives Page"
+    implemented: true
+    working: "NA"
+    file: "pages/Lives.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Página de lives com criação e listagem"
+
+  - task: "Notifications Page"
+    implemented: true
+    working: "NA"
+    file: "pages/Notifications.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Página de notificações completas"
+
+  - task: "NotificationBell Component"
+    implemented: true
+    working: "NA"
+    file: "components/NotificationBell.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Componente de sino de notificações no navbar"
+
+  - task: "Matching Page"
+    implemented: true
+    working: "NA"
+    file: "pages/Matching.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Página de matching com sugestões e preferências"
+
+  - task: "Sponsor Dashboard Page"
+    implemented: true
+    working: "NA"
+    file: "pages/SponsorDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Dashboard do patrocinador com estatísticas e histórico"
+
+  - task: "Admin Dashboard Page"
+    implemented: true
+    working: "NA"
+    file: "pages/AdminDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Dashboard administrativo com moderação"
+
+  - task: "CreateWork with Categories"
+    implemented: true
+    working: "NA"
+    file: "pages/CreateWork.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Criação de obra com categorias estruturadas"
+
+  - task: "Google OAuth Button"
+    implemented: true
+    working: "NA"
+    file: "components/Navbar.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Botão de login com Google no modal de autenticação"
+
+  - task: "AuthCallback Component"
+    implemented: true
+    working: "NA"
+    file: "pages/AuthCallback.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Componente para processar callback do Google OAuth"
+
+metadata:
+  created_by: "main_agent"
+  version: "2.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan: |
+  Testar as seguintes funcionalidades implementadas:
+  
+  Backend:
+  1. GET /api/categories - Listar categorias
+  2. GET /api/categories/VISUAL/subcategories - Listar subcategorias
+  3. POST /api/users/upgrade-role?target_role=SPONSOR - Upgrade de role
+  4. GET /api/sponsors/dashboard - Dashboard do patrocinador
+  5. GET /api/plans/info - Info dos planos
+  6. GET /api/notifications/email/preferences - Preferências de email
+  7. GET /api/admin/dashboard - Admin dashboard (requer ADMIN role)
+  
+  Frontend:
+  1. Verificar página de Chat (/chat)
+  2. Verificar página de Lives (/lives)
+  3. Verificar notificações no navbar
+  4. Verificar página de Matching (/matching)
+  5. Verificar botão de Google OAuth no login

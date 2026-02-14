@@ -7,6 +7,7 @@ import WorkDetail from './pages/WorkDetail';
 import CreateWork from './pages/CreateWork';
 import AuthorDashboard from './pages/AuthorDashboard';
 import PartnerDashboard from './pages/PartnerDashboard';
+import SponsorDashboard from './pages/SponsorDashboard';
 import Chat from './pages/Chat';
 import Lives from './pages/Lives';
 import Notifications from './pages/Notifications';
@@ -27,6 +28,7 @@ function App() {
               <Route path="/create-work" element={<CreateWork />} />
               <Route path="/author/dashboard" element={<AuthorDashboard />} />
               <Route path="/partner/dashboard" element={<PartnerDashboard />} />
+              <Route path="/sponsor/dashboard" element={<SponsorDashboard />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/chat/:userId" element={<Chat />} />
               <Route path="/lives" element={<Lives />} />

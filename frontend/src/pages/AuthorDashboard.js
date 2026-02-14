@@ -54,6 +54,21 @@ const AuthorDashboard = () => {
         setSelectedCampaignId(authorCampaigns[0].id);
       }
 
+      if (authorWorks.length > 0) {
+        setSelectedWorkForDemo(authorWorks[0].id);
+        // Carregar demos de todas as obras
+        const demosMap = {};
+        for (const work of authorWorks) {
+          try {
+            const demosRes = await api.get(`/works/${work.id}/demos`);
+            demosMap[work.id] = demosRes.data || [];
+          } catch (error) {
+            demosMap[work.id] = [];
+          }
+        }
+        setDemos(demosMap);
+      }
+
       // Carregar ofertas (mock por enquanto)
       setOffers([]);
     } catch (error) {

@@ -166,6 +166,12 @@ const Navbar = () => {
                         <LayoutDashboard className="w-4 h-4 mr-2" />
                         Dashboard Patrocinador
                       </DropdownMenuItem>
+                      {isAdmin && isAdmin() && (
+                        <DropdownMenuItem onClick={() => navigate('/admin/dashboard')} className="text-red-600">
+                          <Shield className="w-4 h-4 mr-2" />
+                          Admin Dashboard
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onClick={() => navigate('/chat')} className="md:hidden">
                         <MessageCircle className="w-4 h-4 mr-2" />
                         Mensagens

@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles } from 'lucide-react';
+import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import NotificationBell from './NotificationBell';
 

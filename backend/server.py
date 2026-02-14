@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends, status, Request, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends, status, Request, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from dotenv import load_dotenv
@@ -20,6 +20,7 @@ from auth import (
     get_current_user_oauth2, get_current_user_optional,
     oauth2_scheme
 )
+import email_service
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')

@@ -1659,19 +1659,34 @@ async def create_pledge_checkout(
             detail=f"Minimum pledge is R$ {campaign.min_pledge_brl / 100:.2f}"
         )
     
-    # Create pledge
+    # Get work and author to check plan type
+    work = await db.works.find_one({"id": campaign.work_id}, {"_id": 0})
+    work_title = work.get("titulo", "Projeto Cultural") if work else "Projeto Cultural"
+    
+    # Get author's plan type
+    author_doc = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0}) if work else None
+    author_plan = author_doc.get("plan_type", "free") if author_doc else "free"
+    
+    # Calculate platform fee based on author's plan
+    if author_plan == "premium":
+        platform_fee_percent = PLATFORM_FEE_PREMIUM_PLAN
+    else:
+        platform_fee_percent = PLATFORM_FEE_FREE_PLAN
+    
+    platform_fee_brl = int(pledge_data.amountBrl * platform_fee_percent / 100)
+    author_receives_brl = pledge_data.amountBrl - platform_fee_brl
+    
+    # Create pledge with fee information
     pledge = Pledge(
         campaign_id=campaign_id,
         user_id=user.id,
-        valor_brl=pledge_data.amountBrl
+        valor_brl=pledge_data.amountBrl,
+        platform_fee_brl=platform_fee_brl,
+        author_receives_brl=author_receives_brl
     )
     
     doc = serialize_datetime(pledge.model_dump())
     await db.pledges.insert_one(doc)
-    
-    # Get work for checkout description
-    work = await db.works.find_one({"id": campaign.work_id}, {"_id": 0})
-    work_title = work.get("titulo", "Projeto Cultural") if work else "Projeto Cultural"
     
     # Create Stripe Checkout Session
     try:
@@ -1683,6 +1698,7 @@ async def create_pledge_checkout(
                     'currency': 'brl',
                     'product_data': {
                         'name': f'Doação: {work_title}',
+                        'description': f'Taxa da plataforma: {platform_fee_percent}%' if platform_fee_percent > 0 else 'Sem taxa da plataforma',
                     },
                     'unit_amount': pledge_data.amountBrl,
                 },
@@ -1691,7 +1707,11 @@ async def create_pledge_checkout(
             mode='payment',
             success_url=f'{base_url}/works/{campaign.work_id}?paid=1',
             cancel_url=f'{base_url}/works/{campaign.work_id}?canceled=1',
-            metadata={'pledge_id': pledge.id}
+            metadata={
+                'pledge_id': pledge.id,
+                'platform_fee_brl': str(platform_fee_brl),
+                'author_receives_brl': str(author_receives_brl)
+            }
         )
         
         # Update pledge with session ID
@@ -1700,7 +1720,12 @@ async def create_pledge_checkout(
             {"$set": {"stripe_session_id": session.id}}
         )
         
-        return {"url": session.url}
+        return {
+            "url": session.url,
+            "platform_fee_percent": platform_fee_percent,
+            "platform_fee_brl": platform_fee_brl,
+            "author_receives_brl": author_receives_brl
+        }
     except Exception as e:
         logger.error(f"Stripe error: {str(e)}")
         raise HTTPException(status_code=500, detail="Payment processing error")

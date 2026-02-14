@@ -32,6 +32,25 @@ db = client.get_database(os.environ.get('DB_NAME', 'mecenas'))
 # Stripe configuration
 stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_xxx')
 
+# ============== PLATFORM FEE CONFIGURATION ==============
+# Taxa da plataforma para plano grátis (em %)
+PLATFORM_FEE_FREE_PLAN = 10  # 10% sobre doações
+PLATFORM_FEE_PREMIUM_PLAN = 0  # 0% para plano premium
+
+# Preços dos planos premium para autores (em centavos BRL)
+AUTHOR_PLAN_PRICES = {
+    'monthly': 4900,  # R$ 49/mês
+    'annual': 39900,  # R$ 399/ano
+}
+
+# Restrições do plano grátis
+FREE_PLAN_LIMITS = {
+    'max_campaigns': 3,
+    'max_demos_per_work': 5,
+    'demo_max_size_mb': 10,
+    'cnpj_features_blocked': True,  # Recursos CNPJ bloqueados no plano grátis
+}
+
 # Create the main app with enhanced OpenAPI config
 app = FastAPI(
     title="Mecenas API",

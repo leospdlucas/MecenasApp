@@ -9,9 +9,23 @@ const api = axios.create({
   },
 });
 
+// Interceptor to add auth headers
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('mecenas_access_token');
+  const devEmail = localStorage.getItem('mecenas_user_email');
+  
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  } else if (devEmail) {
+    config.headers['X-Dev-Email'] = devEmail;
+  }
+  return config;
+});
+
 export const worksAPI = {
   getById: (id) => api.get(`/works/${id}`),
   create: (data) => api.post('/works', data),
+  setPreferences: (workId, preferences) => api.post(`/works/${workId}/preferences`, preferences),
 };
 
 export const campaignsAPI = {
@@ -33,6 +47,57 @@ export const subscriptionsAPI = {
 
 export const demosAPI = {
   presign: (key, contentType) => api.post('/demos/presign', { key, contentType }),
+  list: (workId) => api.get(`/works/${workId}/demos`),
+  upload: (workId, formData, isPublic, onProgress) => api.post(
+    `/demos/upload?work_id=${workId}&is_public=${isPublic}`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress
+    }
+  ),
+  grantAccess: (demoId, userEmail, expiresInDays) => 
+    api.post(`/demos/${demoId}/grant-access?user_email=${userEmail}${expiresInDays ? `&expires_in_days=${expiresInDays}` : ''}`),
+};
+
+// Chat API
+export const chatAPI = {
+  sendMessage: (toUserEmail, message, workId = null) => 
+    api.post('/chat/send', { to_user_email: toUserEmail, message, work_id: workId }),
+  getConversations: () => api.get('/chat/conversations'),
+  getMessages: (otherUserId) => api.get(`/chat/messages/${otherUserId}`),
+};
+
+// Notifications API
+export const notificationsAPI = {
+  list: (limit = 50) => api.get('/notifications', { params: { limit } }),
+  markAsRead: (notificationId) => api.post(`/notifications/${notificationId}/read`),
+  getUnreadCount: () => api.get('/notifications/unread/count'),
+};
+
+// Lives API
+export const livesAPI = {
+  create: (data) => api.post('/lives/create', null, { params: data }),
+  list: (upcomingOnly = true) => api.get('/lives', { params: { upcoming_only: upcomingOnly } }),
+  register: (liveId) => api.post(`/lives/${liveId}/register`),
+};
+
+// Matching API
+export const matchingAPI = {
+  getSuggestions: () => api.get('/matching/suggestions'),
+  setPartnerInterests: (interests) => api.post('/partners/interests', interests),
+};
+
+// KYC API
+export const kycAPI = {
+  submit: (data) => api.post('/kyc/submit', data),
+  getStatus: () => api.get('/kyc/status'),
+};
+
+// Users API
+export const usersAPI = {
+  getReputation: (userId) => api.get(`/users/${userId}/reputation`),
+  promote: (email, role) => api.post(`/users/promote?email=${email}&role=${role}`),
 };
 
 export default api;

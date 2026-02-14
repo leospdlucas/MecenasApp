@@ -1162,10 +1162,28 @@ async def create_work(work_data: WorkCreate, user: Optional[User] = Depends(get_
     if Role.AUTHOR not in user.roles:
         raise HTTPException(status_code=403, detail="Only authors can create works")
     
+    # Validar categoria
+    categoria_upper = work_data.categoria.upper()
+    if categoria_upper not in CATEGORIES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid category. Must be one of: {list(CATEGORIES.keys())}"
+        )
+    
+    # Validar subcategoria se fornecida
+    if work_data.subcategoria:
+        valid_subcats = CATEGORIES[categoria_upper]["subcategories"]
+        if work_data.subcategoria not in valid_subcats:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid subcategory for {categoria_upper}. Must be one of: {valid_subcats}"
+            )
+    
     work = Work(
         author_id=user.id,
         titulo=work_data.titulo,
-        categoria=work_data.categoria,
+        categoria=categoria_upper,
+        subcategoria=work_data.subcategoria,
         descricao=work_data.descricao
     )
     

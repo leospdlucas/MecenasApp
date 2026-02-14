@@ -18,21 +18,26 @@ export const AuthProvider = ({ children }) => {
 
   // Load user from localStorage on mount
   useEffect(() => {
-    const accessToken = localStorage.getItem('mecenas_access_token');
-    const devEmail = localStorage.getItem('mecenas_user_email');
+    const initAuth = async () => {
+      const accessToken = localStorage.getItem('mecenas_access_token');
+      const devEmail = localStorage.getItem('mecenas_user_email');
+      
+      if (accessToken) {
+        // OAuth2 mode
+        setUseOAuth(true);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
+        // Fetch user data and wait for it
+        await fetchUserData();
+      } else if (devEmail) {
+        // Dev mode
+        const devRole = localStorage.getItem('mecenas_user_role');
+        setUser({ email: devEmail, role: devRole, roles: [devRole] });
+        axios.defaults.headers.common['X-Dev-Email'] = devEmail;
+      }
+      setLoading(false);
+    };
     
-    if (accessToken) {
-      // OAuth2 mode
-      setUseOAuth(true);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
-      // Fetch user data
-      fetchUserData();
-    } else if (devEmail) {
-      // Dev mode
-      setUser({ email: devEmail, role: localStorage.getItem('mecenas_user_role') });
-      axios.defaults.headers.common['X-Dev-Email'] = devEmail;
-    }
-    setLoading(false);
+    initAuth();
   }, []);
 
   const fetchUserData = async () => {

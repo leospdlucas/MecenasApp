@@ -140,6 +140,37 @@ const WorkDetail = () => {
     }
   };
 
+  // Loading state
+  if (loadingWork) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-6">
+        <Button variant="ghost" onClick={() => navigate(-1)} className="mb-4">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Voltar
+        </Button>
+        <div className="flex justify-center py-20">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!work) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-6">
+        <Button variant="ghost" onClick={() => navigate(-1)} className="mb-4">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Voltar
+        </Button>
+        <Card>
+          <CardContent className="py-12 text-center">
+            <p className="text-gray-500 text-lg">Obra não encontrada</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <Button variant="ghost" onClick={() => navigate(-1)} className="mb-4">

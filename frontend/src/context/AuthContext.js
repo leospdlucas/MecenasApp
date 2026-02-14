@@ -122,10 +122,27 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('mecenas_refresh_token');
     localStorage.removeItem('mecenas_user_email');
     localStorage.removeItem('mecenas_user_role');
+    localStorage.removeItem('mecenas_google_session');
     setUser(null);
     delete axios.defaults.headers.common['Authorization'];
     delete axios.defaults.headers.common['X-Dev-Email'];
     setUseOAuth(false);
+  };
+
+  // Google OAuth login - redirects to Emergent Auth
+  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+  const loginWithGoogle = () => {
+    const redirectUrl = window.location.origin + '/';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+
+  // Set user from Google OAuth callback
+  const setUserFromGoogle = (userData) => {
+    setUser(userData);
+    setUseOAuth(true);
+    if (userData) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${localStorage.getItem('mecenas_access_token')}`;
+    }
   };
 
   const refreshAccessToken = async () => {

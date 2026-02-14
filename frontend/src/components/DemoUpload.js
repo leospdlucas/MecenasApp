@@ -42,14 +42,24 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
     const formData = new FormData();
     formData.append('file', selectedFile);
 
+    // Get auth headers
+    const token = localStorage.getItem('mecenas_access_token');
+    const devEmail = localStorage.getItem('mecenas_user_email');
+    const headers = {
+      'Content-Type': 'multipart/form-data',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    } else if (devEmail) {
+      headers['X-Dev-Email'] = devEmail;
+    }
+
     try {
       const response = await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/demos/upload?work_id=${workId}&is_public=${isPublic}`,
+        `${process.env.REACT_APP_BACKEND_URL}/api/demos/upload?work_id=${workId}&is_public=${isPublic}`,
         formData,
         {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
+          headers,
           onUploadProgress: (progressEvent) => {
             const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
             setUploadProgress(percentCompleted);

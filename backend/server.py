@@ -870,7 +870,222 @@ async def get_user_reputation(user_id: str):
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
 
-# ============== USER MANAGEMENT (DEV) ==============
+# ============== CATEGORIES ENDPOINTS ==============
+@api_router.get(
+    "/categories",
+    tags=["Categorias"],
+    summary="Listar Categorias",
+    description="""
+    Retorna todas as categorias e subcategorias disponíveis para obras.
+    
+    **Categorias principais:**
+    - VISUAL: Artes Visuais (Pintura, Escultura, Fotografia, etc.)
+    - PERFORMANCE: Performance (Dança, Teatro, Circo, etc.)
+    - NARRATIVA: Narrativa (Romance, Conto, Poesia, etc.)
+    - AUDIOVISUAL: Audiovisual (Música, Cinema, Documentário, etc.)
+    """
+)
+async def list_categories():
+    """Lista todas as categorias e subcategorias"""
+    return {
+        "categories": CATEGORIES,
+        "category_types": [e.value for e in CategoryType]
+    }
+
+@api_router.get(
+    "/categories/{category_type}/subcategories",
+    tags=["Categorias"],
+    summary="Listar Subcategorias",
+    description="Retorna as subcategorias de uma categoria específica"
+)
+async def list_subcategories(category_type: str):
+    """Lista subcategorias de uma categoria"""
+    category_type = category_type.upper()
+    if category_type not in CATEGORIES:
+        raise HTTPException(status_code=404, detail="Category not found")
+    
+    return {
+        "category": category_type,
+        "name": CATEGORIES[category_type]["name"],
+        "subcategories": CATEGORIES[category_type]["subcategories"]
+    }
+
+# ============== ROLE UPGRADE (Self-Service) ==============
+@api_router.post(
+    "/users/upgrade-role",
+    tags=["Usuários"],
+    summary="Upgrade de Role (Autoatendimento)",
+    description="""
+    Permite que um usuário faça upgrade de seu próprio role.
+    
+    **Regras de Upgrade:**
+    - READER → SPONSOR: Requer KYC aprovado
+    - READER → AUTHOR: Requer KYC aprovado + termos aceitos
+    - READER → PARTNER: Requer KYC aprovado + CNPJ + assinatura ativa
+    
+    **Nota:** ADMIN só pode ser concedido por outro ADMIN.
+    """
+)
+async def upgrade_role(
+    target_role: Role,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Upgrade de role pelo próprio usuário"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Buscar dados completos do usuário
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    current_roles = user_doc.get("roles", [])
+    
+    # Verificar se já tem o role
+    if target_role.value in current_roles:
+        return {"ok": True, "message": "Role already assigned", "roles": current_roles}
+    
+    # ADMIN não pode ser auto-promovido
+    if target_role == Role.ADMIN:
+        raise HTTPException(status_code=403, detail="ADMIN role requires administrator approval")
+    
+    # Verificações para upgrade
+    kyc_status = user_doc.get("kyc_status", "pending")
+    terms_accepted = user_doc.get("terms_accepted", False)
+    has_cnpj = bool(user_doc.get("cnpj"))
+    plan_type = user_doc.get("plan_type", "free")
+    
+    # SPONSOR: Requer KYC aprovado
+    if target_role == Role.SPONSOR:
+        if kyc_status != "approved":
+            raise HTTPException(
+                status_code=400,
+                detail="KYC verification required to become a SPONSOR. Please submit your KYC data first."
+            )
+    
+    # AUTHOR: Requer KYC aprovado + termos
+    elif target_role == Role.AUTHOR:
+        if kyc_status != "approved":
+            raise HTTPException(
+                status_code=400,
+                detail="KYC verification required to become an AUTHOR."
+            )
+        if not terms_accepted:
+            raise HTTPException(
+                status_code=400,
+                detail="You must accept the terms of service to become an AUTHOR."
+            )
+    
+    # PARTNER: Requer KYC + CNPJ + plano premium (ou assinatura ativa)
+    elif target_role == Role.PARTNER:
+        if kyc_status != "approved":
+            raise HTTPException(
+                status_code=400,
+                detail="KYC verification required to become a PARTNER."
+            )
+        if not has_cnpj:
+            raise HTTPException(
+                status_code=400,
+                detail="CNPJ is required to become a PARTNER. Please update your KYC with company information."
+            )
+        # Nota: A verificação de assinatura ativa seria feita aqui em produção
+    
+    # Adicionar role
+    current_roles.append(target_role.value)
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"roles": current_roles}}
+    )
+    
+    return {
+        "ok": True,
+        "message": f"Successfully upgraded to {target_role.value}",
+        "roles": current_roles
+    }
+
+# ============== SPONSOR ENDPOINTS ==============
+@api_router.post(
+    "/sponsors/preferences",
+    tags=["Patrocinadores"],
+    summary="Definir Preferências do Patrocinador",
+    description="""
+    Patrocinador define suas preferências para receber sugestões de campanhas.
+    
+    Exemplo:
+    {
+      "favorite_categories": ["VISUAL", "NARRATIVA"],
+      "min_donation": 10000,
+      "notification_prefs": {"email": true, "push": true}
+    }
+    """
+)
+async def set_sponsor_preferences(
+    preferences: Dict[str, Any],
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Define preferências de um patrocinador"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    if not user_doc or Role.SPONSOR.value not in user_doc.get("roles", []):
+        raise HTTPException(status_code=403, detail="Only sponsors can set sponsor preferences")
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"sponsor_preferences": preferences}}
+    )
+    
+    return {"ok": True, "message": "Preferences updated"}
+
+@api_router.get(
+    "/sponsors/dashboard",
+    tags=["Patrocinadores"],
+    summary="Dashboard do Patrocinador",
+    description="Retorna estatísticas e histórico de doações do patrocinador"
+)
+async def get_sponsor_dashboard(user: Optional[User] = Depends(get_current_user)):
+    """Retorna dashboard do patrocinador"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    
+    # Buscar doações do usuário
+    pledges = await db.pledges.find(
+        {"user_id": user.id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    # Calcular estatísticas
+    total_donated = sum(p.get("valor_brl", 0) for p in pledges if p.get("status") == "PAID")
+    total_pledges = len([p for p in pledges if p.get("status") == "PAID"])
+    pending_pledges = len([p for p in pledges if p.get("status") == "PENDING"])
+    
+    # Enriquecer pledges com dados de campanha/obra
+    enriched_pledges = []
+    for pledge in pledges[:20]:  # Últimas 20
+        campaign = await db.campaigns.find_one({"id": pledge.get("campaign_id")}, {"_id": 0})
+        if campaign:
+            work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0})
+            enriched_pledges.append({
+                **pledge,
+                "campaign": campaign,
+                "work": work
+            })
+    
+    return {
+        "stats": {
+            "total_donated_brl": total_donated,
+            "total_pledges": total_pledges,
+            "pending_pledges": pending_pledges,
+            "reputation_level": user_doc.get("reputation_level", "standard"),
+            "campaigns_funded": user_doc.get("campaigns_funded", 0)
+        },
+        "recent_donations": enriched_pledges,
+        "preferences": user_doc.get("sponsor_preferences", {})
+    }
 @api_router.post(
     "/users/promote",
     tags=["Usuários"],

@@ -432,3 +432,5 @@ test_plan: |
 agent_communication:
   - agent: "testing"
     message: "✅ BACKEND TESTING COMPLETED: Testei com sucesso as 5 novas APIs solicitadas no review. Categorias API (GET /categories e subcategorias), Planos API (GET /plans/info), Email Preferences API (GET /notifications/email/preferences), Admin Dashboard (POST /users/promote + GET /admin/dashboard), e Google OAuth endpoint (POST /auth/google/session) - todos funcionando corretamente. 4 tarefas marcadas como working=true e needs_retesting=false. Restam outras tarefas backend que ainda precisam ser testadas."
+  - agent: "testing"
+    message: "🔧 CRITICAL API INTEGRATION FIX: Encontrei e corrigi um problema crítico na integração frontend-backend. O frontend estava fazendo chamadas API sem o prefixo '/api' (ex: /categories ao invés de /api/categories), causando erros 404. Corrigi o arquivo /app/frontend/src/api/mecenas.js linha 3 para adicionar '/api' ao REACT_APP_BACKEND_URL. Após o fix, as chamadas API estão funcionando corretamente."

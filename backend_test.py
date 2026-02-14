@@ -10,7 +10,7 @@ import sys
 from typing import Dict, Any
 
 # Backend URL from frontend/.env
-BASE_URL = "https://creative-funding.preview.emergentagent.com/api"
+BASE_URL = "https://patron-portal-1.preview.emergentagent.com/api"
 
 class MecenasAPITester:
     def __init__(self):

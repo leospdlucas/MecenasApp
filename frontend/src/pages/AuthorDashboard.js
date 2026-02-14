@@ -21,8 +21,10 @@ const AuthorDashboard = () => {
   const [works, setWorks] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [offers, setOffers] = useState([]);
+  const [demos, setDemos] = useState({});
   const [loading, setLoading] = useState(true);
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
+  const [selectedWorkForDemo, setSelectedWorkForDemo] = useState(null);
 
   useEffect(() => {
     if (authLoading) return;

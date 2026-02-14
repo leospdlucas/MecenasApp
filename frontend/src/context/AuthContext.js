@@ -116,7 +116,7 @@ export const AuthProvider = ({ children }) => {
   const loginDev = (email, role) => {
     localStorage.setItem('mecenas_user_email', email);
     localStorage.setItem('mecenas_user_role', role);
-    setUser({ email, role });
+    setUser({ email, role, roles: [role] });
     axios.defaults.headers.common['X-Dev-Email'] = email;
     delete axios.defaults.headers.common['Authorization'];
     setUseOAuth(false);

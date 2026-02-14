@@ -114,9 +114,14 @@ const WorkDetail = () => {
       return;
     }
 
+    if (!campaign) {
+      toast.error('Esta obra não possui campanha ativa');
+      return;
+    }
+
     const amount = parseInt(donationAmount) * 100;
-    if (!amount || amount < campaign.minPledgeBrl) {
-      toast.error(`O valor mínimo de doação é ${formatCurrency(campaign.minPledgeBrl)}`);
+    if (!amount || amount < minPledge) {
+      toast.error(`O valor mínimo de doação é ${formatCurrency(minPledge)}`);
       return;
     }
 

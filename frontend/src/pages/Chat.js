@@ -6,9 +6,11 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
-import { MessageCircle, Send, ArrowLeft, User, Clock } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
+import { MessageCircle, Send, ArrowLeft, User, Clock, Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { chatAPI } from '../api/mecenas';
+import api from '../api/mecenas';
 
 const Chat = () => {
   const { userId } = useParams();

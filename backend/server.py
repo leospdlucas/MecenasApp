@@ -1108,6 +1108,155 @@ async def get_sponsor_dashboard(user: Optional[User] = Depends(get_current_user)
         "recent_donations": enriched_pledges,
         "preferences": user_doc.get("sponsor_preferences", {})
     }
+
+# ============== AUTHOR PLANS ENDPOINTS ==============
+@api_router.get(
+    "/plans/info",
+    tags=["Planos"],
+    summary="Informações dos Planos",
+    description="""
+    Retorna informações sobre os planos disponíveis para autores.
+    
+    **Plano Grátis:**
+    - Taxa de 10% sobre doações
+    - Limite de 3 campanhas ativas
+    - Limite de 5 demos por obra
+    - Recursos CNPJ bloqueados
+    
+    **Plano Premium:**
+    - Sem taxa sobre doações
+    - Campanhas ilimitadas
+    - Demos ilimitados
+    - Todos os recursos desbloqueados
+    """
+)
+async def get_plans_info():
+    """Retorna informações sobre os planos"""
+    return {
+        "plans": {
+            "free": {
+                "name": "Grátis",
+                "price_brl": 0,
+                "platform_fee_percent": PLATFORM_FEE_FREE_PLAN,
+                "limits": FREE_PLAN_LIMITS,
+                "features": [
+                    "Criar até 3 campanhas",
+                    "Até 5 demos por obra",
+                    "Receber doações",
+                    "Chat com apoiadores"
+                ]
+            },
+            "premium": {
+                "name": "Premium",
+                "prices": AUTHOR_PLAN_PRICES,
+                "platform_fee_percent": PLATFORM_FEE_PREMIUM_PLAN,
+                "features": [
+                    "Sem taxa sobre doações",
+                    "Campanhas ilimitadas",
+                    "Demos ilimitados",
+                    "Recursos CNPJ desbloqueados",
+                    "Relatórios avançados",
+                    "Suporte prioritário"
+                ]
+            }
+        }
+    }
+
+@api_router.get(
+    "/plans/my-plan",
+    tags=["Planos"],
+    summary="Meu Plano Atual",
+    description="Retorna informações sobre o plano atual do usuário"
+)
+async def get_my_plan(user: Optional[User] = Depends(get_current_user)):
+    """Retorna o plano atual do usuário"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    
+    plan_type = user_doc.get("plan_type", "free")
+    plan_expires_at = user_doc.get("plan_expires_at")
+    
+    # Calcular estatísticas de uso
+    campaigns_count = await db.campaigns.count_documents({
+        "work_id": {"$in": [w["id"] for w in await db.works.find({"author_id": user.id}, {"id": 1}).to_list(100)]}
+    })
+    
+    return {
+        "plan_type": plan_type,
+        "plan_expires_at": plan_expires_at,
+        "platform_fee_percent": PLATFORM_FEE_PREMIUM_PLAN if plan_type == "premium" else PLATFORM_FEE_FREE_PLAN,
+        "usage": {
+            "campaigns_count": campaigns_count,
+            "campaigns_limit": None if plan_type == "premium" else FREE_PLAN_LIMITS["max_campaigns"]
+        },
+        "can_upgrade": plan_type == "free",
+        "cnpj_features_available": plan_type == "premium" or not FREE_PLAN_LIMITS["cnpj_features_blocked"]
+    }
+
+@api_router.post(
+    "/plans/upgrade/checkout",
+    tags=["Planos", "Pagamentos"],
+    summary="Checkout para Upgrade de Plano",
+    description="""
+    Cria uma sessão de checkout do Stripe para fazer upgrade para o plano Premium.
+    
+    **Opções:**
+    - monthly: R$ 49/mês
+    - annual: R$ 399/ano (economia de 32%)
+    """
+)
+async def create_plan_upgrade_checkout(
+    plan_period: str,  # 'monthly' ou 'annual'
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Cria checkout para upgrade de plano"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    if plan_period not in AUTHOR_PLAN_PRICES:
+        raise HTTPException(status_code=400, detail="Invalid plan period. Use 'monthly' or 'annual'")
+    
+    price_brl = AUTHOR_PLAN_PRICES[plan_period]
+    
+    try:
+        base_url = os.environ.get('APP_BASE_URL', 'http://localhost:3000')
+        session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'brl',
+                    'product_data': {
+                        'name': f'Mecenas Premium - {plan_period.capitalize()}',
+                        'description': 'Sem taxas sobre doações + recursos ilimitados'
+                    },
+                    'unit_amount': price_brl,
+                    'recurring': {
+                        'interval': 'month' if plan_period == 'monthly' else 'year'
+                    }
+                },
+                'quantity': 1,
+            }],
+            mode='subscription',
+            success_url=f'{base_url}/author/dashboard?plan_upgraded=1',
+            cancel_url=f'{base_url}/author/dashboard?plan_upgrade_canceled=1',
+            metadata={
+                'user_id': user.id,
+                'plan_period': plan_period,
+                'upgrade_type': 'author_premium'
+            }
+        )
+        
+        return {
+            "url": session.url,
+            "price_brl": price_brl,
+            "plan_period": plan_period
+        }
+    except Exception as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Payment processing error")
+
 @api_router.post(
     "/users/promote",
     tags=["Usuários"],

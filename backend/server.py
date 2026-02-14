@@ -318,7 +318,8 @@ class Live(BaseModel):
 # ============== REQUEST/RESPONSE MODELS ==============
 class WorkCreate(BaseModel):
     titulo: str
-    categoria: str
+    categoria: str  # CategoryType: VISUAL, PERFORMANCE, NARRATIVA, AUDIOVISUAL
+    subcategoria: Optional[str] = None
     descricao: str
 
 class CampaignCreate(BaseModel):

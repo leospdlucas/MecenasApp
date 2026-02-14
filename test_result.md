@@ -416,17 +416,32 @@ frontend:
         agent: "testing"
         comment: "✅ TESTED: Botão 'Continuar com Google' presente no modal de login, visível na aba Email/Senha. Interface funcional."
 
-  - task: "AuthCallback Component"
+  - task: "Frontend-Backend API Integration"
     implemented: true
-    working: "NA"
-    file: "pages/AuthCallback.js"
+    working: true
+    file: "api/mecenas.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
-      - working: "NA"
-        agent: "main"
-        comment: "Componente para processar callback do Google OAuth"
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL BUG: Frontend fazendo chamadas API sem prefixo '/api', causando 404s em todas as APIs"
+      - working: true
+        agent: "testing"
+        comment: "✅ FIXED: Corrigido API_BASE_URL em /app/frontend/src/api/mecenas.js para adicionar '/api' ao REACT_APP_BACKEND_URL. Todas as chamadas API agora funcionam corretamente."
+
+  - task: "Home Page with Login/Navigation"
+    implemented: true
+    working: true
+    file: "pages/Home.js, components/Navbar.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Página inicial carrega corretamente com logo Mecenas, botão Entrar, modal de login com Google OAuth e Dev Mode, todos os roles disponíveis (Leitor, Patrocinador, Autor, Parceiro). Login Dev Mode funciona para AUTHOR. Links Lives e Matching visíveis no navbar."
 
 metadata:
   created_by: "main_agent"

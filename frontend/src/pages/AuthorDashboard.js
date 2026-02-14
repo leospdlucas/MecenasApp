@@ -110,6 +110,31 @@ const AuthorDashboard = () => {
     }
   };
 
+  const handleDemoUploaded = async (uploadedDemo) => {
+    // Recarregar demos da obra
+    if (selectedWorkForDemo) {
+      try {
+        const demosRes = await api.get(`/works/${selectedWorkForDemo}/demos`);
+        setDemos(prev => ({
+          ...prev,
+          [selectedWorkForDemo]: demosRes.data || []
+        }));
+      } catch (error) {
+        console.error('Erro ao recarregar demos:', error);
+      }
+    }
+  };
+
+  const handleDeleteDemo = async (demoId) => {
+    try {
+      await api.delete(`/demos/${demoId}`);
+      toast.success('Demo removido com sucesso');
+      handleDemoUploaded();
+    } catch (error) {
+      toast.error('Erro ao remover demo');
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="max-w-7xl mx-auto flex justify-center py-20">

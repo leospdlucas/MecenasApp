@@ -13,6 +13,7 @@ import Chat from './pages/Chat';
 import Lives from './pages/Lives';
 import Notifications from './pages/Notifications';
 import Matching from './pages/Matching';
+import SearchPage from './pages/SearchPage';
 import AuthCallback from './pages/AuthCallback';
 import { Toaster } from 'sonner';
 import './App.css';
@@ -44,6 +45,7 @@ function AppRouter() {
           <Route path="/lives" element={<Lives />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/matching" element={<Matching />} />
+          <Route path="/search" element={<SearchPage />} />
         </Routes>
       </main>
     </>

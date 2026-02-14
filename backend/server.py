@@ -207,7 +207,8 @@ class Work(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     author_id: str
     titulo: str
-    categoria: str
+    categoria: str  # CategoryType value (VISUAL, PERFORMANCE, NARRATIVA, AUDIOVISUAL)
+    subcategoria: Optional[str] = None  # Subcategoria específica
     descricao: str
     status: WorkStatus = WorkStatus.ACTIVE
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

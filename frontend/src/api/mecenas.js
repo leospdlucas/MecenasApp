@@ -120,4 +120,11 @@ export const plansAPI = {
   createUpgradeCheckout: (planPeriod) => api.post(`/plans/upgrade/checkout?plan_period=${planPeriod}`),
 };
 
+// Email Notifications API
+export const emailAPI = {
+  getPreferences: () => api.get('/notifications/email/preferences'),
+  setPreferences: (preferences) => api.post('/notifications/email/preferences', preferences),
+  sendTest: () => api.post('/notifications/email/test'),
+};
+
 export default api;

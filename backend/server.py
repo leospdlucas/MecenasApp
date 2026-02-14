@@ -3042,6 +3042,576 @@ async def register_for_live(
     
     return {"ok": True, "message": "Registered for live"}
 
+# ============== FOLLOW/FAVORITES SYSTEM ==============
+class Follow(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    follower_id: str  # Quem está seguindo
+    followed_id: str  # Quem está sendo seguido (autor)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+@api_router.post(
+    "/users/{author_id}/follow",
+    tags=["Seguir", "Favoritos"],
+    summary="Seguir um Autor",
+    description="Permite que um usuário siga um autor para receber notificações de novas obras"
+)
+async def follow_author(
+    author_id: str,
+    background_tasks: BackgroundTasks,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Seguir um autor"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Verificar se o autor existe e é realmente um autor
+    author = await db.users.find_one({"id": author_id}, {"_id": 0})
+    if not author:
+        raise HTTPException(status_code=404, detail="Author not found")
+    
+    if "AUTHOR" not in author.get("roles", []):
+        raise HTTPException(status_code=400, detail="User is not an author")
+    
+    # Não pode seguir a si mesmo
+    if author_id == user.id:
+        raise HTTPException(status_code=400, detail="Cannot follow yourself")
+    
+    # Verificar se já segue
+    existing = await db.follows.find_one({
+        "follower_id": user.id,
+        "followed_id": author_id
+    })
+    
+    if existing:
+        return {"ok": True, "message": "Already following", "following": True}
+    
+    # Criar follow
+    follow = Follow(follower_id=user.id, followed_id=author_id)
+    doc = serialize_datetime(follow.model_dump())
+    await db.follows.insert_one(doc)
+    
+    # Atualizar contador de seguidores do autor
+    await db.users.update_one(
+        {"id": author_id},
+        {"$inc": {"followers_count": 1}}
+    )
+    
+    # Atualizar contador de seguindo do usuário
+    await db.users.update_one(
+        {"id": user.id},
+        {"$inc": {"following_count": 1}}
+    )
+    
+    return {"ok": True, "message": "Now following", "following": True}
+
+@api_router.delete(
+    "/users/{author_id}/follow",
+    tags=["Seguir", "Favoritos"],
+    summary="Deixar de Seguir um Autor"
+)
+async def unfollow_author(
+    author_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Deixar de seguir um autor"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.follows.delete_one({
+        "follower_id": user.id,
+        "followed_id": author_id
+    })
+    
+    if result.deleted_count > 0:
+        # Atualizar contadores
+        await db.users.update_one(
+            {"id": author_id},
+            {"$inc": {"followers_count": -1}}
+        )
+        await db.users.update_one(
+            {"id": user.id},
+            {"$inc": {"following_count": -1}}
+        )
+        return {"ok": True, "message": "Unfollowed", "following": False}
+    
+    return {"ok": True, "message": "Was not following", "following": False}
+
+@api_router.get(
+    "/users/{author_id}/follow/status",
+    tags=["Seguir", "Favoritos"],
+    summary="Verificar se está Seguindo"
+)
+async def check_follow_status(
+    author_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Verifica se o usuário atual está seguindo o autor"""
+    if not user:
+        return {"following": False}
+    
+    existing = await db.follows.find_one({
+        "follower_id": user.id,
+        "followed_id": author_id
+    })
+    
+    return {"following": existing is not None}
+
+@api_router.get(
+    "/users/{author_id}/followers",
+    tags=["Seguir", "Favoritos"],
+    summary="Listar Seguidores de um Autor"
+)
+async def get_followers(
+    author_id: str,
+    skip: int = 0,
+    limit: int = 20
+):
+    """Lista os seguidores de um autor"""
+    follows = await db.follows.find(
+        {"followed_id": author_id},
+        {"_id": 0}
+    ).skip(skip).limit(limit).to_list(limit)
+    
+    # Enriquecer com dados dos seguidores
+    followers = []
+    for f in follows:
+        user_doc = await db.users.find_one(
+            {"id": f["follower_id"]},
+            {"_id": 0, "email": 1, "name": 1, "reputation_level": 1}
+        )
+        if user_doc:
+            followers.append({
+                "user_id": f["follower_id"],
+                "email": user_doc.get("email"),
+                "name": user_doc.get("name"),
+                "reputation_level": user_doc.get("reputation_level", "standard"),
+                "followed_at": f.get("created_at")
+            })
+    
+    total = await db.follows.count_documents({"followed_id": author_id})
+    
+    return {"followers": followers, "total": total}
+
+@api_router.get(
+    "/users/me/following",
+    tags=["Seguir", "Favoritos"],
+    summary="Listar Autores que Sigo"
+)
+async def get_following(
+    skip: int = 0,
+    limit: int = 20,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Lista os autores que o usuário atual segue"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    follows = await db.follows.find(
+        {"follower_id": user.id},
+        {"_id": 0}
+    ).skip(skip).limit(limit).to_list(limit)
+    
+    # Enriquecer com dados dos autores
+    following = []
+    for f in follows:
+        author_doc = await db.users.find_one(
+            {"id": f["followed_id"]},
+            {"_id": 0, "email": 1, "name": 1, "followers_count": 1}
+        )
+        if author_doc:
+            # Contar obras do autor
+            works_count = await db.works.count_documents({"author_id": f["followed_id"]})
+            following.append({
+                "author_id": f["followed_id"],
+                "email": author_doc.get("email"),
+                "name": author_doc.get("name"),
+                "followers_count": author_doc.get("followers_count", 0),
+                "works_count": works_count,
+                "followed_at": f.get("created_at")
+            })
+    
+    total = await db.follows.count_documents({"follower_id": user.id})
+    
+    return {"following": following, "total": total}
+
+# Função auxiliar para notificar seguidores sobre nova obra
+async def notify_followers_new_work(author_id: str, work_id: str, work_title: str):
+    """Notifica todos os seguidores quando um autor publica uma nova obra"""
+    followers = await db.follows.find(
+        {"followed_id": author_id},
+        {"_id": 0, "follower_id": 1}
+    ).to_list(1000)
+    
+    author = await db.users.find_one({"id": author_id}, {"_id": 0, "email": 1, "name": 1})
+    author_name = author.get("name") or author.get("email", "").split("@")[0] if author else "Um autor"
+    
+    for follow in followers:
+        # Criar notificação in-app
+        await create_notification(
+            follow["follower_id"],
+            "new_work",
+            f"Nova obra de {author_name}!",
+            f'"{work_title}" foi publicada',
+            f"/works/{work_id}"
+        )
+        
+        # Enviar email (se preferências permitirem)
+        follower = await db.users.find_one({"id": follow["follower_id"]}, {"_id": 0})
+        if follower:
+            email_prefs = follower.get("email_preferences", {})
+            if email_prefs.get("email_new_work", True):
+                await email_service.send_email(
+                    follower.get("email"),
+                    f"🆕 Nova obra: {work_title}",
+                    email_service.get_base_template(f"""
+                        <h2 style="color: #1f2937;">Nova obra disponível!</h2>
+                        <p><strong>{author_name}</strong> publicou uma nova obra:</p>
+                        <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                            <h3 style="color: #7c3aed; margin: 0;">{work_title}</h3>
+                        </div>
+                        <a href="https://mecenas.app/works/{work_id}" 
+                           style="display: inline-block; background: linear-gradient(135deg, #7c3aed, #2563eb); 
+                                  color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px;">
+                            Ver Obra
+                        </a>
+                    """, "Nova Obra")
+                )
+
+# ============== ADVANCED SEARCH & FILTERS ==============
+@api_router.get(
+    "/search/works",
+    tags=["Busca"],
+    summary="Busca Avançada de Obras",
+    description="""
+    Busca obras com filtros avançados.
+    
+    **Filtros disponíveis:**
+    - `q`: Texto de busca (título, descrição)
+    - `categoria`: Filtrar por categoria (VISUAL, PERFORMANCE, NARRATIVA, AUDIOVISUAL)
+    - `subcategoria`: Filtrar por subcategoria
+    - `status`: Status da obra (ACTIVE, DRAFT, COMPLETED)
+    - `has_campaign`: Apenas obras com campanha ativa
+    - `min_progress`: Progresso mínimo da campanha (0-100)
+    - `max_progress`: Progresso máximo da campanha (0-100)
+    - `min_goal`: Meta mínima em reais
+    - `max_goal`: Meta máxima em reais
+    - `deadline_within_days`: Campanhas que terminam em X dias
+    
+    **Ordenação:**
+    - `sort`: Campo de ordenação (recent, popular, ending_soon, most_funded, goal_asc, goal_desc)
+    """
+)
+async def search_works(
+    q: Optional[str] = None,
+    categoria: Optional[str] = None,
+    subcategoria: Optional[str] = None,
+    status: Optional[str] = None,
+    has_campaign: bool = False,
+    min_progress: Optional[int] = None,
+    max_progress: Optional[int] = None,
+    min_goal: Optional[int] = None,  # em reais
+    max_goal: Optional[int] = None,  # em reais
+    deadline_within_days: Optional[int] = None,
+    sort: str = "recent",  # recent, popular, ending_soon, most_funded, goal_asc, goal_desc
+    skip: int = 0,
+    limit: int = 20
+):
+    """Busca avançada de obras"""
+    
+    # Construir query para obras
+    work_query = {}
+    
+    if q:
+        work_query["$or"] = [
+            {"titulo": {"$regex": q, "$options": "i"}},
+            {"descricao": {"$regex": q, "$options": "i"}}
+        ]
+    
+    if categoria:
+        work_query["categoria"] = categoria.upper()
+    
+    if subcategoria:
+        work_query["subcategoria"] = subcategoria
+    
+    if status:
+        work_query["status"] = status.upper()
+    else:
+        work_query["status"] = "ACTIVE"  # Default: apenas ativos
+    
+    # Buscar obras
+    works = await db.works.find(work_query, {"_id": 0}).to_list(500)
+    
+    # Enriquecer com dados de campanha e aplicar filtros de campanha
+    enriched_works = []
+    
+    for work in works:
+        campaign = await db.campaigns.find_one({"work_id": work["id"]}, {"_id": 0})
+        
+        # Filtro: apenas com campanha
+        if has_campaign and not campaign:
+            continue
+        
+        # Calcular progresso
+        progress = 0
+        if campaign and campaign.get("meta_brl"):
+            progress = round((campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100, 1)
+        
+        # Filtros de progresso
+        if min_progress is not None and progress < min_progress:
+            continue
+        if max_progress is not None and progress > max_progress:
+            continue
+        
+        # Filtros de meta
+        if campaign:
+            goal_brl = campaign.get("meta_brl", 0) / 100  # Converter para reais
+            if min_goal is not None and goal_brl < min_goal:
+                continue
+            if max_goal is not None and goal_brl > max_goal:
+                continue
+        
+        # Filtro de prazo
+        if deadline_within_days is not None and campaign:
+            deadline = campaign.get("deadline_at")
+            if isinstance(deadline, str):
+                deadline = datetime.fromisoformat(deadline.replace('Z', '+00:00'))
+            if deadline:
+                days_left = (deadline - datetime.now(timezone.utc)).days
+                if days_left > deadline_within_days or days_left < 0:
+                    continue
+        
+        # Buscar dados do autor
+        author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "email": 1, "name": 1, "followers_count": 1})
+        
+        # Contar doações (popularidade)
+        donations_count = 0
+        if campaign:
+            donations_count = await db.pledges.count_documents({
+                "campaign_id": campaign["id"],
+                "status": "PAID"
+            })
+        
+        enriched_work = {
+            **work,
+            "author": {
+                "id": work.get("author_id"),
+                "name": author.get("name") if author else None,
+                "email": author.get("email") if author else None,
+                "followers_count": author.get("followers_count", 0) if author else 0
+            },
+            "campaign": campaign,
+            "progress": progress,
+            "donations_count": donations_count
+        }
+        
+        enriched_works.append(enriched_work)
+    
+    # Ordenação
+    if sort == "recent":
+        enriched_works.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    elif sort == "popular":
+        enriched_works.sort(key=lambda x: x.get("donations_count", 0), reverse=True)
+    elif sort == "ending_soon":
+        def get_deadline(w):
+            if w.get("campaign") and w["campaign"].get("deadline_at"):
+                d = w["campaign"]["deadline_at"]
+                if isinstance(d, str):
+                    return d
+                return d.isoformat()
+            return "9999-12-31"
+        enriched_works.sort(key=get_deadline)
+    elif sort == "most_funded":
+        enriched_works.sort(key=lambda x: x.get("progress", 0), reverse=True)
+    elif sort == "goal_asc":
+        enriched_works.sort(key=lambda x: x.get("campaign", {}).get("meta_brl", 0) if x.get("campaign") else 0)
+    elif sort == "goal_desc":
+        enriched_works.sort(key=lambda x: x.get("campaign", {}).get("meta_brl", 0) if x.get("campaign") else 0, reverse=True)
+    
+    # Aplicar paginação
+    total = len(enriched_works)
+    paginated = enriched_works[skip:skip + limit]
+    
+    return {
+        "works": paginated,
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "filters_applied": {
+            "q": q,
+            "categoria": categoria,
+            "subcategoria": subcategoria,
+            "has_campaign": has_campaign,
+            "sort": sort
+        }
+    }
+
+@api_router.get(
+    "/search/authors",
+    tags=["Busca"],
+    summary="Busca de Autores",
+    description="Busca autores com filtros"
+)
+async def search_authors(
+    q: Optional[str] = None,
+    categoria: Optional[str] = None,  # Autores com obras nesta categoria
+    min_followers: Optional[int] = None,
+    sort: str = "popular",  # popular, recent, most_works
+    skip: int = 0,
+    limit: int = 20
+):
+    """Busca autores"""
+    
+    # Query base: apenas autores
+    query = {"roles": "AUTHOR"}
+    
+    if q:
+        query["$or"] = [
+            {"email": {"$regex": q, "$options": "i"}},
+            {"name": {"$regex": q, "$options": "i"}}
+        ]
+    
+    if min_followers:
+        query["followers_count"] = {"$gte": min_followers}
+    
+    authors = await db.users.find(query, {"_id": 0, "password_hash": 0}).to_list(200)
+    
+    # Enriquecer com estatísticas
+    enriched_authors = []
+    
+    for author in authors:
+        # Contar obras
+        work_query = {"author_id": author["id"]}
+        if categoria:
+            work_query["categoria"] = categoria.upper()
+        
+        works_count = await db.works.count_documents(work_query)
+        
+        # Se filtro de categoria, só incluir se tiver obras nessa categoria
+        if categoria and works_count == 0:
+            continue
+        
+        # Calcular total arrecadado
+        works = await db.works.find({"author_id": author["id"]}, {"id": 1}).to_list(100)
+        work_ids = [w["id"] for w in works]
+        
+        campaigns = await db.campaigns.find({"work_id": {"$in": work_ids}}, {"_id": 0}).to_list(100)
+        total_raised = sum(c.get("raised_brl", 0) for c in campaigns)
+        
+        enriched_authors.append({
+            "id": author["id"],
+            "email": author.get("email"),
+            "name": author.get("name"),
+            "followers_count": author.get("followers_count", 0),
+            "works_count": works_count,
+            "total_raised_brl": total_raised,
+            "reputation_level": author.get("reputation_level", "standard"),
+            "created_at": author.get("created_at")
+        })
+    
+    # Ordenação
+    if sort == "popular":
+        enriched_authors.sort(key=lambda x: x.get("followers_count", 0), reverse=True)
+    elif sort == "recent":
+        enriched_authors.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    elif sort == "most_works":
+        enriched_authors.sort(key=lambda x: x.get("works_count", 0), reverse=True)
+    elif sort == "most_funded":
+        enriched_authors.sort(key=lambda x: x.get("total_raised_brl", 0), reverse=True)
+    
+    total = len(enriched_authors)
+    paginated = enriched_authors[skip:skip + limit]
+    
+    return {
+        "authors": paginated,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+@api_router.get(
+    "/feed",
+    tags=["Feed"],
+    summary="Feed Personalizado",
+    description="Retorna obras dos autores que o usuário segue + recomendações"
+)
+async def get_feed(
+    skip: int = 0,
+    limit: int = 20,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Feed personalizado baseado em quem o usuário segue"""
+    
+    following_ids = []
+    if user:
+        follows = await db.follows.find(
+            {"follower_id": user.id},
+            {"followed_id": 1}
+        ).to_list(100)
+        following_ids = [f["followed_id"] for f in follows]
+    
+    # Buscar obras dos autores seguidos + obras populares
+    works = []
+    
+    # Obras de autores seguidos (mais recentes primeiro)
+    if following_ids:
+        following_works = await db.works.find(
+            {"author_id": {"$in": following_ids}, "status": "ACTIVE"},
+            {"_id": 0}
+        ).sort("created_at", -1).limit(limit).to_list(limit)
+        
+        for work in following_works:
+            work["_feed_type"] = "following"
+        works.extend(following_works)
+    
+    # Completar com obras populares se necessário
+    if len(works) < limit:
+        remaining = limit - len(works)
+        existing_ids = [w["id"] for w in works]
+        
+        # Buscar campanhas mais financiadas
+        popular_campaigns = await db.campaigns.find(
+            {"status": "ACTIVE"},
+            {"_id": 0}
+        ).sort("raised_brl", -1).limit(remaining * 2).to_list(remaining * 2)
+        
+        for campaign in popular_campaigns:
+            if len(works) >= limit:
+                break
+            
+            work = await db.works.find_one(
+                {"id": campaign["work_id"], "id": {"$nin": existing_ids}},
+                {"_id": 0}
+            )
+            if work:
+                work["_feed_type"] = "popular"
+                works.append(work)
+                existing_ids.append(work["id"])
+    
+    # Enriquecer obras
+    enriched = []
+    for work in works:
+        campaign = await db.campaigns.find_one({"work_id": work["id"]}, {"_id": 0})
+        author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "email": 1, "name": 1})
+        
+        progress = 0
+        if campaign and campaign.get("meta_brl"):
+            progress = round((campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100, 1)
+        
+        enriched.append({
+            **work,
+            "author": author,
+            "campaign": campaign,
+            "progress": progress,
+            "feed_type": work.get("_feed_type", "other")
+        })
+    
+    return {
+        "items": enriched[skip:skip + limit],
+        "total": len(enriched),
+        "has_following": len(following_ids) > 0
+    }
+
 # ============== PERKS/REWARDS ENDPOINTS ==============
 class PerkTier(BaseModel):
     tier_name: str  # ex: "Bronze", "Prata", "Ouro", "Diamante"

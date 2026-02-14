@@ -273,60 +273,69 @@ const WorkDetail = () => {
               <CardTitle>Apoie Este Projeto</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div>
-                <div className="flex justify-between items-baseline mb-2">
-                  <span className="text-3xl font-bold text-purple-600">
-                    {formatCurrency(raisedAmount)}
-                  </span>
-                  <span className="text-sm text-gray-500">
-                    de {formatCurrency(campaign.metaBrl)}
-                  </span>
-                </div>
-                <Progress value={progress} className="h-3 mb-2" />
-                <p className="text-sm text-gray-600">{Math.round(progress)}% alcançado</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="flex items-center space-x-2 text-gray-600">
-                  <Users className="w-4 h-4" />
+              {campaign ? (
+                <>
                   <div>
-                    <p className="font-semibold">{backersCount}</p>
-                    <p className="text-xs">apoiadores</p>
+                    <div className="flex justify-between items-baseline mb-2">
+                      <span className="text-3xl font-bold text-purple-600">
+                        {formatCurrency(raisedAmount)}
+                      </span>
+                      <span className="text-sm text-gray-500">
+                        de {formatCurrency(goalAmount)}
+                      </span>
+                    </div>
+                    <Progress value={progress} className="h-3 mb-2" />
+                    <p className="text-sm text-gray-600">{Math.round(progress)}% alcançado</p>
                   </div>
-                </div>
-                <div className="flex items-center space-x-2 text-gray-600">
-                  <Calendar className="w-4 h-4" />
-                  <div>
-                    <p className="font-semibold">{daysLeft}</p>
-                    <p className="text-xs">dias restantes</p>
-                  </div>
-                </div>
-              </div>
 
-              <div className="border-t pt-4 space-y-3">
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Valor da Doação (R$)</label>
-                  <Input
-                    type="number"
-                    placeholder={`Mínimo: ${formatCurrency(campaign.minPledgeBrl)}`}
-                    value={donationAmount}
-                    onChange={(e) => setDonationAmount(e.target.value)}
-                    min={campaign.minPledgeBrl / 100}
-                    data-testid="donation-input"
-                  />
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="flex items-center space-x-2 text-gray-600">
+                      <Users className="w-4 h-4" />
+                      <div>
+                        <p className="font-semibold">{backersCount}</p>
+                        <p className="text-xs">apoiadores</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2 text-gray-600">
+                      <Calendar className="w-4 h-4" />
+                      <div>
+                        <p className="font-semibold">{daysLeft}</p>
+                        <p className="text-xs">dias restantes</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4 space-y-3">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Valor da Doação (R$)</label>
+                      <Input
+                        type="number"
+                        placeholder={`Mínimo: ${formatCurrency(minPledge)}`}
+                        value={donationAmount}
+                        onChange={(e) => setDonationAmount(e.target.value)}
+                        min={minPledge / 100}
+                        data-testid="donation-input"
+                      />
+                    </div>
+                    <Button
+                      onClick={handleDonate}
+                      disabled={loading}
+                      className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                      data-testid="donate-btn"
+                    >
+                      {loading ? 'Processando...' : 'Apoiar Agora'}
+                    </Button>
+                    <p className="text-xs text-gray-500 text-center">
+                      Pagamento seguro via Stripe
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-6">
+                  <p className="text-gray-500">Esta obra não possui campanha ativa no momento.</p>
+                  <p className="text-sm text-gray-400 mt-2">Volte em breve para apoiar!</p>
                 </div>
-                <Button
-                  onClick={handleDonate}
-                  disabled={loading}
-                  className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                  data-testid="donate-btn"
-                >
-                  {loading ? 'Processando...' : 'Apoiar Agora'}
-                </Button>
-                <p className="text-xs text-gray-500 text-center">
-                  Pagamento seguro via Stripe
-                </p>
-              </div>
+              )}
             </CardContent>
           </Card>
         </div>

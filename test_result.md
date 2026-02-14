@@ -428,3 +428,7 @@ test_plan: |
   3. Verificar notificações no navbar
   4. Verificar página de Matching (/matching)
   5. Verificar botão de Google OAuth no login
+
+agent_communication:
+  - agent: "testing"
+    message: "✅ BACKEND TESTING COMPLETED: Testei com sucesso as 5 novas APIs solicitadas no review. Categorias API (GET /categories e subcategorias), Planos API (GET /plans/info), Email Preferences API (GET /notifications/email/preferences), Admin Dashboard (POST /users/promote + GET /admin/dashboard), e Google OAuth endpoint (POST /auth/google/session) - todos funcionando corretamente. 4 tarefas marcadas como working=true e needs_retesting=false. Restam outras tarefas backend que ainda precisam ser testadas."

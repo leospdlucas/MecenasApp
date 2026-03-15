@@ -39,6 +39,7 @@ class TestDemosEndpoints:
         work_data = {
             "titulo": f"Test Work for Demos {uuid.uuid4().hex[:8]}",
             "sinopse": "Test work for demo testing",
+            "descricao": "Full description for demo testing work",
             "categoria": "NARRATIVA",
             "subcategoria": "Romance"
         }
@@ -389,6 +390,7 @@ class TestIntegrationFlow:
         work_data = {
             "titulo": f"Integration Test Work {uuid.uuid4().hex[:8]}",
             "sinopse": "Work for integration testing",
+            "descricao": "Full description for integration testing work",
             "categoria": "VISUAL",
             "subcategoria": "Pintura"
         }

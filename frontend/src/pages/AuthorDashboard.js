@@ -27,15 +27,26 @@ const AuthorDashboard = () => {
   const [selectedWorkForDemo, setSelectedWorkForDemo] = useState(null);
 
   useEffect(() => {
+    // Wait for auth to finish loading
     if (authLoading) return;
     
-    if (!user || !isAuthor()) {
-      toast.error('Acesso negado');
+    // If no user after loading is complete, redirect
+    if (!user) {
+      toast.error('Faça login para acessar');
       navigate('/');
       return;
     }
+    
+    // Check if user is author
+    const userIsAuthor = user.role === 'AUTHOR' || (user.roles && user.roles.includes('AUTHOR'));
+    if (!userIsAuthor) {
+      toast.error('Acesso negado - apenas autores');
+      navigate('/');
+      return;
+    }
+    
     loadDashboardData();
-  }, [user, authLoading, isAuthor, navigate]);
+  }, [user, authLoading, navigate]);
 
   const loadDashboardData = async () => {
     try {

@@ -179,34 +179,23 @@ export const AuthProvider = ({ children }) => {
 
   const isAuthor = () => {
     if (!user) return false;
-    if (useOAuth) {
-      return user.roles && user.roles.includes('AUTHOR');
-    }
-    return user.role === 'AUTHOR';
+    // Check both role (dev mode) and roles array (oauth mode)
+    return user.role === 'AUTHOR' || (user.roles && user.roles.includes('AUTHOR'));
   };
 
   const isPartner = () => {
     if (!user) return false;
-    if (useOAuth) {
-      return user.roles && user.roles.includes('PARTNER');
-    }
-    return user.role === 'PARTNER';
+    return user.role === 'PARTNER' || (user.roles && user.roles.includes('PARTNER'));
   };
 
   const isSponsor = () => {
     if (!user) return false;
-    if (useOAuth) {
-      return user.roles && user.roles.includes('SPONSOR');
-    }
-    return user.role === 'SPONSOR';
+    return user.role === 'SPONSOR' || (user.roles && user.roles.includes('SPONSOR'));
   };
 
   const isAdmin = () => {
     if (!user) return false;
-    if (useOAuth) {
-      return user.roles && user.roles.includes('ADMIN');
-    }
-    return user.role === 'ADMIN';
+    return user.role === 'ADMIN' || (user.roles && user.roles.includes('ADMIN'));
   };
 
   const value = {

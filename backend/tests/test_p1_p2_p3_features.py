@@ -10,7 +10,7 @@ import os
 import uuid
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://patron-portal-1.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://artista-alerts.preview.emergentagent.com')
 
 # Test user emails
 TEST_EMAIL = f"test_p1p2p3_{uuid.uuid4().hex[:8]}@test.com"

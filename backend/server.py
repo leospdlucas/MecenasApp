@@ -106,72 +106,196 @@ class WorkStatus(str, Enum):
 
 # ============== CATEGORIAS ESTRUTURADAS ==============
 class CategoryType(str, Enum):
-    VISUAL = "VISUAL"
-    PERFORMANCE = "PERFORMANCE"
-    NARRATIVA = "NARRATIVA"
+    ARTES_VISUAIS = "ARTES_VISUAIS"
+    ARTES_CENICAS = "ARTES_CENICAS"
+    MUSICA = "MUSICA"
     AUDIOVISUAL = "AUDIOVISUAL"
+    LITERATURA = "LITERATURA"
+    ARTESANATO = "ARTESANATO"
+    ARTE_DIGITAL = "ARTE_DIGITAL"
+    PATRIMONIO = "PATRIMONIO"
 
-# Categorias e subcategorias predefinidas
+class ClassificacaoCultural(str, Enum):
+    FORMACAO = "FORMACAO"  # 🎓 Formação artística
+    PRODUCAO = "PRODUCAO"  # 🎭 Produção artística
+    PRESERVACAO = "PRESERVACAO"  # 🏛️ Preservação cultural
+    DIFUSAO = "DIFUSAO"  # 🌎 Difusão cultural
+
+# Estrutura completa de categorias, subcategorias e tipos de projeto
 CATEGORIES = {
-    "VISUAL": {
+    "ARTES_VISUAIS": {
         "name": "Artes Visuais",
-        "subcategories": [
-            "Pintura",
-            "Escultura",
-            "Fotografia",
-            "Gravura",
-            "Desenho",
-            "Arte Digital",
-            "Instalação",
-            "Arte Urbana",
-            "Cerâmica",
-            "Artesanato"
+        "icon": "🎨",
+        "subcategories": {
+            "pintura": "Pintura",
+            "desenho": "Desenho",
+            "escultura": "Escultura",
+            "gravura": "Gravura",
+            "ilustracao": "Ilustração",
+            "fotografia_artistica": "Fotografia artística",
+            "arte_digital": "Arte digital",
+            "arte_urbana": "Arte urbana / Grafite",
+            "instalacao_artistica": "Instalação artística"
+        },
+        "tipos_projeto": [
+            "Produção de obra",
+            "Exposição",
+            "Série de obras",
+            "Livro de arte",
+            "Galeria virtual"
         ]
     },
-    "PERFORMANCE": {
-        "name": "Performance",
-        "subcategories": [
-            "Dança",
-            "Teatro",
-            "Circo",
-            "Ópera",
-            "Performance Art",
-            "Stand-up",
-            "Musical",
-            "Mágica",
-            "Contação de Histórias"
+    "ARTES_CENICAS": {
+        "name": "Artes Cênicas",
+        "icon": "🎭",
+        "subcategories": {
+            "teatro": "Teatro",
+            "danca": "Dança",
+            "performance_artistica": "Performance artística",
+            "circo": "Circo",
+            "teatro_musical": "Teatro musical",
+            "opera": "Ópera"
+        },
+        "tipos_projeto": [
+            "Montagem de espetáculo",
+            "Turnê",
+            "Festival",
+            "Formação artística",
+            "Produção de cenário/figurino"
         ]
     },
-    "NARRATIVA": {
-        "name": "Narrativa",
-        "subcategories": [
-            "Romance",
-            "Conto",
-            "Poesia",
-            "Crônica",
-            "Ensaio",
-            "Biografia",
-            "HQ/Quadrinhos",
-            "Literatura Infantil",
-            "Não-Ficção",
-            "Roteiro"
+    "MUSICA": {
+        "name": "Música",
+        "icon": "🎵",
+        "subcategories": {
+            "mpb": "Música popular brasileira",
+            "instrumental": "Música instrumental",
+            "erudita": "Música erudita",
+            "coral": "Coral",
+            "producao_musical": "Produção musical",
+            "composicao": "Composição"
+        },
+        "tipos_projeto": [
+            "Gravação de álbum",
+            "Videoclipe",
+            "Turnê musical",
+            "Produção de single",
+            "Festival musical"
         ]
     },
     "AUDIOVISUAL": {
         "name": "Audiovisual",
-        "subcategories": [
-            "Música",
-            "Cinema",
-            "Documentário",
-            "Animação",
-            "Videoclipe",
-            "Podcast",
-            "Série Web",
-            "Games",
-            "Audiobook"
+        "icon": "🎬",
+        "subcategories": {
+            "cinema": "Cinema",
+            "curta_metragem": "Curta-metragem",
+            "documentario": "Documentário",
+            "animacao": "Animação",
+            "webserie": "Websérie",
+            "videoclipe": "Videoclipe"
+        },
+        "tipos_projeto": [
+            "Produção de filme",
+            "Pós-produção",
+            "Distribuição",
+            "Festival audiovisual"
+        ]
+    },
+    "LITERATURA": {
+        "name": "Literatura",
+        "icon": "📚",
+        "subcategories": {
+            "romance": "Romance",
+            "conto": "Conto",
+            "poesia": "Poesia",
+            "cronica": "Crônica",
+            "literatura_infantil": "Literatura infantil",
+            "hq_quadrinhos": "HQ / Quadrinhos",
+            "ensaios_culturais": "Ensaios culturais"
+        },
+        "tipos_projeto": [
+            "Publicação de livro",
+            "Antologia",
+            "Revista literária",
+            "Audiolivro"
+        ]
+    },
+    "ARTESANATO": {
+        "name": "Artesanato e Arte Tradicional",
+        "icon": "🏺",
+        "subcategories": {
+            "ceramica": "Cerâmica",
+            "madeira": "Madeira",
+            "textil": "Têxtil",
+            "bordado": "Bordado",
+            "arte_indigena": "Arte indígena",
+            "arte_popular": "Arte popular brasileira"
+        },
+        "tipos_projeto": [
+            "Coleção artesanal",
+            "Oficina cultural",
+            "Feira de artesanato",
+            "Preservação de técnicas tradicionais"
+        ]
+    },
+    "ARTE_DIGITAL": {
+        "name": "Arte Digital e Novas Mídias",
+        "icon": "💻",
+        "subcategories": {
+            "arte_digital_2d": "Arte digital",
+            "game_art": "Game art",
+            "arte_interativa": "Arte interativa",
+            "realidade_virtual": "Realidade virtual",
+            "motion_design": "Motion design"
+        },
+        "tipos_projeto": [
+            "Jogo independente",
+            "Experiência interativa",
+            "Exposição digital"
+        ]
+    },
+    "PATRIMONIO": {
+        "name": "Patrimônio Cultural e Memória",
+        "icon": "🏛️",
+        "subcategories": {
+            "restauro_artistico": "Restauro artístico",
+            "preservacao_historica": "Preservação histórica",
+            "museologia": "Museologia",
+            "cultura_regional": "Cultura regional",
+            "memoria_oral": "Memória oral"
+        },
+        "tipos_projeto": [
+            "Restauro de obra",
+            "Exposição histórica",
+            "Documentação cultural",
+            "Arquivo digital"
         ]
     }
 }
+
+# Tags predefinidas para busca e recomendação
+CULTURAL_TAGS = [
+    "Cultura indígena",
+    "Cultura nordestina",
+    "Cultura afro-brasileira",
+    "Arte cristã",
+    "Arte LGBTQIA+",
+    "Arte urbana",
+    "Arte experimental",
+    "Educação cultural",
+    "Arte sustentável",
+    "Cultura popular",
+    "Arte contemporânea",
+    "Arte clássica",
+    "Arte feminina",
+    "Arte periférica",
+    "Cultura amazônica",
+    "Cultura gaúcha",
+    "Cultura mineira",
+    "Cultura carioca",
+    "Cultura paulista",
+    "Arte acessível"
+]
 
 class CampaignStatus(str, Enum):
     DRAFT = "DRAFT"

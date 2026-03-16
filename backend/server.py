@@ -135,14 +135,18 @@ CATEGORIES = {
             "fotografia_artistica": "Fotografia artística",
             "arte_digital": "Arte digital",
             "arte_urbana": "Arte urbana / Grafite",
-            "instalacao_artistica": "Instalação artística"
+            "instalacao_artistica": "Instalação artística",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Produção de obra",
             "Exposição",
             "Série de obras",
             "Livro de arte",
-            "Galeria virtual"
+            "Galeria virtual",
+            "Residência artística",
+            "Intervenção urbana",
+            "Outros"
         ]
     },
     "ARTES_CENICAS": {
@@ -154,14 +158,19 @@ CATEGORIES = {
             "performance_artistica": "Performance artística",
             "circo": "Circo",
             "teatro_musical": "Teatro musical",
-            "opera": "Ópera"
+            "opera": "Ópera",
+            "contacao_historias": "Contação de histórias",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Montagem de espetáculo",
             "Turnê",
             "Festival",
             "Formação artística",
-            "Produção de cenário/figurino"
+            "Produção de cenário/figurino",
+            "Temporada teatral",
+            "Workshop/Oficina",
+            "Outros"
         ]
     },
     "MUSICA": {
@@ -173,14 +182,24 @@ CATEGORIES = {
             "erudita": "Música erudita",
             "coral": "Coral",
             "producao_musical": "Produção musical",
-            "composicao": "Composição"
+            "composicao": "Composição",
+            "rock_pop": "Rock / Pop",
+            "sertanejo": "Sertanejo",
+            "forro_regional": "Forró / Regional",
+            "rap_hiphop": "Rap / Hip-hop",
+            "eletronica": "Música eletrônica",
+            "jazz_blues": "Jazz / Blues",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Gravação de álbum",
             "Videoclipe",
             "Turnê musical",
             "Produção de single",
-            "Festival musical"
+            "Festival musical",
+            "Show ao vivo",
+            "Masterização/Mixagem",
+            "Outros"
         ]
     },
     "AUDIOVISUAL": {
@@ -192,13 +211,19 @@ CATEGORIES = {
             "documentario": "Documentário",
             "animacao": "Animação",
             "webserie": "Websérie",
-            "videoclipe": "Videoclipe"
+            "videoclipe": "Videoclipe",
+            "podcast": "Podcast",
+            "videoarte": "Videoarte",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Produção de filme",
             "Pós-produção",
             "Distribuição",
-            "Festival audiovisual"
+            "Festival audiovisual",
+            "Roteiro/Pré-produção",
+            "Série documental",
+            "Outros"
         ]
     },
     "LITERATURA": {
@@ -211,13 +236,22 @@ CATEGORIES = {
             "cronica": "Crônica",
             "literatura_infantil": "Literatura infantil",
             "hq_quadrinhos": "HQ / Quadrinhos",
-            "ensaios_culturais": "Ensaios culturais"
+            "ensaios_culturais": "Ensaios culturais",
+            "ficcao_cientifica": "Ficção científica",
+            "fantasia": "Fantasia",
+            "biografia": "Biografia",
+            "cordel": "Cordel",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Publicação de livro",
             "Antologia",
             "Revista literária",
-            "Audiolivro"
+            "Audiolivro",
+            "E-book",
+            "Sarau/Slam",
+            "Clube do livro",
+            "Outros"
         ]
     },
     "ARTESANATO": {
@@ -229,29 +263,46 @@ CATEGORIES = {
             "textil": "Têxtil",
             "bordado": "Bordado",
             "arte_indigena": "Arte indígena",
-            "arte_popular": "Arte popular brasileira"
+            "arte_popular": "Arte popular brasileira",
+            "joalheria": "Joalheria artesanal",
+            "couro": "Trabalho em couro",
+            "vidro": "Vidro artístico",
+            "papel": "Papel artesanal",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Coleção artesanal",
             "Oficina cultural",
             "Feira de artesanato",
-            "Preservação de técnicas tradicionais"
+            "Preservação de técnicas tradicionais",
+            "Cooperativa/Coletivo",
+            "Catálogo de produtos",
+            "Outros"
         ]
     },
     "ARTE_DIGITAL": {
         "name": "Arte Digital e Novas Mídias",
         "icon": "💻",
         "subcategories": {
-            "arte_digital_2d": "Arte digital",
+            "arte_digital_2d": "Arte digital 2D",
+            "arte_digital_3d": "Arte digital 3D",
             "game_art": "Game art",
             "arte_interativa": "Arte interativa",
             "realidade_virtual": "Realidade virtual",
-            "motion_design": "Motion design"
+            "realidade_aumentada": "Realidade aumentada",
+            "motion_design": "Motion design",
+            "arte_generativa": "Arte generativa/IA",
+            "nft_arte": "NFT / Crypto arte",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Jogo independente",
             "Experiência interativa",
-            "Exposição digital"
+            "Exposição digital",
+            "Instalação tecnológica",
+            "App/Plataforma artística",
+            "Coleção digital",
+            "Outros"
         ]
     },
     "PATRIMONIO": {
@@ -262,13 +313,20 @@ CATEGORIES = {
             "preservacao_historica": "Preservação histórica",
             "museologia": "Museologia",
             "cultura_regional": "Cultura regional",
-            "memoria_oral": "Memória oral"
+            "memoria_oral": "Memória oral",
+            "arqueologia": "Arqueologia",
+            "acervo_digital": "Acervo digital",
+            "outros": "Outros"
         },
         "tipos_projeto": [
             "Restauro de obra",
             "Exposição histórica",
             "Documentação cultural",
-            "Arquivo digital"
+            "Arquivo digital",
+            "Inventário cultural",
+            "Pesquisa histórica",
+            "Mapeamento cultural",
+            "Outros"
         ]
     }
 }

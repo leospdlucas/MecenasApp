@@ -73,14 +73,30 @@ const NotificationBell = () => {
       case 'new_message':
         return <MessageCircle className="w-4 h-4 text-blue-500" />;
       case 'live_scheduled':
+      case 'live_starting':
         return <Video className="w-4 h-4 text-red-500" />;
       case 'campaign_milestone':
+        return <Target className="w-4 h-4 text-orange-500" />;
       case 'campaign_success':
         return <DollarSign className="w-4 h-4 text-green-500" />;
+      case 'campaign_ending':
+        return <DollarSign className="w-4 h-4 text-yellow-500" />;
+      case 'new_campaign':
+        return <Sparkles className="w-4 h-4 text-purple-500" />;
       case 'new_offer':
         return <FileText className="w-4 h-4 text-purple-500" />;
       case 'access_granted':
         return <Check className="w-4 h-4 text-teal-500" />;
+      case 'new_follower':
+        return <UserPlus className="w-4 h-4 text-blue-500" />;
+      case 'achievement_unlocked':
+        return <Trophy className="w-4 h-4 text-yellow-500" />;
+      case 'level_up':
+        return <Star className="w-4 h-4 text-purple-500" />;
+      case 'kyc_approved':
+        return <Check className="w-4 h-4 text-green-500" />;
+      case 'kyc_rejected':
+        return <FileText className="w-4 h-4 text-red-500" />;
       default:
         return <Bell className="w-4 h-4 text-gray-500" />;
     }

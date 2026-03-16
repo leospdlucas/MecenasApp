@@ -6,29 +6,20 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
-import { ArrowLeft, Upload, Book, Music, Palette, Theater, Film } from 'lucide-react';
+import { ArrowLeft, Upload, Book, Music, Palette, Theater, Film, Hammer, Monitor, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { worksAPI, campaignsAPI, categoriesAPI } from '../api/mecenas';
 import DemoUpload from '../components/DemoUpload';
-
-const CATEGORY_ICONS = {
-  VISUAL: Palette,
-  PERFORMANCE: Theater,
-  NARRATIVA: Book,
-  AUDIOVISUAL: Film,
-};
+import CategorySelector from '../components/CategorySelector';
 
 const CreateWork = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading, isAuthor } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [categories, setCategories] = useState({});
-  const [subcategories, setSubcategories] = useState([]);
   const [createdWorkId, setCreatedWorkId] = useState(null);
+  const [categoryData, setCategoryData] = useState({});
   const [formData, setFormData] = useState({
     titulo: '',
-    categoria: '',
-    subcategoria: '',
     descricao: '',
     metaBrl: '',
     minPledgeBrl: '',
@@ -38,55 +29,18 @@ const CreateWork = () => {
   useEffect(() => {
     if (authLoading) return;
     
-    if (!user || !isAuthor()) {
+    const userIsAuthor = user?.role === 'AUTHOR' || (user?.roles && user.roles.includes('AUTHOR'));
+    if (!user || !userIsAuthor) {
       toast.error('Apenas autores podem criar obras');
       navigate('/');
       return;
     }
-    loadCategories();
-  }, [user, authLoading, isAuthor, navigate]);
-
-  useEffect(() => {
-    if (formData.categoria) {
-      loadSubcategories(formData.categoria);
-    } else {
-      setSubcategories([]);
-      setFormData(prev => ({ ...prev, subcategoria: '' }));
-    }
-  }, [formData.categoria]);
-
-  const loadCategories = async () => {
-    try {
-      const response = await categoriesAPI.list();
-      setCategories(response.data.categories || {});
-    } catch (error) {
-      console.error('Erro ao carregar categorias:', error);
-      // Fallback categories
-      setCategories({
-        VISUAL: { name: "Artes Visuais", subcategories: ["Pintura", "Escultura", "Fotografia"] },
-        PERFORMANCE: { name: "Performance", subcategories: ["Dança", "Teatro", "Circo"] },
-        NARRATIVA: { name: "Narrativa", subcategories: ["Romance", "Conto", "Poesia"] },
-        AUDIOVISUAL: { name: "Audiovisual", subcategories: ["Música", "Cinema", "Documentário"] }
-      });
-    }
-  };
-
-  const loadSubcategories = async (categoryType) => {
-    try {
-      const response = await categoriesAPI.getSubcategories(categoryType);
-      setSubcategories(response.data.subcategories || []);
-    } catch (error) {
-      // Use local data from categories
-      if (categories[categoryType]) {
-        setSubcategories(categories[categoryType].subcategories || []);
-      }
-    }
-  };
+  }, [user, authLoading, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.titulo || !formData.categoria || !formData.descricao) {
+    if (!formData.titulo || !categoryData.categoria || !formData.descricao) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
@@ -95,8 +49,11 @@ const CreateWork = () => {
     try {
       const workData = {
         titulo: formData.titulo,
-        categoria: formData.categoria,
-        subcategoria: formData.subcategoria || null,
+        categoria: categoryData.categoria,
+        subcategoria: categoryData.subcategoria || null,
+        tipo_projeto: categoryData.tipo_projeto || null,
+        classificacao_cultural: categoryData.classificacao_cultural || null,
+        tags: categoryData.tags || [],
         descricao: formData.descricao,
       };
 
@@ -151,7 +108,7 @@ const CreateWork = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-8">
             {/* Informações Básicas */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Informações da Obra</h3>
@@ -170,52 +127,6 @@ const CreateWork = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Categoria *</Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Object.entries(categories).map(([key, cat]) => {
-                    const Icon = CATEGORY_ICONS[key] || Book;
-                    const isSelected = formData.categoria === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setFormData(prev => ({ ...prev, categoria: key, subcategoria: '' }))}
-                        className={`p-4 rounded-lg border-2 transition-all text-center ${
-                          isSelected
-                            ? 'border-purple-600 bg-purple-50 text-purple-600'
-                            : 'border-gray-200 hover:border-purple-300'
-                        }`}
-                      >
-                        <Icon className="w-8 h-8 mx-auto mb-2" />
-                        <span className="text-sm font-medium">{cat.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {subcategories.length > 0 && (
-                <div className="space-y-2">
-                  <Label htmlFor="subcategoria">Subcategoria</Label>
-                  <select
-                    id="subcategoria"
-                    name="subcategoria"
-                    value={formData.subcategoria}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    data-testid="work-subcategory-select"
-                  >
-                    <option value="">Selecione uma subcategoria (opcional)</option>
-                    {subcategories.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="space-y-2">
                 <Label htmlFor="descricao">Descrição *</Label>
                 <Textarea
                   id="descricao"
@@ -228,6 +139,18 @@ const CreateWork = () => {
                   data-testid="work-description-input"
                 />
               </div>
+            </div>
+
+            {/* Categorização */}
+            <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+              <h3 className="text-lg font-semibold">Categorização do Projeto</h3>
+              <CategorySelector 
+                value={categoryData}
+                onChange={setCategoryData}
+                showTags={true}
+                showClassificacao={true}
+                showTipoProjeto={true}
+              />
             </div>
 
             {/* Meta de Financiamento */}

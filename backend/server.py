@@ -867,7 +867,7 @@ async def notify_achievement_unlocked(user_id: str, achievement_id: str, achieve
     """Notifica usuário quando desbloqueia conquista"""
     await create_notification(
         user_id=user_id,
-        notification_type=NotificationType.ACHIEVEMENT_UNLOCKED,
+        notification_type=NotificationType.ACHIEVEMENT_UNLOCKED.value,
         title="Conquista desbloqueada! 🏆",
         message=f"Você desbloqueou '{achievement_name}' e ganhou {points} pontos!",
         link="/achievements",
@@ -886,7 +886,7 @@ async def notify_level_up(user_id: str, new_level: str):
     
     await create_notification(
         user_id=user_id,
-        notification_type=NotificationType.LEVEL_UP,
+        notification_type=NotificationType.LEVEL_UP.value,
         title="Você subiu de nível! ⬆️",
         message=f"Parabéns! Você alcançou o nível {level_display}!",
         link="/reputation",
@@ -903,7 +903,7 @@ async def notify_new_follower(user_id: str, follower_id: str):
     
     await create_notification(
         user_id=user_id,
-        notification_type=NotificationType.NEW_FOLLOWER,
+        notification_type=NotificationType.NEW_FOLLOWER.value,
         title="Novo seguidor! 👥",
         message=f"{follower_name} começou a te seguir",
         link=f"/reputation/{follower_id}",
@@ -922,7 +922,7 @@ async def notify_live_scheduled(author_id: str, live_title: str, live_id: str, s
     for follower_id in followers:
         await create_notification(
             user_id=follower_id,
-            notification_type=NotificationType.LIVE_SCHEDULED,
+            notification_type=NotificationType.LIVE_SCHEDULED.value,
             title="Live agendada! 📺",
             message=f"{author_name} agendou uma live: {live_title}",
             link="/lives",

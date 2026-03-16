@@ -1526,38 +1526,71 @@ async def get_user_reputation(user_id: str):
     tags=["Categorias"],
     summary="Listar Categorias",
     description="""
-    Retorna todas as categorias e subcategorias disponíveis para obras.
+    Retorna todas as categorias, subcategorias e tipos de projeto disponíveis.
     
     **Categorias principais:**
-    - VISUAL: Artes Visuais (Pintura, Escultura, Fotografia, etc.)
-    - PERFORMANCE: Performance (Dança, Teatro, Circo, etc.)
-    - NARRATIVA: Narrativa (Romance, Conto, Poesia, etc.)
-    - AUDIOVISUAL: Audiovisual (Música, Cinema, Documentário, etc.)
+    - ARTES_VISUAIS: Pintura, Desenho, Escultura, etc.
+    - ARTES_CENICAS: Teatro, Dança, Circo, etc.
+    - MUSICA: MPB, Instrumental, Coral, etc.
+    - AUDIOVISUAL: Cinema, Documentário, Animação, etc.
+    - LITERATURA: Romance, Poesia, HQ, etc.
+    - ARTESANATO: Cerâmica, Têxtil, Arte indígena, etc.
+    - ARTE_DIGITAL: Game art, VR, Motion design, etc.
+    - PATRIMONIO: Restauro, Museologia, Memória oral, etc.
+    
+    **Classificação Cultural:**
+    - FORMACAO: Formação artística
+    - PRODUCAO: Produção artística
+    - PRESERVACAO: Preservação cultural
+    - DIFUSAO: Difusão cultural
     """
 )
 async def list_categories():
-    """Lista todas as categorias e subcategorias"""
+    """Lista todas as categorias, subcategorias e tipos de projeto"""
     return {
         "categories": CATEGORIES,
-        "category_types": [e.value for e in CategoryType]
+        "category_types": [e.value for e in CategoryType],
+        "classificacao_cultural": [
+            {"id": "FORMACAO", "name": "Formação artística", "icon": "🎓"},
+            {"id": "PRODUCAO", "name": "Produção artística", "icon": "🎭"},
+            {"id": "PRESERVACAO", "name": "Preservação cultural", "icon": "🏛️"},
+            {"id": "DIFUSAO", "name": "Difusão cultural", "icon": "🌎"}
+        ],
+        "tags": CULTURAL_TAGS
     }
 
 @api_router.get(
     "/categories/{category_type}/subcategories",
     tags=["Categorias"],
-    summary="Listar Subcategorias",
-    description="Retorna as subcategorias de uma categoria específica"
+    summary="Listar Subcategorias e Tipos de Projeto",
+    description="Retorna as subcategorias e tipos de projeto de uma categoria específica"
 )
 async def list_subcategories(category_type: str):
-    """Lista subcategorias de uma categoria"""
+    """Lista subcategorias e tipos de projeto de uma categoria"""
     category_type = category_type.upper()
     if category_type not in CATEGORIES:
         raise HTTPException(status_code=404, detail="Category not found")
     
+    cat = CATEGORIES[category_type]
     return {
         "category": category_type,
-        "name": CATEGORIES[category_type]["name"],
-        "subcategories": CATEGORIES[category_type]["subcategories"]
+        "name": cat["name"],
+        "icon": cat.get("icon", "🎨"),
+        "subcategories": cat["subcategories"],
+        "tipos_projeto": cat.get("tipos_projeto", [])
+    }
+
+@api_router.get(
+    "/tags",
+    tags=["Categorias"],
+    summary="Listar Tags Culturais",
+    description="Retorna todas as tags culturais disponíveis para classificação de obras"
+)
+async def list_tags():
+    """Lista todas as tags culturais"""
+    return {
+        "tags": CULTURAL_TAGS,
+        "total": len(CULTURAL_TAGS)
     }
 
 # ============== ROLE UPGRADE (Self-Service) ==============

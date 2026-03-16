@@ -1153,6 +1153,17 @@ async def check_and_award_achievements(user_id: str) -> List[str]:
                 "$inc": {"points": total_new_points}
             }
         )
+        
+        # Enviar notificações para cada conquista desbloqueada
+        for achievement_id in new_achievements:
+            achievement = ACHIEVEMENTS.get(achievement_id)
+            if achievement:
+                await notify_achievement_unlocked(
+                    user_id=user_id,
+                    achievement_id=achievement_id,
+                    achievement_name=achievement["name"],
+                    points=achievement["points"]
+                )
     
     return new_achievements
 

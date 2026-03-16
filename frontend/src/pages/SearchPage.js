@@ -8,17 +8,21 @@ import { Badge } from '../components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { 
   Search, Filter, SlidersHorizontal, X, Book, Music, Palette, Theater, Film,
-  TrendingUp, Clock, DollarSign, Users, ChevronDown, ArrowUpDown
+  TrendingUp, Clock, DollarSign, Users, ChevronDown, ArrowUpDown, Hammer, Monitor, Building2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../api/mecenas';
 import FollowButton from '../components/FollowButton';
 
 const CATEGORY_ICONS = {
-  VISUAL: Palette,
-  PERFORMANCE: Theater,
-  NARRATIVA: Book,
+  ARTES_VISUAIS: Palette,
+  ARTES_CENICAS: Theater,
+  MUSICA: Music,
   AUDIOVISUAL: Film,
+  LITERATURA: Book,
+  ARTESANATO: Hammer,
+  ARTE_DIGITAL: Monitor,
+  PATRIMONIO: Building2,
 };
 
 const SORT_OPTIONS = [

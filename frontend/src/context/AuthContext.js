@@ -113,13 +113,31 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const loginDev = (email, role) => {
+  const loginDev = async (email, role) => {
     localStorage.setItem('mecenas_user_email', email);
     localStorage.setItem('mecenas_user_role', role);
-    setUser({ email, role, roles: [role] });
     axios.defaults.headers.common['X-Dev-Email'] = email;
     delete axios.defaults.headers.common['Authorization'];
     setUseOAuth(false);
+    
+    // Fetch user data to get the ID
+    try {
+      const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/kyc/status`);
+      // The backend creates the user if it doesn't exist and returns KYC status
+      // We need to call another endpoint to get the user ID
+      const userResponse = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/auth/me`);
+      const userData = userResponse.data;
+      setUser({ 
+        id: userData.id, 
+        email: userData.email || email, 
+        role, 
+        roles: userData.roles || [role] 
+      });
+    } catch (error) {
+      // If /api/auth/me fails, generate a consistent ID from email
+      const id = btoa(email).replace(/[^a-zA-Z0-9]/g, '').substring(0, 36);
+      setUser({ id, email, role, roles: [role] });
+    }
   };
 
   const logout = () => {

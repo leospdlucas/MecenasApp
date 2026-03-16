@@ -102,7 +102,7 @@ const Navbar = () => {
 
             {/* Navigation Links */}
             <div className="hidden md:flex items-center space-x-4">
-              <Link to="/search" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
+              <Link to="/explore" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
                 <Search className="w-4 h-4" />
                 <span>Explorar</span>
               </Link>

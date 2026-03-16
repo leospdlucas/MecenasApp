@@ -3556,19 +3556,6 @@ async def get_conversation_messages(
     return [deserialize_datetime(msg, ['created_at']) for msg in messages]
 
 # ============== NOTIFICATIONS ==============
-async def create_notification(user_id: str, type: str, title: str, message: str, link: Optional[str] = None):
-    """Helper para criar notificação"""
-    notif = Notification(
-        user_id=user_id,
-        type=type,
-        title=title,
-        message=message,
-        link=link
-    )
-    doc = serialize_datetime(notif.model_dump())
-    await db.notifications.insert_one(doc)
-    return notif.id
-
 @api_router.get(
     "/notifications",
     tags=["Notificações"],

@@ -762,6 +762,173 @@ def validate_cnpj(cnpj: str) -> bool:
     
     return True
 
+# ============== NOTIFICATION SYSTEM ==============
+class NotificationType(str, Enum):
+    # Campanhas
+    NEW_CAMPAIGN = "new_campaign"  # Artista seguido lançou campanha
+    CAMPAIGN_MILESTONE = "campaign_milestone"  # Campanha atingiu marco (25%, 50%, 75%)
+    CAMPAIGN_SUCCESS = "campaign_success"  # Campanha atingiu 100%
+    CAMPAIGN_ENDING = "campaign_ending"  # Campanha terminando em 3 dias
+    
+    # Interações
+    NEW_FOLLOWER = "new_follower"  # Alguém começou a te seguir
+    NEW_MESSAGE = "new_message"  # Nova mensagem no chat
+    NEW_OFFER = "new_offer"  # Nova oferta de parceiro
+    
+    # Lives
+    LIVE_SCHEDULED = "live_scheduled"  # Live agendada por artista seguido
+    LIVE_STARTING = "live_starting"  # Live começando em 15 min
+    
+    # Conquistas
+    ACHIEVEMENT_UNLOCKED = "achievement_unlocked"  # Nova conquista desbloqueada
+    LEVEL_UP = "level_up"  # Subiu de nível de reputação
+    
+    # Sistema
+    KYC_APPROVED = "kyc_approved"  # KYC aprovado
+    KYC_REJECTED = "kyc_rejected"  # KYC rejeitado
+    ACCESS_GRANTED = "access_granted"  # Acesso a demo concedido
+
+async def create_notification(
+    user_id: str,
+    notification_type: str,
+    title: str,
+    message: str,
+    link: Optional[str] = None,
+    data: Optional[Dict] = None
+) -> str:
+    """Cria uma notificação para o usuário"""
+    notification_id = str(uuid.uuid4())
+    notification = {
+        "id": notification_id,
+        "user_id": user_id,
+        "type": notification_type,
+        "title": title,
+        "message": message,
+        "link": link,
+        "data": data or {},
+        "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.notifications.insert_one(notification)
+    return notification_id
+
+async def notify_followers_new_campaign(author_id: str, work_title: str, campaign_id: str):
+    """Notifica seguidores quando autor lança nova campanha"""
+    author = await db.users.find_one({"id": author_id}, {"_id": 0, "followers": 1, "name": 1, "email": 1})
+    if not author:
+        return
+    
+    author_name = author.get("name") or author.get("email", "").split("@")[0]
+    followers = author.get("followers", [])
+    
+    for follower_id in followers:
+        await create_notification(
+            user_id=follower_id,
+            notification_type=NotificationType.NEW_CAMPAIGN,
+            title="Nova campanha! 🎉",
+            message=f"{author_name} lançou uma nova campanha: {work_title}",
+            link=f"/works/{campaign_id}",
+            data={"author_id": author_id, "campaign_id": campaign_id}
+        )
+
+async def notify_campaign_milestone(campaign_id: str, milestone: int):
+    """Notifica apoiadores quando campanha atinge marco"""
+    campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign:
+        return
+    
+    work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0, "titulo": 1, "author_id": 1})
+    if not work:
+        return
+    
+    # Notificar o autor
+    await create_notification(
+        user_id=work.get("author_id"),
+        notification_type=NotificationType.CAMPAIGN_MILESTONE,
+        title=f"Campanha atingiu {milestone}%! 🎯",
+        message=f"Sua campanha '{work.get('titulo')}' atingiu {milestone}% da meta!",
+        link=f"/works/{campaign.get('work_id')}",
+        data={"campaign_id": campaign_id, "milestone": milestone}
+    )
+    
+    # Notificar apoiadores
+    pledges = await db.pledges.find({"campaign_id": campaign_id, "status": "CONFIRMED"}, {"_id": 0, "user_id": 1}).to_list(1000)
+    for pledge in pledges:
+        await create_notification(
+            user_id=pledge.get("user_id"),
+            notification_type=NotificationType.CAMPAIGN_MILESTONE,
+            title=f"Campanha atingiu {milestone}%! 🎯",
+            message=f"A campanha '{work.get('titulo')}' que você apoiou atingiu {milestone}% da meta!",
+            link=f"/works/{campaign.get('work_id')}",
+            data={"campaign_id": campaign_id, "milestone": milestone}
+        )
+
+async def notify_achievement_unlocked(user_id: str, achievement_id: str, achievement_name: str, points: int):
+    """Notifica usuário quando desbloqueia conquista"""
+    await create_notification(
+        user_id=user_id,
+        notification_type=NotificationType.ACHIEVEMENT_UNLOCKED,
+        title="Conquista desbloqueada! 🏆",
+        message=f"Você desbloqueou '{achievement_name}' e ganhou {points} pontos!",
+        link="/achievements",
+        data={"achievement_id": achievement_id, "points": points}
+    )
+
+async def notify_level_up(user_id: str, new_level: str):
+    """Notifica usuário quando sobe de nível de reputação"""
+    level_names = {
+        "bronze": "Bronze 🥉",
+        "silver": "Silver 🥈",
+        "gold": "Gold 🥇",
+        "diamond": "Diamond 💎"
+    }
+    level_display = level_names.get(new_level, new_level.title())
+    
+    await create_notification(
+        user_id=user_id,
+        notification_type=NotificationType.LEVEL_UP,
+        title="Você subiu de nível! ⬆️",
+        message=f"Parabéns! Você alcançou o nível {level_display}!",
+        link="/reputation",
+        data={"new_level": new_level}
+    )
+
+async def notify_new_follower(user_id: str, follower_id: str):
+    """Notifica usuário quando alguém começa a segui-lo"""
+    follower = await db.users.find_one({"id": follower_id}, {"_id": 0, "name": 1, "email": 1})
+    if not follower:
+        return
+    
+    follower_name = follower.get("name") or follower.get("email", "").split("@")[0]
+    
+    await create_notification(
+        user_id=user_id,
+        notification_type=NotificationType.NEW_FOLLOWER,
+        title="Novo seguidor! 👥",
+        message=f"{follower_name} começou a te seguir",
+        link=f"/reputation/{follower_id}",
+        data={"follower_id": follower_id}
+    )
+
+async def notify_live_scheduled(author_id: str, live_title: str, live_id: str, scheduled_at: str):
+    """Notifica seguidores quando autor agenda live"""
+    author = await db.users.find_one({"id": author_id}, {"_id": 0, "followers": 1, "name": 1, "email": 1})
+    if not author:
+        return
+    
+    author_name = author.get("name") or author.get("email", "").split("@")[0]
+    followers = author.get("followers", [])
+    
+    for follower_id in followers:
+        await create_notification(
+            user_id=follower_id,
+            notification_type=NotificationType.LIVE_SCHEDULED,
+            title="Live agendada! 📺",
+            message=f"{author_name} agendou uma live: {live_title}",
+            link="/lives",
+            data={"live_id": live_id, "author_id": author_id, "scheduled_at": scheduled_at}
+        )
+
 # ============== REPUTATION SYSTEM ==============
 def calculate_reputation_level(total_donated_brl: int, campaigns_funded: int) -> str:
     """

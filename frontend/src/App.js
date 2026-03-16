@@ -15,6 +15,8 @@ import Notifications from './pages/Notifications';
 import Matching from './pages/Matching';
 import SearchPage from './pages/SearchPage';
 import AuthCallback from './pages/AuthCallback';
+import KYCVerification from './pages/KYCVerification';
+import ReputationPage from './pages/ReputationPage';
 import { Toaster } from 'sonner';
 import './App.css';
 

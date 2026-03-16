@@ -52,6 +52,7 @@ function AppRouter() {
           <Route path="/kyc" element={<KYCVerification />} />
           <Route path="/reputation" element={<ReputationPage />} />
           <Route path="/reputation/:userId" element={<ReputationPage />} />
+          <Route path="/achievements" element={<GamificationPage />} />
         </Routes>
       </main>
     </>

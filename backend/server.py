@@ -219,6 +219,12 @@ class User(BaseModel):
     campaigns_funded: int = 0  # número de campanhas financiadas com sucesso
     reputation_updated_at: Optional[datetime] = None
     
+    # Gamification System
+    achievements: List[str] = []  # Lista de IDs de conquistas desbloqueadas
+    points: int = 0  # Pontos totais do usuário
+    streak_days: int = 0  # Dias consecutivos de atividade
+    last_activity: Optional[datetime] = None
+    
     # Partner Preferences (para role PARTNER)
     partner_interests: Dict[str, Any] = {}  # {categories: [], budget_range: [], regions: []}
     

@@ -3924,6 +3924,9 @@ async def follow_author(
         {"$inc": {"following_count": 1}}
     )
     
+    # Notificar o autor que ganhou um novo seguidor
+    await notify_new_follower(author_id, user.id)
+    
     return {"ok": True, "message": "Now following", "following": True}
 
 @api_router.delete(

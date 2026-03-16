@@ -17,6 +17,7 @@ import SearchPage from './pages/SearchPage';
 import AuthCallback from './pages/AuthCallback';
 import KYCVerification from './pages/KYCVerification';
 import ReputationPage from './pages/ReputationPage';
+import GamificationPage from './pages/GamificationPage';
 import { Toaster } from 'sonner';
 import './App.css';
 

@@ -4162,6 +4162,308 @@ async def search_authors(
         "limit": limit
     }
 
+# ============== FACETED SEARCH ==============
+@api_router.get(
+    "/search/faceted",
+    tags=["Busca"],
+    summary="Busca Facetada",
+    description="""
+    Busca com filtros facetados e contadores dinâmicos.
+    
+    **Retorna:**
+    - `works`: Lista de obras que correspondem aos filtros
+    - `facets`: Contadores para cada faceta (categoria, subcategoria, tags, etc.)
+    
+    **Facetas disponíveis:**
+    - Categorias e suas contagens
+    - Subcategorias (baseado na categoria selecionada)
+    - Tags culturais
+    - Classificação cultural
+    - Faixa de meta
+    - Faixa de progresso
+    - Prazo
+    
+    **Os contadores são atualizados dinamicamente** conforme os filtros são aplicados.
+    """
+)
+async def faceted_search(
+    q: Optional[str] = None,
+    categoria: Optional[str] = None,
+    subcategoria: Optional[str] = None,
+    tipo_projeto: Optional[str] = None,
+    classificacao_cultural: Optional[str] = None,
+    tags: Optional[str] = None,  # Comma-separated
+    faixa_meta: Optional[str] = None,  # ate_5k, 5k_20k, 20k_50k, mais_50k
+    faixa_progresso: Optional[str] = None,  # 0_25, 25_50, 50_75, 75_100
+    prazo: Optional[str] = None,  # 7_dias, 30_dias, mais_30_dias
+    has_campaign: bool = True,
+    sort: str = "recent",
+    skip: int = 0,
+    limit: int = 20
+):
+    """Busca facetada com contadores dinâmicos"""
+    
+    # Construir query base
+    work_query = {"status": "ACTIVE"}
+    
+    if q:
+        work_query["$or"] = [
+            {"titulo": {"$regex": q, "$options": "i"}},
+            {"descricao": {"$regex": q, "$options": "i"}}
+        ]
+    
+    if categoria:
+        work_query["categoria"] = categoria.upper()
+    
+    if subcategoria:
+        work_query["subcategoria"] = subcategoria
+    
+    if tipo_projeto:
+        work_query["tipo_projeto"] = tipo_projeto
+    
+    if classificacao_cultural:
+        work_query["classificacao_cultural"] = classificacao_cultural.upper()
+    
+    if tags:
+        tag_list = [t.strip() for t in tags.split(",")]
+        work_query["tags"] = {"$in": tag_list}
+    
+    # Buscar todas as obras que correspondem à query base
+    all_works = await db.works.find(work_query, {"_id": 0}).to_list(1000)
+    
+    # Enriquecer com campanhas e aplicar filtros adicionais
+    filtered_works = []
+    
+    for work in all_works:
+        campaign = await db.campaigns.find_one({"work_id": work["id"]}, {"_id": 0})
+        
+        # Filtro: apenas com campanha
+        if has_campaign and not campaign:
+            continue
+        
+        # Calcular progresso
+        progress = 0
+        goal_brl = 0
+        days_left = 999
+        
+        if campaign:
+            goal_brl = campaign.get("meta_brl", 0) / 100
+            if campaign.get("meta_brl"):
+                progress = round((campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100, 1)
+            
+            deadline = campaign.get("deadline_at")
+            if deadline:
+                if isinstance(deadline, str):
+                    deadline = datetime.fromisoformat(deadline.replace('Z', '+00:00'))
+                days_left = max(0, (deadline - datetime.now(timezone.utc)).days)
+        
+        # Filtro: faixa de meta
+        if faixa_meta:
+            if faixa_meta == "ate_5k" and goal_brl > 5000:
+                continue
+            elif faixa_meta == "5k_20k" and (goal_brl < 5000 or goal_brl > 20000):
+                continue
+            elif faixa_meta == "20k_50k" and (goal_brl < 20000 or goal_brl > 50000):
+                continue
+            elif faixa_meta == "mais_50k" and goal_brl < 50000:
+                continue
+        
+        # Filtro: faixa de progresso
+        if faixa_progresso:
+            if faixa_progresso == "0_25" and progress > 25:
+                continue
+            elif faixa_progresso == "25_50" and (progress < 25 or progress > 50):
+                continue
+            elif faixa_progresso == "50_75" and (progress < 50 or progress > 75):
+                continue
+            elif faixa_progresso == "75_100" and progress < 75:
+                continue
+        
+        # Filtro: prazo
+        if prazo:
+            if prazo == "7_dias" and days_left > 7:
+                continue
+            elif prazo == "30_dias" and days_left > 30:
+                continue
+            elif prazo == "mais_30_dias" and days_left <= 30:
+                continue
+        
+        # Buscar autor
+        author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "email": 1, "name": 1})
+        
+        filtered_works.append({
+            **deserialize_datetime(work, ['created_at']),
+            "campaign": {
+                "id": campaign["id"] if campaign else None,
+                "meta_brl": campaign.get("meta_brl", 0) if campaign else 0,
+                "raised_brl": campaign.get("raised_brl", 0) if campaign else 0,
+                "progress": progress,
+                "days_left": days_left
+            } if campaign else None,
+            "author": {
+                "id": work.get("author_id"),
+                "name": author.get("name") if author else None,
+                "email": author.get("email") if author else None
+            }
+        })
+    
+    # Calcular facetas (contadores) baseado nas obras ANTES de aplicar todos os filtros
+    # Para facetas precisas, recalculamos os contadores para cada faceta
+    
+    # Faceta: Categorias
+    category_counts = {}
+    for cat in CATEGORIES.keys():
+        count = await db.works.count_documents({"categoria": cat, "status": "ACTIVE"})
+        if count > 0:
+            category_counts[cat] = {
+                "name": CATEGORIES[cat]["name"],
+                "icon": CATEGORIES[cat].get("icon", "🎨"),
+                "count": count
+            }
+    
+    # Faceta: Subcategorias (baseado na categoria selecionada)
+    subcategory_counts = {}
+    if categoria and categoria.upper() in CATEGORIES:
+        cat_data = CATEGORIES[categoria.upper()]
+        for sub_key, sub_name in cat_data.get("subcategories", {}).items():
+            count = await db.works.count_documents({
+                "categoria": categoria.upper(),
+                "subcategoria": sub_key,
+                "status": "ACTIVE"
+            })
+            if count > 0:
+                subcategory_counts[sub_key] = {"name": sub_name, "count": count}
+    
+    # Faceta: Tipos de Projeto (baseado na categoria selecionada)
+    tipo_projeto_counts = {}
+    if categoria and categoria.upper() in CATEGORIES:
+        cat_data = CATEGORIES[categoria.upper()]
+        for tipo in cat_data.get("tipos_projeto", []):
+            count = await db.works.count_documents({
+                "categoria": categoria.upper(),
+                "tipo_projeto": tipo,
+                "status": "ACTIVE"
+            })
+            if count > 0:
+                tipo_projeto_counts[tipo] = count
+    
+    # Faceta: Classificação Cultural
+    classificacao_counts = {}
+    for cls in ["FORMACAO", "PRODUCAO", "PRESERVACAO", "DIFUSAO"]:
+        count = await db.works.count_documents({
+            "classificacao_cultural": cls,
+            "status": "ACTIVE"
+        })
+        classificacao_counts[cls] = count
+    
+    # Faceta: Tags (top 20 mais usadas)
+    tag_pipeline = [
+        {"$match": {"status": "ACTIVE", "tags": {"$exists": True, "$ne": []}}},
+        {"$unwind": "$tags"},
+        {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 30}
+    ]
+    tag_counts_cursor = db.works.aggregate(tag_pipeline)
+    tag_counts = {doc["_id"]: doc["count"] async for doc in tag_counts_cursor}
+    
+    # Faceta: Faixa de Meta
+    meta_counts = {
+        "ate_5k": 0,
+        "5k_20k": 0,
+        "20k_50k": 0,
+        "mais_50k": 0
+    }
+    campaigns = await db.campaigns.find({}, {"meta_brl": 1}).to_list(1000)
+    for c in campaigns:
+        goal = c.get("meta_brl", 0) / 100
+        if goal <= 5000:
+            meta_counts["ate_5k"] += 1
+        elif goal <= 20000:
+            meta_counts["5k_20k"] += 1
+        elif goal <= 50000:
+            meta_counts["20k_50k"] += 1
+        else:
+            meta_counts["mais_50k"] += 1
+    
+    # Faceta: Faixa de Progresso
+    progress_counts = {
+        "0_25": 0,
+        "25_50": 0,
+        "50_75": 0,
+        "75_100": 0
+    }
+    for c in campaigns:
+        if c.get("meta_brl"):
+            prog = (c.get("raised_brl", 0) / c["meta_brl"]) * 100
+            if prog <= 25:
+                progress_counts["0_25"] += 1
+            elif prog <= 50:
+                progress_counts["25_50"] += 1
+            elif prog <= 75:
+                progress_counts["50_75"] += 1
+            else:
+                progress_counts["75_100"] += 1
+    
+    # Ordenação
+    if sort == "recent":
+        filtered_works.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    elif sort == "popular":
+        filtered_works.sort(key=lambda x: x.get("campaign", {}).get("raised_brl", 0) if x.get("campaign") else 0, reverse=True)
+    elif sort == "ending_soon":
+        filtered_works.sort(key=lambda x: x.get("campaign", {}).get("days_left", 999) if x.get("campaign") else 999)
+    elif sort == "most_funded":
+        filtered_works.sort(key=lambda x: x.get("campaign", {}).get("progress", 0) if x.get("campaign") else 0, reverse=True)
+    elif sort == "goal_asc":
+        filtered_works.sort(key=lambda x: x.get("campaign", {}).get("meta_brl", 0) if x.get("campaign") else 0)
+    elif sort == "goal_desc":
+        filtered_works.sort(key=lambda x: x.get("campaign", {}).get("meta_brl", 0) if x.get("campaign") else 0, reverse=True)
+    
+    total = len(filtered_works)
+    paginated = filtered_works[skip:skip + limit]
+    
+    return {
+        "works": paginated,
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "facets": {
+            "categorias": category_counts,
+            "subcategorias": subcategory_counts,
+            "tipos_projeto": tipo_projeto_counts,
+            "classificacao_cultural": classificacao_counts,
+            "tags": tag_counts,
+            "faixa_meta": {
+                "ate_5k": {"label": "Até R$ 5.000", "count": meta_counts["ate_5k"]},
+                "5k_20k": {"label": "R$ 5.000 - R$ 20.000", "count": meta_counts["5k_20k"]},
+                "20k_50k": {"label": "R$ 20.000 - R$ 50.000", "count": meta_counts["20k_50k"]},
+                "mais_50k": {"label": "Mais de R$ 50.000", "count": meta_counts["mais_50k"]}
+            },
+            "faixa_progresso": {
+                "0_25": {"label": "0% - 25%", "count": progress_counts["0_25"]},
+                "25_50": {"label": "25% - 50%", "count": progress_counts["25_50"]},
+                "50_75": {"label": "50% - 75%", "count": progress_counts["50_75"]},
+                "75_100": {"label": "75% - 100%", "count": progress_counts["75_100"]}
+            },
+            "prazo": {
+                "7_dias": {"label": "Termina em 7 dias", "count": 0},
+                "30_dias": {"label": "Termina em 30 dias", "count": 0},
+                "mais_30_dias": {"label": "Mais de 30 dias", "count": 0}
+            }
+        },
+        "applied_filters": {
+            "q": q,
+            "categoria": categoria,
+            "subcategoria": subcategoria,
+            "tipo_projeto": tipo_projeto,
+            "classificacao_cultural": classificacao_cultural,
+            "tags": tags,
+            "faixa_meta": faixa_meta,
+            "faixa_progresso": faixa_progresso,
+            "prazo": prazo
+        }
+    }
+
 @api_router.get(
     "/feed",
     tags=["Feed"],

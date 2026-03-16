@@ -188,6 +188,14 @@ const Navbar = () => {
                         <Sparkles className="w-4 h-4 mr-2" />
                         Matching
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate('/reputation')}>
+                        <Trophy className="w-4 h-4 mr-2" />
+                        Minha Reputação
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate('/kyc')}>
+                        <Shield className="w-4 h-4 mr-2" />
+                        Verificação KYC
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={handleLogout} className="text-red-600">
                         <LogOut className="w-4 h-4 mr-2" />

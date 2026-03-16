@@ -10,12 +10,15 @@ import { ptBR } from 'date-fns/locale';
 const CampaignCard = ({ work, campaign }) => {
   const navigate = useNavigate();
 
-  // Real data from API
+  // Real data from API (handle both camelCase and snake_case)
+  const metaBrl = campaign.meta_brl || campaign.metaBrl || 0;
+  const minPledgeBrl = campaign.min_pledge_brl || campaign.minPledgeBrl || 0;
   const raisedAmount = campaign.raised_brl || 0;
-  const progress = campaign.meta_brl > 0 ? (raisedAmount / campaign.meta_brl) * 100 : 0;
-  const daysLeft = Math.ceil(
-    (new Date(campaign.deadline_at) - new Date()) / (1000 * 60 * 60 * 24)
-  );
+  const progress = metaBrl > 0 ? (raisedAmount / metaBrl) * 100 : 0;
+  const deadlineAt = campaign.deadline_at || campaign.deadlineAt;
+  const daysLeft = deadlineAt 
+    ? Math.max(0, Math.ceil((new Date(deadlineAt) - new Date()) / (1000 * 60 * 60 * 24)))
+    : 0;
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('pt-BR', {

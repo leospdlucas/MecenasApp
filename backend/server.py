@@ -973,6 +973,12 @@ async def update_user_reputation(user_id: str):
     campaigns_funded = len(unique_campaigns)
     new_level = calculate_reputation_level(total_donated, campaigns_funded)
     
+    # Verificar se subiu de nível
+    current_level = user_doc.get("reputation_level", "standard")
+    level_order = ["standard", "bronze", "silver", "gold", "diamond"]
+    old_level_idx = level_order.index(current_level) if current_level in level_order else 0
+    new_level_idx = level_order.index(new_level) if new_level in level_order else 0
+    
     # Atualizar usuário
     await db.users.update_one(
         {"id": user_id},
@@ -985,6 +991,10 @@ async def update_user_reputation(user_id: str):
             }
         }
     )
+    
+    # Notificar se subiu de nível
+    if new_level_idx > old_level_idx and new_level != "standard":
+        await notify_level_up(user_id, new_level)
     
     return {
         "level": new_level,

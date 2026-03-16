@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 import { Badge } from './ui/badge';
-import { Bell, MessageCircle, Video, DollarSign, FileText, Check, ExternalLink } from 'lucide-react';
+import { Bell, MessageCircle, Video, DollarSign, FileText, Check, ExternalLink, Trophy, Star, UserPlus, Target, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { notificationsAPI } from '../api/mecenas';
 

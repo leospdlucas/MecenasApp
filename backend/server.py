@@ -1253,6 +1253,109 @@ async def get_kyc_status(user: Optional[User] = Depends(get_current_user)):
         "privacy_accepted": user_doc.get("privacy_accepted", False)
     }
 
+# ============== GAMIFICATION ENDPOINTS ==============
+@api_router.get(
+    "/achievements",
+    tags=["Gamificação"],
+    summary="Listar Conquistas",
+    description="Retorna todas as conquistas disponíveis na plataforma"
+)
+async def list_achievements():
+    """Lista todas as conquistas disponíveis"""
+    return {
+        "achievements": list(ACHIEVEMENTS.values()),
+        "categories": ["donation", "engagement", "author", "account", "streak"]
+    }
+
+@api_router.get(
+    "/users/{user_id}/achievements",
+    tags=["Gamificação"],
+    summary="Conquistas do Usuário",
+    description="Retorna as conquistas desbloqueadas por um usuário"
+)
+async def get_user_achievements(user_id: str):
+    """Retorna conquistas de um usuário"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user_achievement_ids = user.get("achievements", [])
+    user_achievements = [ACHIEVEMENTS[a] for a in user_achievement_ids if a in ACHIEVEMENTS]
+    
+    # Calcular progresso
+    total_achievements = len(ACHIEVEMENTS)
+    unlocked_count = len(user_achievements)
+    
+    return {
+        "user_id": user_id,
+        "achievements": user_achievements,
+        "total_points": user.get("points", 0),
+        "progress": {
+            "unlocked": unlocked_count,
+            "total": total_achievements,
+            "percentage": round((unlocked_count / total_achievements) * 100, 1)
+        },
+        "streak_days": user.get("streak_days", 0)
+    }
+
+@api_router.get(
+    "/leaderboard",
+    tags=["Gamificação"],
+    summary="Ranking de Usuários",
+    description="Retorna o ranking dos usuários com mais pontos"
+)
+async def get_leaderboard(
+    category: Optional[str] = None,
+    limit: int = 20
+):
+    """Retorna ranking de usuários"""
+    # Base query
+    query = {"points": {"$gt": 0}}
+    
+    # Buscar usuários ordenados por pontos
+    users = await db.users.find(
+        query,
+        {"_id": 0, "id": 1, "email": 1, "name": 1, "points": 1, "reputation_level": 1, "achievements": 1}
+    ).sort("points", -1).limit(limit).to_list(limit)
+    
+    leaderboard = []
+    for idx, user in enumerate(users):
+        leaderboard.append({
+            "rank": idx + 1,
+            "user_id": user.get("id"),
+            "name": user.get("name") or user.get("email", "").split("@")[0],
+            "points": user.get("points", 0),
+            "reputation_level": user.get("reputation_level", "standard"),
+            "achievements_count": len(user.get("achievements", []))
+        })
+    
+    return {
+        "leaderboard": leaderboard,
+        "total_participants": await db.users.count_documents(query)
+    }
+
+@api_router.post(
+    "/users/activity",
+    tags=["Gamificação"],
+    summary="Registrar Atividade",
+    description="Registra atividade do usuário para manter streak"
+)
+async def register_activity(user: Optional[User] = Depends(get_current_user)):
+    """Registra atividade do usuário"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    await update_user_streak(user.id)
+    new_achievements = await check_and_award_achievements(user.id)
+    
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
+    
+    return {
+        "streak_days": user_doc.get("streak_days", 0),
+        "new_achievements": [ACHIEVEMENTS[a] for a in new_achievements if a in ACHIEVEMENTS],
+        "total_points": user_doc.get("points", 0)
+    }
+
 @api_router.get(
     "/users/{user_id}/reputation",
     tags=["Reputação"],

@@ -67,7 +67,7 @@ const CampaignCard = ({ work, campaign }) => {
             </div>
             <div className="flex items-center space-x-2 text-gray-600">
               <Target className="w-4 h-4" />
-              <span>Min: {formatCurrency(campaign.minPledgeBrl)}</span>
+              <span>Min: {formatCurrency(minPledgeBrl)}</span>
             </div>
           </div>
         </div>

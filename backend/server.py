@@ -364,14 +364,21 @@ class Work(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     author_id: str
     titulo: str
-    categoria: str  # CategoryType value (VISUAL, PERFORMANCE, NARRATIVA, AUDIOVISUAL)
-    subcategoria: Optional[str] = None  # Subcategoria específica
+    categoria: str  # CategoryType value (ARTES_VISUAIS, ARTES_CENICAS, etc.)
+    subcategoria: Optional[str] = None  # Subcategoria específica (ex: pintura, teatro)
+    tipo_projeto: Optional[str] = None  # Tipo de projeto (ex: Exposição, Turnê)
     descricao: str
     status: WorkStatus = WorkStatus.ACTIVE
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
+    # Tags culturais
+    tags: List[str] = []  # Tags para busca e recomendação
+    
+    # Classificação cultural
+    classificacao_cultural: Optional[str] = None  # FORMACAO, PRODUCAO, PRESERVACAO, DIFUSAO
+    
     # Preferências de Matching
-    author_preferences: Dict[str, Any] = {}  # {tags: [], regions: [], partner_types: [], open_to_partners: bool}
+    author_preferences: Dict[str, Any] = {}  # {regions: [], partner_types: [], open_to_partners: bool}
 
 class Campaign(BaseModel):
     model_config = ConfigDict(extra="ignore")

@@ -50,7 +50,7 @@ const CampaignCard = ({ work, campaign }) => {
               <p className="text-2xl font-bold text-purple-600">
                 {formatCurrency(raisedAmount)}
               </p>
-              <p className="text-sm text-gray-500">de {formatCurrency(campaign.metaBrl)}</p>
+              <p className="text-sm text-gray-500">de {formatCurrency(metaBrl)}</p>
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-blue-600">{Math.round(progress)}%</p>

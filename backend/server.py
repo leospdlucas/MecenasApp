@@ -824,7 +824,7 @@ async def notify_followers_new_campaign(author_id: str, work_title: str, campaig
     for follower_id in followers:
         await create_notification(
             user_id=follower_id,
-            notification_type=NotificationType.NEW_CAMPAIGN,
+            notification_type=NotificationType.NEW_CAMPAIGN.value,
             title="Nova campanha! 🎉",
             message=f"{author_name} lançou uma nova campanha: {work_title}",
             link=f"/works/{campaign_id}",

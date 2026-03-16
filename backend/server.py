@@ -3114,6 +3114,14 @@ async def create_campaign(
     
     doc = serialize_datetime(campaign.model_dump())
     await db.campaigns.insert_one(doc)
+    
+    # Notificar seguidores do autor sobre a nova campanha
+    await notify_followers_new_campaign(
+        author_id=user.id,
+        work_title=work.get("titulo", "Nova obra"),
+        campaign_id=work.get("id")
+    )
+    
     return {"id": campaign.id, "message": "Campaign created successfully"}
 
 @api_router.post(

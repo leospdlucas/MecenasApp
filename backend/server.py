@@ -844,7 +844,7 @@ async def notify_campaign_milestone(campaign_id: str, milestone: int):
     # Notificar o autor
     await create_notification(
         user_id=work.get("author_id"),
-        notification_type=NotificationType.CAMPAIGN_MILESTONE,
+        notification_type=NotificationType.CAMPAIGN_MILESTONE.value,
         title=f"Campanha atingiu {milestone}%! 🎯",
         message=f"Sua campanha '{work.get('titulo')}' atingiu {milestone}% da meta!",
         link=f"/works/{campaign.get('work_id')}",
@@ -856,7 +856,7 @@ async def notify_campaign_milestone(campaign_id: str, milestone: int):
     for pledge in pledges:
         await create_notification(
             user_id=pledge.get("user_id"),
-            notification_type=NotificationType.CAMPAIGN_MILESTONE,
+            notification_type=NotificationType.CAMPAIGN_MILESTONE.value,
             title=f"Campanha atingiu {milestone}%! 🎯",
             message=f"A campanha '{work.get('titulo')}' que você apoiou atingiu {milestone}% da meta!",
             link=f"/works/{campaign.get('work_id')}",

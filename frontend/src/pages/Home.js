@@ -66,7 +66,27 @@ const Home = () => {
     const loadCampaigns = async () => {
       try {
         const response = await campaignsAPI.list('ACTIVE');
-        setCampaigns(response.data || mockCampaigns);
+        const campaignData = response.data || [];
+        
+        // Transformar dados da API para o formato esperado
+        const formattedCampaigns = campaignData.map(campaign => ({
+          id: campaign.id,
+          work: {
+            id: campaign.work_id,
+            titulo: campaign.work?.titulo || 'Obra',
+            categoria: campaign.work?.categoria || 'Geral',
+            descricao: campaign.work?.descricao || '',
+            autor: campaign.work?.author?.name || 'Autor',
+          },
+          campaign: {
+            meta_brl: campaign.meta_brl,
+            min_pledge_brl: campaign.min_pledge_brl,
+            raised_brl: campaign.raised_brl || 0,
+            deadline_at: campaign.deadline_at,
+          },
+        }));
+        
+        setCampaigns(formattedCampaigns.length > 0 ? formattedCampaigns : mockCampaigns);
       } catch (error) {
         console.error('Erro ao carregar campanhas:', error);
         // Fallback para mock data

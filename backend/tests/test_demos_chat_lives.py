@@ -32,8 +32,19 @@ class TestDemosEndpoints:
     @pytest.fixture(autouse=True)
     def setup(self):
         """Setup test data - create a work first"""
-        self.author_headers = {"X-Dev-Email": TEST_AUTHOR_EMAIL, "X-Dev-Role": "AUTHOR"}
-        self.reader_headers = {"X-Dev-Email": TEST_READER_EMAIL, "X-Dev-Role": "READER"}
+        self.author_email = f"demo_author_{uuid.uuid4().hex[:8]}@test.com"
+        self.author_headers = {"X-Dev-Email": self.author_email}
+        self.reader_headers = {"X-Dev-Email": TEST_READER_EMAIL}
+        
+        # First, initialize the user by making a request
+        requests.get(f"{BASE_URL}/api/notifications", headers=self.author_headers)
+        
+        # Promote user to AUTHOR
+        promote_response = requests.post(
+            f"{BASE_URL}/api/users/promote?email={self.author_email}&role=AUTHOR"
+        )
+        if promote_response.status_code != 200:
+            print(f"⚠ Could not promote user: {promote_response.status_code} - {promote_response.text}")
         
         # Create a test work for demo uploads
         work_data = {
@@ -238,8 +249,12 @@ class TestLivesEndpoints:
         """Setup test users"""
         self.author_email = f"live_author_{uuid.uuid4().hex[:8]}@test.com"
         self.reader_email = f"live_reader_{uuid.uuid4().hex[:8]}@test.com"
-        self.author_headers = {"X-Dev-Email": self.author_email, "X-Dev-Role": "AUTHOR"}
-        self.reader_headers = {"X-Dev-Email": self.reader_email, "X-Dev-Role": "READER"}
+        self.author_headers = {"X-Dev-Email": self.author_email}
+        self.reader_headers = {"X-Dev-Email": self.reader_email}
+        
+        # Initialize author user and promote
+        requests.get(f"{BASE_URL}/api/notifications", headers=self.author_headers)
+        requests.post(f"{BASE_URL}/api/users/promote?email={self.author_email}&role=AUTHOR")
     
     def test_list_lives(self):
         """Test GET /api/lives - list all lives"""
@@ -384,7 +399,11 @@ class TestIntegrationFlow:
     def test_author_creates_work_and_uploads_demo(self):
         """Test complete flow: Author creates work, uploads demo, reader views"""
         author_email = f"flow_author_{uuid.uuid4().hex[:8]}@test.com"
-        author_headers = {"X-Dev-Email": author_email, "X-Dev-Role": "AUTHOR"}
+        author_headers = {"X-Dev-Email": author_email}
+        
+        # Initialize user and promote to AUTHOR
+        requests.get(f"{BASE_URL}/api/notifications", headers=author_headers)
+        requests.post(f"{BASE_URL}/api/users/promote?email={author_email}&role=AUTHOR")
         
         # Step 1: Create work
         work_data = {
@@ -486,8 +505,12 @@ class TestIntegrationFlow:
         """Test complete live flow: Author creates, Reader registers"""
         author_email = f"live_flow_author_{uuid.uuid4().hex[:8]}@test.com"
         reader_email = f"live_flow_reader_{uuid.uuid4().hex[:8]}@test.com"
-        author_headers = {"X-Dev-Email": author_email, "X-Dev-Role": "AUTHOR"}
-        reader_headers = {"X-Dev-Email": reader_email, "X-Dev-Role": "READER"}
+        author_headers = {"X-Dev-Email": author_email}
+        reader_headers = {"X-Dev-Email": reader_email}
+        
+        # Initialize author and promote
+        requests.get(f"{BASE_URL}/api/notifications", headers=author_headers)
+        requests.post(f"{BASE_URL}/api/users/promote?email={author_email}&role=AUTHOR")
         
         # Step 1: Author creates live
         scheduled_time = (datetime.now() + timedelta(days=2)).isoformat()

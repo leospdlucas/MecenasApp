@@ -50,6 +50,7 @@ function AppRouter() {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/matching" element={<Matching />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/explore" element={<FacetedSearchPage />} />
           <Route path="/kyc" element={<KYCVerification />} />
           <Route path="/reputation" element={<ReputationPage />} />
           <Route path="/reputation/:userId" element={<ReputationPage />} />

@@ -333,26 +333,83 @@ CATEGORIES = {
 
 # Tags predefinidas para busca e recomendação
 CULTURAL_TAGS = [
+    # Identidade e Diversidade
     "Cultura indígena",
-    "Cultura nordestina",
     "Cultura afro-brasileira",
-    "Arte cristã",
+    "Cultura quilombola",
     "Arte LGBTQIA+",
-    "Arte urbana",
-    "Arte experimental",
-    "Educação cultural",
-    "Arte sustentável",
-    "Cultura popular",
-    "Arte contemporânea",
-    "Arte clássica",
     "Arte feminina",
     "Arte periférica",
+    "Arte inclusiva/Acessibilidade",
+    "Arte cristã",
+    "Arte de matriz africana",
+    
+    # Regiões do Brasil
+    "Cultura nordestina",
     "Cultura amazônica",
     "Cultura gaúcha",
     "Cultura mineira",
     "Cultura carioca",
     "Cultura paulista",
-    "Arte acessível"
+    "Cultura pantaneira",
+    "Cultura sertaneja",
+    "Cultura litorânea",
+    "Cultura do cerrado",
+    
+    # Estilos e Movimentos
+    "Arte contemporânea",
+    "Arte clássica",
+    "Arte moderna",
+    "Arte experimental",
+    "Arte urbana",
+    "Arte naïf",
+    "Arte conceitual",
+    "Arte minimalista",
+    "Arte abstrata",
+    "Arte figurativa",
+    
+    # Temáticas
+    "Arte sustentável",
+    "Arte ambiental",
+    "Arte social",
+    "Arte política",
+    "Arte terapêutica",
+    "Arte sacra",
+    "Arte erótica",
+    "Arte infantil",
+    "Arte para idosos",
+    
+    # Propósito
+    "Educação cultural",
+    "Cultura popular",
+    "Cultura de rua",
+    "Cultura digital",
+    "Cultura maker",
+    "Cultura colaborativa",
+    "Economia criativa",
+    "Empreendedorismo cultural",
+    
+    # Público-alvo
+    "Para famílias",
+    "Para jovens",
+    "Para crianças",
+    "Para escolas",
+    "Para empresas",
+    "Gratuito/Popular",
+    
+    # Festividades e Tradições
+    "Carnaval",
+    "Festa junina",
+    "Folclore brasileiro",
+    "Tradições religiosas",
+    "Festas populares",
+    
+    # Formato
+    "Projeto online",
+    "Projeto presencial",
+    "Projeto híbrido",
+    "Itinerante",
+    "Permanente"
 ]
 
 class CampaignStatus(str, Enum):

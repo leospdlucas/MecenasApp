@@ -1070,7 +1070,7 @@ async def get_user_reputation(user_id: str):
     
     return {
         "user_id": user_id,
-        "email": user_doc.get("email"),
+        "user_email": user_doc.get("email"),
         "reputation_level": reputation_data["level"],
         "total_donated_brl": reputation_data["total_donated_brl"],
         "campaigns_funded": reputation_data["campaigns_funded"],

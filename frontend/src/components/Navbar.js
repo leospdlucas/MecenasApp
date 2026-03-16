@@ -114,6 +114,10 @@ const Navbar = () => {
                 <Sparkles className="w-4 h-4" />
                 <span>Matching</span>
               </Link>
+              <Link to="/achievements" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
+                <Trophy className="w-4 h-4" />
+                <span>Conquistas</span>
+              </Link>
             </div>
 
             <div className="flex items-center space-x-4">

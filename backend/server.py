@@ -579,6 +579,209 @@ async def update_user_reputation(user_id: str):
         "campaigns_funded": campaigns_funded
     }
 
+# ============== GAMIFICATION SYSTEM ==============
+ACHIEVEMENTS = {
+    # Conquistas de Doação
+    "first_donation": {
+        "id": "first_donation",
+        "name": "Primeiro Apoio",
+        "description": "Fez sua primeira doação",
+        "icon": "heart",
+        "points": 50,
+        "category": "donation"
+    },
+    "generous_patron": {
+        "id": "generous_patron",
+        "name": "Mecenas Generoso",
+        "description": "Doou mais de R$ 500 no total",
+        "icon": "gift",
+        "points": 200,
+        "category": "donation"
+    },
+    "super_patron": {
+        "id": "super_patron",
+        "name": "Super Mecenas",
+        "description": "Doou mais de R$ 5.000 no total",
+        "icon": "crown",
+        "points": 500,
+        "category": "donation"
+    },
+    # Conquistas de Engajamento
+    "social_butterfly": {
+        "id": "social_butterfly",
+        "name": "Borboleta Social",
+        "description": "Seguiu 10 artistas",
+        "icon": "users",
+        "points": 100,
+        "category": "engagement"
+    },
+    "conversation_starter": {
+        "id": "conversation_starter",
+        "name": "Iniciador de Conversas",
+        "description": "Iniciou 5 conversas com artistas",
+        "icon": "message-circle",
+        "points": 75,
+        "category": "engagement"
+    },
+    "live_enthusiast": {
+        "id": "live_enthusiast",
+        "name": "Entusiasta de Lives",
+        "description": "Participou de 3 lives",
+        "icon": "video",
+        "points": 100,
+        "category": "engagement"
+    },
+    # Conquistas de Artista
+    "first_work": {
+        "id": "first_work",
+        "name": "Primeiro Passo",
+        "description": "Publicou sua primeira obra",
+        "icon": "file-text",
+        "points": 100,
+        "category": "author"
+    },
+    "funded_campaign": {
+        "id": "funded_campaign",
+        "name": "Sonho Realizado",
+        "description": "Teve uma campanha 100% financiada",
+        "icon": "target",
+        "points": 300,
+        "category": "author"
+    },
+    "popular_artist": {
+        "id": "popular_artist",
+        "name": "Artista Popular",
+        "description": "Alcançou 50 seguidores",
+        "icon": "star",
+        "points": 250,
+        "category": "author"
+    },
+    # Conquistas de Conta
+    "verified_identity": {
+        "id": "verified_identity",
+        "name": "Identidade Verificada",
+        "description": "Completou a verificação KYC",
+        "icon": "shield-check",
+        "points": 150,
+        "category": "account"
+    },
+    "streak_7": {
+        "id": "streak_7",
+        "name": "Uma Semana Ativa",
+        "description": "7 dias consecutivos de atividade",
+        "icon": "flame",
+        "points": 70,
+        "category": "streak"
+    },
+    "streak_30": {
+        "id": "streak_30",
+        "name": "Um Mês Dedicado",
+        "description": "30 dias consecutivos de atividade",
+        "icon": "zap",
+        "points": 300,
+        "category": "streak"
+    }
+}
+
+async def check_and_award_achievements(user_id: str) -> List[str]:
+    """Verifica e concede conquistas ao usuário"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        return []
+    
+    current_achievements = user.get("achievements", [])
+    new_achievements = []
+    
+    # Verificar conquistas de doação
+    total_donated = user.get("total_donated_brl", 0) / 100
+    campaigns_funded = user.get("campaigns_funded", 0)
+    
+    if campaigns_funded >= 1 and "first_donation" not in current_achievements:
+        new_achievements.append("first_donation")
+    
+    if total_donated >= 500 and "generous_patron" not in current_achievements:
+        new_achievements.append("generous_patron")
+    
+    if total_donated >= 5000 and "super_patron" not in current_achievements:
+        new_achievements.append("super_patron")
+    
+    # Verificar conquistas de engajamento
+    following = user.get("following", [])
+    if len(following) >= 10 and "social_butterfly" not in current_achievements:
+        new_achievements.append("social_butterfly")
+    
+    # Verificar conquistas de artista
+    works_count = await db.works.count_documents({"author_id": user_id})
+    if works_count >= 1 and "first_work" not in current_achievements:
+        new_achievements.append("first_work")
+    
+    followers = user.get("followers", [])
+    if len(followers) >= 50 and "popular_artist" not in current_achievements:
+        new_achievements.append("popular_artist")
+    
+    # Verificar KYC
+    if user.get("kyc_status") == "approved" and "verified_identity" not in current_achievements:
+        new_achievements.append("verified_identity")
+    
+    # Verificar streak
+    streak = user.get("streak_days", 0)
+    if streak >= 7 and "streak_7" not in current_achievements:
+        new_achievements.append("streak_7")
+    if streak >= 30 and "streak_30" not in current_achievements:
+        new_achievements.append("streak_30")
+    
+    # Atualizar usuário com novas conquistas e pontos
+    if new_achievements:
+        total_new_points = sum(ACHIEVEMENTS[a]["points"] for a in new_achievements)
+        await db.users.update_one(
+            {"id": user_id},
+            {
+                "$push": {"achievements": {"$each": new_achievements}},
+                "$inc": {"points": total_new_points}
+            }
+        )
+    
+    return new_achievements
+
+async def update_user_streak(user_id: str):
+    """Atualiza o streak de atividade do usuário"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        return
+    
+    now = datetime.now(timezone.utc)
+    last_activity = user.get("last_activity")
+    current_streak = user.get("streak_days", 0)
+    
+    if last_activity:
+        if isinstance(last_activity, str):
+            last_activity = datetime.fromisoformat(last_activity.replace('Z', '+00:00'))
+        
+        days_diff = (now.date() - last_activity.date()).days
+        
+        if days_diff == 0:
+            # Mesmo dia, não faz nada
+            return
+        elif days_diff == 1:
+            # Dia consecutivo, incrementa streak
+            current_streak += 1
+        else:
+            # Streak quebrado
+            current_streak = 1
+    else:
+        current_streak = 1
+    
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {
+            "streak_days": current_streak,
+            "last_activity": now.isoformat()
+        }}
+    )
+    
+    # Verificar conquistas de streak
+    await check_and_award_achievements(user_id)
+
 # ============== HEALTH CHECK ==============
 @api_router.get(
     "/health",

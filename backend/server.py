@@ -4310,16 +4310,15 @@ async def faceted_search(
     # Calcular facetas (contadores) baseado nas obras ANTES de aplicar todos os filtros
     # Para facetas precisas, recalculamos os contadores para cada faceta
     
-    # Faceta: Categorias
+    # Faceta: Categorias (mostra todas, mesmo com 0)
     category_counts = {}
     for cat in CATEGORIES.keys():
         count = await db.works.count_documents({"categoria": cat, "status": "ACTIVE"})
-        if count > 0:
-            category_counts[cat] = {
-                "name": CATEGORIES[cat]["name"],
-                "icon": CATEGORIES[cat].get("icon", "🎨"),
-                "count": count
-            }
+        category_counts[cat] = {
+            "name": CATEGORIES[cat]["name"],
+            "icon": CATEGORIES[cat].get("icon", "🎨"),
+            "count": count
+        }
     
     # Faceta: Subcategorias (baseado na categoria selecionada)
     subcategory_counts = {}
@@ -4331,8 +4330,7 @@ async def faceted_search(
                 "subcategoria": sub_key,
                 "status": "ACTIVE"
             })
-            if count > 0:
-                subcategory_counts[sub_key] = {"name": sub_name, "count": count}
+            subcategory_counts[sub_key] = {"name": sub_name, "count": count}
     
     # Faceta: Tipos de Projeto (baseado na categoria selecionada)
     tipo_projeto_counts = {}

@@ -5135,6 +5135,255 @@ async def stripe_webhook(payload: dict):
     
     return {"ok": True}
 
+# ============== FEATURED PROJECTS (Curadoria) ==============
+
+@api_router.get("/featured", tags=["Destaque"])
+async def get_featured_projects():
+    """Retorna projetos destacados pelos admins"""
+    featured = await db.featured_projects.find(
+        {"active": True}, {"_id": 0}
+    ).sort("order", 1).to_list(20)
+    
+    result = []
+    for f in featured:
+        work = await db.works.find_one({"id": f["work_id"]}, {"_id": 0})
+        if work:
+            campaign = await db.campaigns.find_one({"work_id": f["work_id"], "status": "ACTIVE"}, {"_id": 0})
+            author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "name": 1, "email": 1})
+            result.append({
+                "featured_id": f["id"],
+                "reason": f.get("reason", ""),
+                "order": f.get("order", 0),
+                "work": work,
+                "campaign": campaign,
+                "author": {"name": author.get("name") or author.get("email", "").split("@")[0]} if author else {}
+            })
+    return result
+
+@api_router.post("/featured", tags=["Destaque"])
+async def feature_project(
+    work_id: str,
+    reason: str = "",
+    order: int = 0,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Admin destaca um projeto"""
+    if not user or "ADMIN" not in (user.roles or []):
+        raise HTTPException(status_code=403, detail="Admin only")
+    
+    work = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    existing = await db.featured_projects.find_one({"work_id": work_id, "active": True})
+    if existing:
+        raise HTTPException(status_code=400, detail="Project already featured")
+    
+    featured = {
+        "id": str(uuid.uuid4()),
+        "work_id": work_id,
+        "reason": reason,
+        "order": order,
+        "active": True,
+        "featured_by": user.id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.featured_projects.insert_one(featured)
+    return {"ok": True, "id": featured["id"]}
+
+@api_router.delete("/featured/{featured_id}", tags=["Destaque"])
+async def unfeature_project(
+    featured_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Admin remove destaque de um projeto"""
+    if not user or "ADMIN" not in (user.roles or []):
+        raise HTTPException(status_code=403, detail="Admin only")
+    
+    result = await db.featured_projects.update_one(
+        {"id": featured_id},
+        {"$set": {"active": False}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Featured not found")
+    return {"ok": True}
+
+# ============== COMMENTS ==============
+
+@api_router.get("/works/{work_id}/comments", tags=["Comentarios"])
+async def get_comments(work_id: str, limit: int = 50):
+    """Lista comentários de uma obra"""
+    comments = await db.comments.find(
+        {"work_id": work_id, "deleted": {"$ne": True}}, {"_id": 0}
+    ).sort("created_at", -1).limit(limit).to_list(limit)
+    
+    for c in comments:
+        author = await db.users.find_one({"id": c.get("user_id")}, {"_id": 0, "name": 1, "email": 1, "reputation_level": 1})
+        if author:
+            c["author_name"] = author.get("name") or author.get("email", "").split("@")[0]
+            c["author_level"] = author.get("reputation_level", "standard")
+        else:
+            c["author_name"] = "Anônimo"
+            c["author_level"] = "standard"
+    return comments
+
+@api_router.post("/works/{work_id}/comments", tags=["Comentarios"])
+async def create_comment(
+    work_id: str,
+    content: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Cria um comentário em uma obra"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Login required")
+    
+    work = await db.works.find_one({"id": work_id}, {"_id": 0})
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    
+    if not content or len(content.strip()) < 2:
+        raise HTTPException(status_code=400, detail="Comment too short")
+    
+    comment = {
+        "id": str(uuid.uuid4()),
+        "work_id": work_id,
+        "user_id": user.id,
+        "content": content.strip(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "likes": 0
+    }
+    await db.comments.insert_one(comment)
+    
+    # Notificar autor da obra
+    if work.get("author_id") and work["author_id"] != user.id:
+        user_name = user.name if hasattr(user, 'name') and user.name else user.email.split("@")[0]
+        await create_notification(
+            user_id=work["author_id"],
+            notification_type="new_comment",
+            title="Novo comentário",
+            message=f"{user_name} comentou em '{work.get('titulo', 'sua obra')}'",
+            link=f"/works/{work_id}"
+        )
+    
+    return {"ok": True, "id": comment["id"]}
+
+@api_router.delete("/comments/{comment_id}", tags=["Comentarios"])
+async def delete_comment(
+    comment_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Deleta um comentário (autor do comentário ou admin)"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Login required")
+    
+    comment = await db.comments.find_one({"id": comment_id}, {"_id": 0})
+    if not comment:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    
+    is_admin = "ADMIN" in (user.roles or [])
+    if comment["user_id"] != user.id and not is_admin:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.comments.update_one({"id": comment_id}, {"$set": {"deleted": True}})
+    return {"ok": True}
+
+@api_router.post("/comments/{comment_id}/like", tags=["Comentarios"])
+async def like_comment(
+    comment_id: str,
+    user: Optional[User] = Depends(get_current_user)
+):
+    """Curtir um comentário"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Login required")
+    
+    existing = await db.comment_likes.find_one({"comment_id": comment_id, "user_id": user.id})
+    if existing:
+        await db.comment_likes.delete_one({"comment_id": comment_id, "user_id": user.id})
+        await db.comments.update_one({"id": comment_id}, {"$inc": {"likes": -1}})
+        return {"ok": True, "liked": False}
+    
+    await db.comment_likes.insert_one({
+        "comment_id": comment_id,
+        "user_id": user.id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    await db.comments.update_one({"id": comment_id}, {"$inc": {"likes": 1}})
+    return {"ok": True, "liked": True}
+
+# ============== AUTHOR REPORTS ==============
+
+@api_router.get("/author/reports", tags=["Relatorios"])
+async def get_author_reports(user: Optional[User] = Depends(get_current_user)):
+    """Relatório analítico para autores"""
+    if not user:
+        raise HTTPException(status_code=401, detail="Login required")
+    if "AUTHOR" not in (user.roles or []):
+        raise HTTPException(status_code=403, detail="Authors only")
+    
+    works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
+    work_ids = [w["id"] for w in works]
+    
+    campaigns = await db.campaigns.find({"work_id": {"$in": work_ids}}, {"_id": 0}).to_list(100)
+    
+    total_raised = sum(c.get("raised_brl", 0) for c in campaigns)
+    total_goal = sum(c.get("meta_brl", 0) for c in campaigns)
+    active_campaigns = [c for c in campaigns if c.get("status") == "ACTIVE"]
+    completed_campaigns = [c for c in campaigns if c.get("status") == "COMPLETED"]
+    
+    # Pledges por campanha
+    campaign_ids = [c["id"] for c in campaigns]
+    pledges = await db.pledges.find({"campaign_id": {"$in": campaign_ids}}, {"_id": 0}).to_list(1000)
+    unique_backers = len(set(p.get("user_id") for p in pledges if p.get("user_id")))
+    
+    # Followers
+    followers_count = await db.follows.count_documents({"followed_id": user.id})
+    
+    # Comments on works
+    total_comments = await db.comments.count_documents({"work_id": {"$in": work_ids}, "deleted": {"$ne": True}})
+    
+    # Campaign details
+    campaign_details = []
+    for c in campaigns:
+        c_pledges = [p for p in pledges if p.get("campaign_id") == c["id"]]
+        work = next((w for w in works if w["id"] == c.get("work_id")), {})
+        campaign_details.append({
+            "id": c["id"],
+            "work_title": work.get("titulo", "—"),
+            "status": c.get("status", "UNKNOWN"),
+            "goal": c.get("meta_brl", 0),
+            "raised": c.get("raised_brl", 0),
+            "backers": len(set(p.get("user_id") for p in c_pledges if p.get("user_id"))),
+            "progress": round((c.get("raised_brl", 0) / c.get("meta_brl", 1)) * 100, 1) if c.get("meta_brl") else 0,
+            "deadline": c.get("deadline_at"),
+            "created_at": c.get("created_at")
+        })
+    
+    # Monthly pledges (last 6 months)
+    monthly = {}
+    for p in pledges:
+        created = p.get("created_at", "")
+        if isinstance(created, str) and len(created) >= 7:
+            month_key = created[:7]
+            monthly[month_key] = monthly.get(month_key, 0) + p.get("valor_brl", 0)
+    
+    return {
+        "summary": {
+            "total_works": len(works),
+            "total_campaigns": len(campaigns),
+            "active_campaigns": len(active_campaigns),
+            "completed_campaigns": len(completed_campaigns),
+            "total_raised": total_raised,
+            "total_goal": total_goal,
+            "overall_progress": round((total_raised / total_goal * 100), 1) if total_goal else 0,
+            "unique_backers": unique_backers,
+            "followers": followers_count,
+            "total_comments": total_comments,
+            "total_pledges": len(pledges)
+        },
+        "campaigns": campaign_details,
+        "monthly_revenue": [{"month": k, "amount": v} for k, v in sorted(monthly.items())]
+    }
+
 # Include router
 app.include_router(api_router)
 

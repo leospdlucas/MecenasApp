@@ -127,4 +127,24 @@ export const emailAPI = {
   sendTest: () => api.post('/notifications/email/test'),
 };
 
+// Featured Projects API
+export const featuredAPI = {
+  list: () => api.get('/featured'),
+  feature: (workId, reason = '', order = 0) => api.post(`/featured?work_id=${workId}&reason=${encodeURIComponent(reason)}&order=${order}`),
+  unfeature: (featuredId) => api.delete(`/featured/${featuredId}`),
+};
+
+// Comments API
+export const commentsAPI = {
+  list: (workId, limit = 50) => api.get(`/works/${workId}/comments`, { params: { limit } }),
+  create: (workId, content) => api.post(`/works/${workId}/comments?content=${encodeURIComponent(content)}`),
+  remove: (commentId) => api.delete(`/comments/${commentId}`),
+  like: (commentId) => api.post(`/comments/${commentId}/like`),
+};
+
+// Author Reports API
+export const reportsAPI = {
+  getAuthorReports: () => api.get('/author/reports'),
+};
+
 export default api;

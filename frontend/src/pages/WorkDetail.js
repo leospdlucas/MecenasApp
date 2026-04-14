@@ -13,6 +13,8 @@ import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
 import DemoViewer from '../components/DemoViewer';
 import FollowButton from '../components/FollowButton';
+import CommentsSection from '../components/CommentsSection';
+import ShareButton from '../components/ShareButton';
 import axios from 'axios';
 
 const WorkDetail = () => {
@@ -208,9 +210,10 @@ const WorkDetail = () => {
                   <Button variant="outline" size="icon">
                     <Heart className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon">
-                    <Share2 className="w-4 h-4" />
-                  </Button>
+                  <ShareButton 
+                    title={work.titulo}
+                    description={work.descricao?.substring(0, 120)}
+                  />
                 </div>
               </div>
             </CardHeader>
@@ -262,6 +265,13 @@ const WorkDetail = () => {
                   <p className="text-gray-500 text-center py-8">{backersCount} apoiadores</p>
                 </TabsContent>
               </Tabs>
+            </CardContent>
+          </Card>
+
+          {/* Comments */}
+          <Card>
+            <CardContent className="pt-6">
+              <CommentsSection workId={id} />
             </CardContent>
           </Card>
         </div>

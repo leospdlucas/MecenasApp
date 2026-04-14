@@ -31,22 +31,14 @@ const AdminDashboard = () => {
   const [moderationType, setModerationType] = useState('');
 
   useEffect(() => {
-    if (authLoading) return;
+    if (!user) return;
     
-    if (!user) {
-      toast.error('Faça login para acessar');
-      navigate('/');
-      return;
-    }
-    
-    // Check admin role
     const checkAdmin = async () => {
       try {
         await loadDashboard();
       } catch (error) {
         if (error.response?.status === 403) {
           toast.error('Acesso restrito a administradores');
-          navigate('/');
         }
       }
     };

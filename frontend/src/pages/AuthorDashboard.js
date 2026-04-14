@@ -27,26 +27,8 @@ const AuthorDashboard = () => {
   const [selectedWorkForDemo, setSelectedWorkForDemo] = useState(null);
 
   useEffect(() => {
-    // Wait for auth to finish loading
-    if (authLoading) return;
-    
-    // If no user after loading is complete, redirect
-    if (!user) {
-      toast.error('Faça login para acessar');
-      navigate('/');
-      return;
-    }
-    
-    // Check if user is author
-    const userIsAuthor = user.role === 'AUTHOR' || (user.roles && user.roles.includes('AUTHOR'));
-    if (!userIsAuthor) {
-      toast.error('Acesso negado - apenas autores');
-      navigate('/');
-      return;
-    }
-    
-    loadDashboardData();
-  }, [user, authLoading, navigate]);
+    if (user) loadDashboardData();
+  }, [user]);
 
   const loadDashboardData = async () => {
     try {
@@ -165,14 +147,24 @@ const AuthorDashboard = () => {
           <h1 className="text-3xl font-bold">Dashboard do Autor</h1>
           <p className="text-gray-600 mt-1">Gerencie suas obras e acompanhe o progresso</p>
         </div>
-        <Button
-          onClick={() => navigate('/create-work')}
-          className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-          data-testid="create-work-btn"
-        >
-          <PlusCircle className="w-4 h-4 mr-2" />
-          Nova Obra
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/author/reports')}
+            data-testid="author-reports-btn"
+          >
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Relatórios
+          </Button>
+          <Button
+            onClick={() => navigate('/create-work')}
+            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+            data-testid="create-work-btn"
+          >
+            <PlusCircle className="w-4 h-4 mr-2" />
+            Nova Obra
+          </Button>
+        </div>
       </div>
 
       {/* Quick Stats */}

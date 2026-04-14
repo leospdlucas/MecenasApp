@@ -15,15 +15,8 @@ const Notifications = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (authLoading) return;
-    
-    if (!user) {
-      toast.error('Faça login para ver notificações');
-      navigate('/');
-      return;
-    }
-    loadNotifications();
-  }, [user, authLoading, navigate]);
+    if (user) loadNotifications();
+  }, [user]);
 
   const loadNotifications = async () => {
     try {

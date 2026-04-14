@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import WorkDetail from './pages/WorkDetail';
@@ -19,42 +20,47 @@ import KYCVerification from './pages/KYCVerification';
 import ReputationPage from './pages/ReputationPage';
 import GamificationPage from './pages/GamificationPage';
 import FacetedSearchPage from './pages/FacetedSearchPage';
+import AuthorReportsPage from './pages/AuthorReportsPage';
 import { Toaster } from 'sonner';
 import './App.css';
 
-// Router component that handles OAuth callback detection
 function AppRouter() {
   const location = useLocation();
-  
-  // Check URL fragment (not query params) for session_id - must be synchronous!
+
   // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
   if (location.hash?.includes('session_id=')) {
     return <AuthCallback />;
   }
-  
+
   return (
     <>
       <Navbar />
       <main className="container mx-auto px-4 py-8">
         <Routes>
+          {/* Public routes */}
           <Route path="/" element={<Home />} />
           <Route path="/works/:id" element={<WorkDetail />} />
-          <Route path="/create-work" element={<CreateWork />} />
-          <Route path="/author/dashboard" element={<AuthorDashboard />} />
-          <Route path="/partner/dashboard" element={<PartnerDashboard />} />
-          <Route path="/sponsor/dashboard" element={<SponsorDashboard />} />
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/chat" element={<Chat />} />
-          <Route path="/chat/:userId" element={<Chat />} />
-          <Route path="/lives" element={<Lives />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/matching" element={<Matching />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/explore" element={<FacetedSearchPage />} />
-          <Route path="/kyc" element={<KYCVerification />} />
-          <Route path="/reputation" element={<ReputationPage />} />
-          <Route path="/reputation/:userId" element={<ReputationPage />} />
+          <Route path="/lives" element={<Lives />} />
           <Route path="/achievements" element={<GamificationPage />} />
+          <Route path="/reputation/:userId" element={<ReputationPage />} />
+
+          {/* Protected: any logged-in user */}
+          <Route path="/create-work" element={<ProtectedRoute roles={['AUTHOR']}><CreateWork /></ProtectedRoute>} />
+          <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+          <Route path="/chat/:userId" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+          <Route path="/matching" element={<ProtectedRoute><Matching /></ProtectedRoute>} />
+          <Route path="/kyc" element={<ProtectedRoute><KYCVerification /></ProtectedRoute>} />
+          <Route path="/reputation" element={<ProtectedRoute><ReputationPage /></ProtectedRoute>} />
+
+          {/* Role-specific dashboards */}
+          <Route path="/author/dashboard" element={<ProtectedRoute roles={['AUTHOR']}><AuthorDashboard /></ProtectedRoute>} />
+          <Route path="/author/reports" element={<ProtectedRoute roles={['AUTHOR']}><AuthorReportsPage /></ProtectedRoute>} />
+          <Route path="/partner/dashboard" element={<ProtectedRoute roles={['PARTNER']}><PartnerDashboard /></ProtectedRoute>} />
+          <Route path="/sponsor/dashboard" element={<ProtectedRoute><SponsorDashboard /></ProtectedRoute>} />
+          <Route path="/admin/dashboard" element={<ProtectedRoute roles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
         </Routes>
       </main>
     </>

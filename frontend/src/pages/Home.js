@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import CampaignCard from '../components/CampaignCard';
+import FeaturedSection from '../components/FeaturedSection';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Search, Filter, Sparkles } from 'lucide-react';
@@ -124,6 +125,9 @@ const Home = () => {
           Conectando artistas e criadores com pessoas que acreditam no poder transformador da arte e cultura.
         </p>
       </div>
+
+      {/* Featured Projects */}
+      <FeaturedSection />
 
       {/* Search and Filter */}
       <div className="flex flex-col md:flex-row gap-4" data-testid="search-filter-section">

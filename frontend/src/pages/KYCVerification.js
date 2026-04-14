@@ -35,16 +35,8 @@ const KYCVerification = () => {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
 
   useEffect(() => {
-    if (authLoading) return;
-    
-    if (!user) {
-      toast.error('Faça login para verificar sua identidade');
-      navigate('/');
-      return;
-    }
-    
-    loadKYCStatus();
-  }, [user, authLoading, navigate]);
+    if (user) loadKYCStatus();
+  }, [user]);
 
   const loadKYCStatus = async () => {
     try {

@@ -26,16 +26,7 @@ const CreateWork = () => {
     deadlineDays: '30',
   });
 
-  useEffect(() => {
-    if (authLoading) return;
-    
-    const userIsAuthor = user?.role === 'AUTHOR' || (user?.roles && user.roles.includes('AUTHOR'));
-    if (!user || !userIsAuthor) {
-      toast.error('Apenas autores podem criar obras');
-      navigate('/');
-      return;
-    }
-  }, [user, authLoading, navigate]);
+  // Auth check handled by ProtectedRoute
 
   const handleSubmit = async (e) => {
     e.preventDefault();

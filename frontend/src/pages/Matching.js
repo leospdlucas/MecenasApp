@@ -41,15 +41,8 @@ const Matching = () => {
   const [budgetMax, setBudgetMax] = useState('');
 
   useEffect(() => {
-    if (authLoading) return;
-    
-    if (!user) {
-      toast.error('Faça login para acessar o matching');
-      navigate('/');
-      return;
-    }
-    loadSuggestions();
-  }, [user, authLoading, navigate]);
+    if (user) loadSuggestions();
+  }, [user]);
 
   const loadSuggestions = async () => {
     try {

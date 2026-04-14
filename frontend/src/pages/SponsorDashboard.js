@@ -46,16 +46,11 @@ const SponsorDashboard = () => {
   const [selectedCategories, setSelectedCategories] = useState([]);
 
   useEffect(() => {
-    if (authLoading) return;
-    
-    if (!user) {
-      toast.error('Faça login para acessar');
-      navigate('/');
-      return;
+    if (user) {
+      loadDashboard();
+      loadCategories();
     }
-    loadDashboard();
-    loadCategories();
-  }, [user, authLoading, navigate]);
+  }, [user]);
 
   const loadDashboard = async () => {
     try {

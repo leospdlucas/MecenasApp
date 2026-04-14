@@ -23,12 +23,7 @@ const PartnerDashboard = () => {
     terms: '',
   });
 
-  React.useEffect(() => {
-    if (!user || !isPartner()) {
-      toast.error('Acesso negado');
-      navigate('/');
-    }
-  }, [user, isPartner, navigate]);
+  // Auth is handled by ProtectedRoute in App.js
 
   // Mock data
   const myOffers = [

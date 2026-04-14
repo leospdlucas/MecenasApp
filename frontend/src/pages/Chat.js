@@ -29,16 +29,8 @@ const Chat = () => {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
-    // Wait for auth to finish loading
-    if (authLoading) return;
-    
-    if (!user) {
-      toast.error('Faça login para acessar o chat');
-      navigate('/');
-      return;
-    }
-    loadConversations();
-  }, [user, authLoading, navigate]);
+    if (user) loadConversations();
+  }, [user]);
 
   useEffect(() => {
     if (userId) {

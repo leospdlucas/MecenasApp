@@ -1,43 +1,50 @@
 # Mecenas - Plataforma de Crowdfunding Cultural
 
 ## Problema Original
-Plataforma de crowdfunding cultural com classificação granular de projetos, busca facetada, notificações, gamificação e ferramentas para autores e patrocinadores.
+Plataforma de crowdfunding cultural com classificação granular de projetos, busca facetada, notificações, gamificação e ferramentas para artistas e patrocinadores.
 
-## Arquitetura
-- **Backend:** FastAPI (server.py + database.py + models.py + helpers.py) + MongoDB
-- **Frontend:** React + TailwindCSS + Shadcn UI
-- **Auth:** JWT + Google OAuth (Emergent Auth)
-- **Integrations:** Stripe, Resend, Google OAuth
+## Arquitetura (Refatorada)
+```
+/app/backend/
+  server.py          (48 linhas - orquestrador)
+  database.py         (12 linhas - conexão MongoDB)
+  models.py          (350 linhas - modelos, enums, constantes)
+  helpers.py         (320 linhas - auth, notificações, reputação, gamificação)
+  auth.py            (existente - JWT/OAuth2)
+  email_service.py   (existente - Resend)
+  routes/
+    auth.py          (421 linhas - health, registro, login, Google OAuth)
+    works.py         (883 linhas - obras, categorias, busca, facetada, comentários, featured)
+    campaigns.py     (575 linhas - campanhas, pledges, perks, subscriptions, webhooks)
+    users.py         (1404 linhas - KYC, follow, reputação, admin, reports)
+    social.py        (668 linhas - chat, notificações, matching, lives, gamificação)
+    galleries.py     (novo - diretório de galerias)
+    subgoals.py      (novo - sub-metas de campanhas)
+```
 
 ## Funcionalidades Implementadas
-
-### Core (P0)
 - Auth JWT + Google OAuth + Dev Mode
-- CRUD obras/campanhas com estrutura de categorias (8 categorias, subcategorias, tipos, 62 tags)
-- Busca facetada, sistema de seguir, chat, lives, Stripe checkout
-
-### P1-P3
-- KYC e Reputação, Gamificação (conquistas/ranking)
-- Notificações push (follow, campanha, conquista, level up, comentário)
-
-### Implementado em 14/04/2026
-- ProtectedRoute centralizado (resolveu bug crônico de redirecionamento)
-- Projetos em Destaque / Curadoria (admin CRUD + seção na Home)
-- Sistema de Comentários (CRUD + likes + notificações)
+- CRUD obras/campanhas (8 categorias, subcategorias, tipos, 62 tags)
+- Busca facetada, sistema de seguir, chat, lives
+- KYC, Reputação, Gamificação (conquistas/ranking)
+- Notificações push (follow, campanha, conquista, level up, comentário, marcos)
+- ProtectedRoute centralizado
+- Projetos em Destaque / Curadoria
+- Sistema de Comentários com likes
 - Relatórios Analytics para Autores
-- Compartilhamento Social (WhatsApp, Twitter, Facebook, LinkedIn)
-- Notificações de Marcos de Campanha (25%, 50%, 75%, 100%)
-- **Refatoração do server.py** (5420 -> 4227 linhas): extraídos database.py, models.py, helpers.py
-- **Matching melhorado**: sugestões para SPONSOR baseadas em categorias favoritas
-- **PWA**: manifest.json, service worker, meta tags OG para social sharing
-
-## Backlog
-- **(Futuro)** Continuar refatoração: extrair rotas do server.py em routes/*.py
-- **(Futuro)** Sistema de Matching com IA
-- **(Futuro)** Mecenas Corp (mecenato corporativo)
+- Compartilhamento Social
+- Matching melhorado para sponsors
+- PWA (manifest, service worker, OG meta tags)
+- Diretório de Galerias Físicas (CRUD + filtros)
+- Sub-Metas de Campanha (metas específicas por equipamento/produção/etc)
 
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)
 - reader@test.com / Test1234! (READER)
 - admin2@test.com / Test1234! (ADMIN)
 - testsponsor@mecenas.com / Test1234! (SPONSOR)
+
+## Backlog
+- PWA com notificações push nativas (Web Push API + VAPID)
+- Sistema de Matching com IA (integração LLM)
+- Mecenas Corp (mecenato corporativo)

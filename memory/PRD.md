@@ -1,10 +1,10 @@
 # Mecenas - Plataforma de Crowdfunding Cultural
 
 ## Problema Original
-Plataforma de crowdfunding cultural com sistema de classificação granular, busca facetada, notificações, gamificação e ferramentas para autores e patrocinadores.
+Plataforma de crowdfunding cultural com classificação granular de projetos, busca facetada, notificações, gamificação e ferramentas para autores e patrocinadores.
 
 ## Arquitetura
-- **Backend:** FastAPI (`/app/backend/server.py`) + MongoDB
+- **Backend:** FastAPI (server.py + database.py + models.py + helpers.py) + MongoDB
 - **Frontend:** React + TailwindCSS + Shadcn UI
 - **Auth:** JWT + Google OAuth (Emergent Auth)
 - **Integrations:** Stripe, Resend, Google OAuth
@@ -13,28 +13,28 @@ Plataforma de crowdfunding cultural com sistema de classificação granular, bus
 
 ### Core (P0)
 - Auth JWT + Google OAuth + Dev Mode
-- CRUD de obras e campanhas com nova estrutura de categorias (8 categorias, subcategorias, tipos, 62 tags)
-- Busca facetada (`/api/search/faceted`)
-- Sistema de seguir autores
-- Chat e Lives
-- Stripe checkout para doações
+- CRUD obras/campanhas com estrutura de categorias (8 categorias, subcategorias, tipos, 62 tags)
+- Busca facetada, sistema de seguir, chat, lives, Stripe checkout
 
 ### P1-P3
-- KYC e Reputação
-- Gamificação (conquistas e ranking)
+- KYC e Reputação, Gamificação (conquistas/ranking)
 - Notificações push (follow, campanha, conquista, level up, comentário)
 
 ### Implementado em 14/04/2026
-- ProtectedRoute centralizado (resolve bug crônico de redirecionamento)
+- ProtectedRoute centralizado (resolveu bug crônico de redirecionamento)
 - Projetos em Destaque / Curadoria (admin CRUD + seção na Home)
 - Sistema de Comentários (CRUD + likes + notificações)
-- Relatórios Analytics para Autores (métricas, receita mensal, tabela campanhas)
+- Relatórios Analytics para Autores
 - Compartilhamento Social (WhatsApp, Twitter, Facebook, LinkedIn)
-- Notificações de Marcos de Campanha (25%, 50%, 75%, 100% via Stripe webhook)
+- Notificações de Marcos de Campanha (25%, 50%, 75%, 100%)
+- **Refatoração do server.py** (5420 -> 4227 linhas): extraídos database.py, models.py, helpers.py
+- **Matching melhorado**: sugestões para SPONSOR baseadas em categorias favoritas
+- **PWA**: manifest.json, service worker, meta tags OG para social sharing
 
 ## Backlog
-- **(P2)** Refatoração do server.py em múltiplos arquivos com APIRouter
-- **(Futuro)** Sistema de Matching automático, PWA, Mecenas Corp
+- **(Futuro)** Continuar refatoração: extrair rotas do server.py em routes/*.py
+- **(Futuro)** Sistema de Matching com IA
+- **(Futuro)** Mecenas Corp (mecenato corporativo)
 
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)

@@ -21,6 +21,7 @@ import ReputationPage from './pages/ReputationPage';
 import GamificationPage from './pages/GamificationPage';
 import FacetedSearchPage from './pages/FacetedSearchPage';
 import AuthorReportsPage from './pages/AuthorReportsPage';
+import GalleriesPage from './pages/GalleriesPage';
 import { Toaster } from 'sonner';
 import './App.css';
 
@@ -43,6 +44,7 @@ function AppRouter() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/explore" element={<FacetedSearchPage />} />
           <Route path="/lives" element={<Lives />} />
+          <Route path="/galleries" element={<GalleriesPage />} />
           <Route path="/achievements" element={<GamificationPage />} />
           <Route path="/reputation/:userId" element={<ReputationPage />} />
 

@@ -147,4 +147,21 @@ export const reportsAPI = {
   getAuthorReports: () => api.get('/author/reports'),
 };
 
+// Galleries API
+export const galleriesAPI = {
+  list: (params = {}) => api.get('/galleries', { params }),
+  get: (id) => api.get(`/galleries/${id}`),
+  create: (data) => api.post('/galleries', null, { params: data }),
+  createExhibition: (galleryId, data) => api.post(`/galleries/${galleryId}/exhibition`, null, { params: data }),
+  states: () => api.get('/galleries/states/list'),
+};
+
+// Campaign Sub-Goals API
+export const subgoalsAPI = {
+  list: (campaignId) => api.get(`/campaigns/${campaignId}/goals`),
+  create: (campaignId, data) => api.post(`/campaigns/${campaignId}/goals`, null, { params: data }),
+  update: (campaignId, goalId, data) => api.put(`/campaigns/${campaignId}/goals/${goalId}`, null, { params: data }),
+  remove: (campaignId, goalId) => api.delete(`/campaigns/${campaignId}/goals/${goalId}`),
+};
+
 export default api;

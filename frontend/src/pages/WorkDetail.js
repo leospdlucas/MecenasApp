@@ -15,6 +15,7 @@ import DemoViewer from '../components/DemoViewer';
 import FollowButton from '../components/FollowButton';
 import CommentsSection from '../components/CommentsSection';
 import ShareButton from '../components/ShareButton';
+import CampaignGoals from '../components/CampaignGoals';
 import axios from 'axios';
 
 const WorkDetail = () => {
@@ -348,6 +349,9 @@ const WorkDetail = () => {
               )}
             </CardContent>
           </Card>
+
+          {/* Campaign Sub-Goals */}
+          {campaign && <CampaignGoals campaignId={campaign.id} />}
         </div>
       </div>
     </div>

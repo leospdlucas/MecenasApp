@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles, Shield, Search, Trophy } from 'lucide-react';
+import { User, LogOut, LayoutDashboard, PlusCircle, MessageCircle, Video, Sparkles, Shield, Search, Trophy, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import NotificationBell from './NotificationBell';
 
@@ -109,6 +109,10 @@ const Navbar = () => {
               <Link to="/lives" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
                 <Video className="w-4 h-4" />
                 <span>Lives</span>
+              </Link>
+              <Link to="/galleries" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
+                <Building2 className="w-4 h-4" />
+                <span>Galerias</span>
               </Link>
               <Link to="/matching" className="text-gray-600 hover:text-purple-600 flex items-center space-x-1">
                 <Sparkles className="w-4 h-4" />

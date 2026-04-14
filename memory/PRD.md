@@ -1,7 +1,7 @@
 # Mecenas - Plataforma de Crowdfunding Cultural
 
 ## Problema Original
-Plataforma de crowdfunding cultural com sistema de classificação de projetos granular (Categoria → Subcategoria → Tipo de Projeto → Tags + Classificação Cultural), busca facetada, notificações push e gamificação.
+Plataforma de crowdfunding cultural com sistema de classificação de projetos granular (Categoria -> Subcategoria -> Tipo de Projeto -> Tags + Classificação Cultural), busca facetada, notificações push, gamificação e mais.
 
 ## Arquitetura
 - **Backend:** FastAPI (`/app/backend/server.py`) + MongoDB
@@ -11,31 +11,50 @@ Plataforma de crowdfunding cultural com sistema de classificação de projetos g
 
 ## Status das Funcionalidades
 
-### Implementado ✅
+### Implementado (P0-P3)
 - Sistema completo de categorias (8 categorias, subcategorias, tipos, 62 tags)
 - Busca facetada (`/api/search/faceted`)
-- KYC e Reputação (P2)
-- Gamificação: conquistas e ranking (P3)
-- Sistema de notificações push (NEW_FOLLOWER, NEW_CAMPAIGN, ACHIEVEMENT, LEVEL_UP, etc.)
+- KYC e Reputacao (P2)
+- Gamificacao: conquistas e ranking (P3)
+- Sistema de notificacoes push (NEW_FOLLOWER, NEW_CAMPAIGN, ACHIEVEMENT, LEVEL_UP)
 - Auth (JWT + Google OAuth)
 - CRUD de obras e campanhas
 - Sistema de seguir
 - Chat e Lives
 
-### Problemas Conhecidos ⚠️
-- **Rotas protegidas (P1):** Redirecionamento prematuro para home em páginas protegidas. Precisa de componente `<ProtectedRoute>` centralizado.
-- **server.py (Refatoração):** Arquivo com 5000+ linhas, precisa ser dividido com `APIRouter`.
+### Implementado (14/04/2026)
+- **ProtectedRoute centralizado:** Componente reutilizavel que elimina logica de auth duplicada em paginas protegidas
+- **Projetos em Destaque (Curadoria):** Endpoints admin + secao na Home page (`/api/featured`)
+- **Sistema de Comentarios:** CRUD completo com likes e notificacoes ao autor (`/api/works/{id}/comments`)
+- **Relatorios para Autores:** Dashboard de analytics com metricas, receita mensal e tabela de campanhas (`/api/author/reports`)
+- **Compartilhamento Social:** Botao com dropdown (WhatsApp, Twitter, Facebook, LinkedIn, copiar link) na pagina de obra
+
+### Problemas Conhecidos
+- **Rotas protegidas:** RESOLVIDO com ProtectedRoute centralizado
+- **server.py (Refatoracao):** Arquivo com 5400+ linhas, precisa ser dividido com APIRouter
 
 ## Backlog Priorizado
-- **(P0)** Teste completo com testing_agent
-- **(P1)** Projetos Destaque/Curadoria
-- **(P1)** Corrigir rotas protegidas (ProtectedRoute)
-- **(P2)** Relatórios para Autores
-- **(P2)** Sistema de Comentários
-- **(P2)** Compartilhamento Social
-- **(P3)** Refatoração do server.py
-- **(Futuro)** Sistema de Matching, PWA, Mecenas Corp
+- **(P2)** Refatoracao do server.py em multiplos arquivos com APIRouter
+- **(Futuro)** Sistema de Matching automatico
+- **(Futuro)** PWA (Progressive Web App)
+- **(Futuro)** Crowdfunding para metas especificas
+- **(Futuro)** Integracao com galerias fisicas
+- **(Futuro)** Mecenas Corp (mecenato corporativo)
 
 ## Credenciais de Teste
-- Registrar via `/api/auth/register` com role AUTHOR/SPONSOR
-- Dev mode via header `X-Dev-Email` (cria usuário sem roles)
+- author2@test.com / Test1234! (AUTHOR)
+- reader@test.com / Test1234! (READER)
+- admin2@test.com / Test1234! (ADMIN)
+- testsponsor@mecenas.com / Test1234! (SPONSOR)
+
+## Endpoints Chave
+- `POST /api/auth/register` - Registro com {email, password, role}
+- `POST /api/auth/login` - Login (form-data)
+- `GET /api/featured` - Projetos destaque
+- `POST /api/featured` - Destacar projeto (admin)
+- `GET /api/works/{id}/comments` - Listar comentarios
+- `POST /api/works/{id}/comments?content=` - Criar comentario
+- `POST /api/comments/{id}/like` - Curtir comentario
+- `GET /api/author/reports` - Relatorios do autor
+- `POST /api/search/faceted` - Busca facetada
+- `GET /api/categories/structure` - Estrutura de categorias

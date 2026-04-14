@@ -1,18 +1,15 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends, status, Request, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone, timedelta
-from enum import Enum
 import stripe
+import httpx
+
 from auth import (
     Token, UserRegister, UserLogin, TokenData,
     get_password_hash, verify_password,
@@ -21,1200 +18,48 @@ from auth import (
     oauth2_scheme
 )
 import email_service
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
-
-# MongoDB connection
-mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
-client = AsyncIOMotorClient(mongo_url)
-db = client.get_database(os.environ.get('DB_NAME', 'mecenas'))
-
-# Stripe configuration
-stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_xxx')
-
-# ============== PLATFORM FEE CONFIGURATION ==============
-# Taxa da plataforma para plano grátis (em %)
-PLATFORM_FEE_FREE_PLAN = 10  # 10% sobre doações
-PLATFORM_FEE_PREMIUM_PLAN = 0  # 0% para plano premium
-
-# Preços dos planos premium para autores (em centavos BRL)
-AUTHOR_PLAN_PRICES = {
-    'monthly': 4900,  # R$ 49/mês
-    'annual': 39900,  # R$ 399/ano
-}
-
-# Restrições do plano grátis
-FREE_PLAN_LIMITS = {
-    'max_campaigns': 3,
-    'max_demos_per_work': 5,
-    'demo_max_size_mb': 10,
-    'cnpj_features_blocked': True,  # Recursos CNPJ bloqueados no plano grátis
-}
-
-# Create the main app with enhanced OpenAPI config
-app = FastAPI(
-    title="Mecenas API",
-    version="1.0.0",
-    description="""
-## 🎭 Mecenas - Plataforma de Financiamento Coletivo Cultural
-
-API REST para conectar artistas e criadores com apoiadores e parceiros.
-
-### Funcionalidades Principais:
-
-* **Obras**: Criação e gestão de projetos culturais
-* **Campanhas**: Financiamento coletivo com metas e prazos
-* **Doações**: Sistema de apoio via Stripe
-* **Ofertas**: Parceiros podem fazer propostas comerciais para autores
-* **Assinaturas**: Planos para parceiros acessarem recursos premium
-
-### Autenticação (Dev Mode)
-
-Use o header `X-Dev-Email` com qualquer email para autenticar.
-Para promover usuário a AUTHOR ou PARTNER, use `/api/users/promote`.
-
-### Roles Disponíveis:
-
-* **READER**: Pode doar e navegar campanhas
-* **AUTHOR**: Pode criar obras e campanhas
-* **PARTNER**: Pode fazer ofertas e assinar planos
-* **ADMIN**: Acesso total
-    """,
-    contact={
-        "name": "Mecenas Support",
-        "email": "support@mecenas.app",
-    },
-    license_info={
-        "name": "MIT",
-    },
+from database import db, client
+from models import (
+    Role, WorkStatus, CategoryType, ClassificacaoCultural,
+    CampaignStatus, OfferStatus, NotificationType,
+    CATEGORIES, CULTURAL_TAGS, ACHIEVEMENTS,
+    PLATFORM_FEE_FREE_PLAN, PLATFORM_FEE_PREMIUM_PLAN,
+    AUTHOR_PLAN_PRICES, FREE_PLAN_LIMITS,
+    User, Work, Campaign, Pledge, Demo, ContractOffer,
+    ChatMessage, Notification, Live, Follow, PerkTier, PerksUpdate,
+    WorkCreate, CampaignCreate, PledgeCheckoutRequest, OfferCreate,
+    SubscriptionCheckoutRequest, KYCSubmission, ChatMessageSend,
+    EmailNotificationPreferences
 )
+from helpers import (
+    serialize_datetime, deserialize_datetime,
+    get_current_user, validate_cpf, validate_cnpj,
+    create_notification, notify_followers_new_campaign,
+    notify_campaign_milestone, notify_achievement_unlocked,
+    notify_level_up, notify_new_follower, notify_live_scheduled,
+    notify_followers_new_work,
+    calculate_reputation_level, update_user_reputation,
+    check_and_award_achievements, update_user_streak
+)
+
+# Logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+# Stripe
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY')
+
+# FastAPI app
+app = FastAPI(title="Mecenas API", version="1.0.0", description="Mecenas - Plataforma de Financiamento Coletivo Cultural")
 api_router = APIRouter(prefix="/api", tags=["API"])
 
-# ============== ENUMS ==============
-class Role(str, Enum):
-    READER = "READER"
-    AUTHOR = "AUTHOR"
-    PARTNER = "PARTNER"  # Parceiro comercial (editora, gravadora, etc)
-    SPONSOR = "SPONSOR"  # Patrocinador (doador frequente)
-    ADMIN = "ADMIN"
-
-class WorkStatus(str, Enum):
-    DRAFT = "DRAFT"
-    ACTIVE = "ACTIVE"
-    COMPLETED = "COMPLETED"
-
-# ============== CATEGORIAS ESTRUTURADAS ==============
-class CategoryType(str, Enum):
-    ARTES_VISUAIS = "ARTES_VISUAIS"
-    ARTES_CENICAS = "ARTES_CENICAS"
-    MUSICA = "MUSICA"
-    AUDIOVISUAL = "AUDIOVISUAL"
-    LITERATURA = "LITERATURA"
-    ARTESANATO = "ARTESANATO"
-    ARTE_DIGITAL = "ARTE_DIGITAL"
-    PATRIMONIO = "PATRIMONIO"
-
-class ClassificacaoCultural(str, Enum):
-    FORMACAO = "FORMACAO"  # 🎓 Formação artística
-    PRODUCAO = "PRODUCAO"  # 🎭 Produção artística
-    PRESERVACAO = "PRESERVACAO"  # 🏛️ Preservação cultural
-    DIFUSAO = "DIFUSAO"  # 🌎 Difusão cultural
-
-# Estrutura completa de categorias, subcategorias e tipos de projeto
-CATEGORIES = {
-    "ARTES_VISUAIS": {
-        "name": "Artes Visuais",
-        "icon": "🎨",
-        "subcategories": {
-            "pintura": "Pintura",
-            "desenho": "Desenho",
-            "escultura": "Escultura",
-            "gravura": "Gravura",
-            "ilustracao": "Ilustração",
-            "fotografia_artistica": "Fotografia artística",
-            "arte_digital": "Arte digital",
-            "arte_urbana": "Arte urbana / Grafite",
-            "instalacao_artistica": "Instalação artística",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Produção de obra",
-            "Exposição",
-            "Série de obras",
-            "Livro de arte",
-            "Galeria virtual",
-            "Residência artística",
-            "Intervenção urbana",
-            "Outros"
-        ]
-    },
-    "ARTES_CENICAS": {
-        "name": "Artes Cênicas",
-        "icon": "🎭",
-        "subcategories": {
-            "teatro": "Teatro",
-            "danca": "Dança",
-            "performance_artistica": "Performance artística",
-            "circo": "Circo",
-            "teatro_musical": "Teatro musical",
-            "opera": "Ópera",
-            "contacao_historias": "Contação de histórias",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Montagem de espetáculo",
-            "Turnê",
-            "Festival",
-            "Formação artística",
-            "Produção de cenário/figurino",
-            "Temporada teatral",
-            "Workshop/Oficina",
-            "Outros"
-        ]
-    },
-    "MUSICA": {
-        "name": "Música",
-        "icon": "🎵",
-        "subcategories": {
-            "mpb": "Música popular brasileira",
-            "instrumental": "Música instrumental",
-            "erudita": "Música erudita",
-            "coral": "Coral",
-            "producao_musical": "Produção musical",
-            "composicao": "Composição",
-            "rock_pop": "Rock / Pop",
-            "sertanejo": "Sertanejo",
-            "forro_regional": "Forró / Regional",
-            "rap_hiphop": "Rap / Hip-hop",
-            "eletronica": "Música eletrônica",
-            "jazz_blues": "Jazz / Blues",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Gravação de álbum",
-            "Videoclipe",
-            "Turnê musical",
-            "Produção de single",
-            "Festival musical",
-            "Show ao vivo",
-            "Masterização/Mixagem",
-            "Outros"
-        ]
-    },
-    "AUDIOVISUAL": {
-        "name": "Audiovisual",
-        "icon": "🎬",
-        "subcategories": {
-            "cinema": "Cinema",
-            "curta_metragem": "Curta-metragem",
-            "documentario": "Documentário",
-            "animacao": "Animação",
-            "webserie": "Websérie",
-            "videoclipe": "Videoclipe",
-            "podcast": "Podcast",
-            "videoarte": "Videoarte",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Produção de filme",
-            "Pós-produção",
-            "Distribuição",
-            "Festival audiovisual",
-            "Roteiro/Pré-produção",
-            "Série documental",
-            "Outros"
-        ]
-    },
-    "LITERATURA": {
-        "name": "Literatura",
-        "icon": "📚",
-        "subcategories": {
-            "romance": "Romance",
-            "conto": "Conto",
-            "poesia": "Poesia",
-            "cronica": "Crônica",
-            "literatura_infantil": "Literatura infantil",
-            "hq_quadrinhos": "HQ / Quadrinhos",
-            "ensaios_culturais": "Ensaios culturais",
-            "ficcao_cientifica": "Ficção científica",
-            "fantasia": "Fantasia",
-            "biografia": "Biografia",
-            "cordel": "Cordel",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Publicação de livro",
-            "Antologia",
-            "Revista literária",
-            "Audiolivro",
-            "E-book",
-            "Sarau/Slam",
-            "Clube do livro",
-            "Outros"
-        ]
-    },
-    "ARTESANATO": {
-        "name": "Artesanato e Arte Tradicional",
-        "icon": "🏺",
-        "subcategories": {
-            "ceramica": "Cerâmica",
-            "madeira": "Madeira",
-            "textil": "Têxtil",
-            "bordado": "Bordado",
-            "arte_indigena": "Arte indígena",
-            "arte_popular": "Arte popular brasileira",
-            "joalheria": "Joalheria artesanal",
-            "couro": "Trabalho em couro",
-            "vidro": "Vidro artístico",
-            "papel": "Papel artesanal",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Coleção artesanal",
-            "Oficina cultural",
-            "Feira de artesanato",
-            "Preservação de técnicas tradicionais",
-            "Cooperativa/Coletivo",
-            "Catálogo de produtos",
-            "Outros"
-        ]
-    },
-    "ARTE_DIGITAL": {
-        "name": "Arte Digital e Novas Mídias",
-        "icon": "💻",
-        "subcategories": {
-            "arte_digital_2d": "Arte digital 2D",
-            "arte_digital_3d": "Arte digital 3D",
-            "game_art": "Game art",
-            "arte_interativa": "Arte interativa",
-            "realidade_virtual": "Realidade virtual",
-            "realidade_aumentada": "Realidade aumentada",
-            "motion_design": "Motion design",
-            "arte_generativa": "Arte generativa/IA",
-            "nft_arte": "NFT / Crypto arte",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Jogo independente",
-            "Experiência interativa",
-            "Exposição digital",
-            "Instalação tecnológica",
-            "App/Plataforma artística",
-            "Coleção digital",
-            "Outros"
-        ]
-    },
-    "PATRIMONIO": {
-        "name": "Patrimônio Cultural e Memória",
-        "icon": "🏛️",
-        "subcategories": {
-            "restauro_artistico": "Restauro artístico",
-            "preservacao_historica": "Preservação histórica",
-            "museologia": "Museologia",
-            "cultura_regional": "Cultura regional",
-            "memoria_oral": "Memória oral",
-            "arqueologia": "Arqueologia",
-            "acervo_digital": "Acervo digital",
-            "outros": "Outros"
-        },
-        "tipos_projeto": [
-            "Restauro de obra",
-            "Exposição histórica",
-            "Documentação cultural",
-            "Arquivo digital",
-            "Inventário cultural",
-            "Pesquisa histórica",
-            "Mapeamento cultural",
-            "Outros"
-        ]
-    }
-}
-
-# Tags predefinidas para busca e recomendação
-CULTURAL_TAGS = [
-    # Identidade e Diversidade
-    "Cultura indígena",
-    "Cultura afro-brasileira",
-    "Cultura quilombola",
-    "Arte LGBTQIA+",
-    "Arte feminina",
-    "Arte periférica",
-    "Arte inclusiva/Acessibilidade",
-    "Arte cristã",
-    "Arte de matriz africana",
-    
-    # Regiões do Brasil
-    "Cultura nordestina",
-    "Cultura amazônica",
-    "Cultura gaúcha",
-    "Cultura mineira",
-    "Cultura carioca",
-    "Cultura paulista",
-    "Cultura pantaneira",
-    "Cultura sertaneja",
-    "Cultura litorânea",
-    "Cultura do cerrado",
-    
-    # Estilos e Movimentos
-    "Arte contemporânea",
-    "Arte clássica",
-    "Arte moderna",
-    "Arte experimental",
-    "Arte urbana",
-    "Arte naïf",
-    "Arte conceitual",
-    "Arte minimalista",
-    "Arte abstrata",
-    "Arte figurativa",
-    
-    # Temáticas
-    "Arte sustentável",
-    "Arte ambiental",
-    "Arte social",
-    "Arte política",
-    "Arte terapêutica",
-    "Arte sacra",
-    "Arte erótica",
-    "Arte infantil",
-    "Arte para idosos",
-    
-    # Propósito
-    "Educação cultural",
-    "Cultura popular",
-    "Cultura de rua",
-    "Cultura digital",
-    "Cultura maker",
-    "Cultura colaborativa",
-    "Economia criativa",
-    "Empreendedorismo cultural",
-    
-    # Público-alvo
-    "Para famílias",
-    "Para jovens",
-    "Para crianças",
-    "Para escolas",
-    "Para empresas",
-    "Gratuito/Popular",
-    
-    # Festividades e Tradições
-    "Carnaval",
-    "Festa junina",
-    "Folclore brasileiro",
-    "Tradições religiosas",
-    "Festas populares",
-    
-    # Formato
-    "Projeto online",
-    "Projeto presencial",
-    "Projeto híbrido",
-    "Itinerante",
-    "Permanente"
-]
-
-class CampaignStatus(str, Enum):
-    DRAFT = "DRAFT"
-    ACTIVE = "ACTIVE"
-    FUNDED = "FUNDED"
-    FAILED = "FAILED"
-
-class OfferStatus(str, Enum):
-    DRAFT = "DRAFT"
-    SENT = "SENT"
-    ACCEPTED = "ACCEPTED"
-    REJECTED = "REJECTED"
-
-# ============== MODELS ==============
-class User(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    email: str
-    roles: List[Role] = [Role.READER]
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    
-    # KYC Fields
-    full_name: Optional[str] = None
-    cpf: Optional[str] = None  # Pessoa Física
-    cnpj: Optional[str] = None  # Pessoa Jurídica
-    company_name: Optional[str] = None  # Razão Social (para CNPJ)
-    birth_date: Optional[str] = None  # YYYY-MM-DD
-    phone: Optional[str] = None
-    address: Optional[Dict[str, str]] = None  # {street, city, state, zip, country}
-    
-    # Terms & Privacy
-    terms_accepted: bool = False
-    terms_accepted_at: Optional[datetime] = None
-    privacy_accepted: bool = False
-    privacy_accepted_at: Optional[datetime] = None
-    
-    # KYC Status
-    kyc_status: str = "pending"  # pending, approved, rejected
-    kyc_verified_at: Optional[datetime] = None
-    kyc_rejection_reason: Optional[str] = None
-    
-    # Reputation System
-    reputation_level: str = "standard"  # standard, bronze, silver, gold, diamond
-    total_donated_brl: int = 0  # total em centavos
-    campaigns_funded: int = 0  # número de campanhas financiadas com sucesso
-    reputation_updated_at: Optional[datetime] = None
-    
-    # Gamification System
-    achievements: List[str] = []  # Lista de IDs de conquistas desbloqueadas
-    points: int = 0  # Pontos totais do usuário
-    streak_days: int = 0  # Dias consecutivos de atividade
-    last_activity: Optional[datetime] = None
-    
-    # Partner Preferences (para role PARTNER)
-    partner_interests: Dict[str, Any] = {}  # {categories: [], budget_range: [], regions: []}
-    
-    # Sponsor Preferences (para role SPONSOR)
-    sponsor_preferences: Dict[str, Any] = {}  # {favorite_categories: [], min_donation: int, notification_prefs: {}}
-    
-    # Plan Information
-    plan_type: str = "free"  # free, premium
-    plan_expires_at: Optional[datetime] = None
-
-class Work(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    author_id: str
-    titulo: str
-    categoria: str  # CategoryType value (ARTES_VISUAIS, ARTES_CENICAS, etc.)
-    subcategoria: Optional[str] = None  # Subcategoria específica (ex: pintura, teatro)
-    tipo_projeto: Optional[str] = None  # Tipo de projeto (ex: Exposição, Turnê)
-    descricao: str
-    status: WorkStatus = WorkStatus.ACTIVE
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    
-    # Tags culturais
-    tags: List[str] = []  # Tags para busca e recomendação
-    
-    # Classificação cultural
-    classificacao_cultural: Optional[str] = None  # FORMACAO, PRODUCAO, PRESERVACAO, DIFUSAO
-    
-    # Preferências de Matching
-    author_preferences: Dict[str, Any] = {}  # {regions: [], partner_types: [], open_to_partners: bool}
-
-class Campaign(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    work_id: str
-    meta_brl: int  # em centavos
-    min_pledge_brl: int = 50000  # R$ 500 em centavos
-    raised_brl: int = 0
-    platform_fee_collected_brl: int = 0  # Total de taxas coletadas
-    deadline_at: datetime
-    status: CampaignStatus = CampaignStatus.ACTIVE
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    
-    # Janelas de Tempo
-    reading_window_days: int = 7  # Dias para leitura do demo antes de doar
-    decision_window_days: int = 3  # Dias após meta atingida para decisões finais
-    
-    # Perks/Recompensas por Tier
-    perks: List[Dict[str, Any]] = []  # [{tier: "bronze", min_amount_brl: 50000, rewards: ["..."]}, ...]
-
-class Pledge(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    campaign_id: str
-    user_id: str
-    valor_brl: int  # em centavos
-    platform_fee_brl: int = 0  # Taxa da plataforma em centavos
-    author_receives_brl: int = 0  # Valor líquido que o autor recebe
-    status: str = "PENDING"  # PENDING, PAID, REFUNDED
-    stripe_session_id: Optional[str] = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class Demo(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    work_id: str
-    file_name: str
-    file_path: str  # caminho local ou S3 URL
-    file_type: str  # 'pdf', 'image', 'audio', 'video', 'text'
-    mime_type: str
-    file_size: int  # bytes
-    is_public: bool = True
-    allowed_users: List[str] = []  # lista de user_ids com acesso (se privado)
-    access_expires_at: Optional[datetime] = None  # validade do acesso
-    watermark_enabled: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class ContractOffer(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    work_id: str
-    partner_id: str
-    author_id: str
-    termos: Dict[str, Any] = {}
-    status: OfferStatus = OfferStatus.DRAFT
-    expira_em: datetime
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-# Chat/Messages
-class ChatMessage(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    from_user_id: str
-    to_user_id: str
-    work_id: Optional[str] = None  # contexto da conversa
-    message: str
-    read: bool = False
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-# Notifications
-class Notification(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    user_id: str
-    type: str  # 'new_message', 'campaign_milestone', 'new_offer', 'access_granted', 'campaign_success'
-    title: str
-    message: str
-    link: Optional[str] = None  # URL para ação
-    read: bool = False
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-# Lives
-class Live(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    author_id: str
-    work_id: Optional[str] = None
-    title: str
-    description: str
-    platform: str  # 'youtube', 'zoom', 'meet', 'custom'
-    link: str  # Link da live
-    scheduled_at: datetime
-    ended_at: Optional[datetime] = None
-    attendees: List[str] = []  # user_ids que confirmaram presença
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-# ============== REQUEST/RESPONSE MODELS ==============
-class WorkCreate(BaseModel):
-    titulo: str
-    categoria: str  # CategoryType: VISUAL, PERFORMANCE, NARRATIVA, AUDIOVISUAL
-    subcategoria: Optional[str] = None
-    descricao: str
-
-class CampaignCreate(BaseModel):
-    work_id: str
-    meta_brl: int
-    min_pledge_brl: int = 50000
-    deadline_days: int = 30
-    reading_window_days: int = 7
-    decision_window_days: int = 3
-    perks: List[Dict[str, Any]] = []
-
-class PledgeCheckoutRequest(BaseModel):
-    amountBrl: int
-
-class OfferCreate(BaseModel):
-    workId: str
-    termos: Dict[str, Any] = {}
-    expiraEm: Optional[str] = None
-
-class SubscriptionCheckoutRequest(BaseModel):
-    plan: str
-
-# KYC Models
-class KYCSubmission(BaseModel):
-    full_name: str
-    cpf: Optional[str] = None
-    cnpj: Optional[str] = None
-    company_name: Optional[str] = None
-    birth_date: Optional[str] = None  # YYYY-MM-DD
-    phone: Optional[str] = None
-    address: Optional[Dict[str, str]] = None
-    terms_accepted: bool
-    privacy_accepted: bool
-
-class ChatMessageSend(BaseModel):
-    to_user_email: str
-    message: str
-    work_id: Optional[str] = None
-
-# ============== HELPER FUNCTIONS ==============
-async def get_current_user(
-    request: Request,
-    x_dev_email: Optional[str] = Header(None, alias="X-Dev-Email")
-) -> Optional[User]:
-    """
-    Get current user from either:
-    1. OAuth2 JWT token (production) - Authorization: Bearer <token>
-    2. X-Dev-Email header (development)
-    
-    OAuth2 takes precedence if both are provided.
-    """
-    # Try OAuth2 first (production mode)
-    if request:
-        authorization = request.headers.get("authorization")
-        if authorization and isinstance(authorization, str) and authorization.startswith("Bearer "):
-            token = authorization.replace("Bearer ", "")
-            try:
-                token_data = decode_token(token)
-                user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
-                if user_doc:
-                    user_doc = deserialize_datetime(user_doc, ['created_at'])
-                    # Create User object without password_hash
-                    user_dict = {k: v for k, v in user_doc.items() if k != 'password_hash'}
-                    return User(**user_dict)
-            except HTTPException:
-                # Token invalid, continue to dev mode fallback
-                pass
-            except Exception as e:
-                logger.error(f"Error decoding token: {str(e)}")
-                pass
-    
-    # Fallback to dev mode (X-Dev-Email header)
-    if not x_dev_email:
-        return None
-    
-    user_doc = await db.users.find_one({"email": x_dev_email}, {"_id": 0})
-    if user_doc:
-        user_doc = deserialize_datetime(user_doc, ['created_at'])
-        # Remove password_hash if exists
-        user_dict = {k: v for k, v in user_doc.items() if k != 'password_hash'}
-        return User(**user_dict)
-    
-    # Create new user in dev mode
-    new_user = User(email=x_dev_email)
-    doc = new_user.model_dump()
-    doc['created_at'] = doc['created_at'].isoformat()
-    await db.users.insert_one(doc)
-    return new_user
-
-def serialize_datetime(doc: dict) -> dict:
-    """Convert datetime objects to ISO strings for MongoDB"""
-    for key, value in doc.items():
-        if isinstance(value, datetime):
-            doc[key] = value.isoformat()
-    return doc
-
-def deserialize_datetime(doc: dict, fields: List[str]) -> dict:
-    """Convert ISO strings back to datetime objects"""
-    for field in fields:
-        if field in doc and isinstance(doc[field], str):
-            doc[field] = datetime.fromisoformat(doc[field])
-    return doc
-
-# ============== CPF/CNPJ VALIDATION ==============
-def validate_cpf(cpf: str) -> bool:
-    """Valida CPF brasileiro"""
-    # Remove caracteres não numéricos
-    cpf = ''.join(filter(str.isdigit, cpf))
-    
-    # CPF deve ter 11 dígitos
-    if len(cpf) != 11:
-        return False
-    
-    # CPFs inválidos conhecidos
-    if cpf in ['00000000000', '11111111111', '22222222222', '33333333333',
-               '44444444444', '55555555555', '66666666666', '77777777777',
-               '88888888888', '99999999999']:
-        return False
-    
-    # Validação do primeiro dígito verificador
-    sum_digits = sum(int(cpf[i]) * (10 - i) for i in range(9))
-    digit1 = (sum_digits * 10 % 11) % 10
-    if int(cpf[9]) != digit1:
-        return False
-    
-    # Validação do segundo dígito verificador
-    sum_digits = sum(int(cpf[i]) * (11 - i) for i in range(10))
-    digit2 = (sum_digits * 10 % 11) % 10
-    if int(cpf[10]) != digit2:
-        return False
-    
-    return True
-
-def validate_cnpj(cnpj: str) -> bool:
-    """Valida CNPJ brasileiro"""
-    # Remove caracteres não numéricos
-    cnpj = ''.join(filter(str.isdigit, cnpj))
-    
-    # CNPJ deve ter 14 dígitos
-    if len(cnpj) != 14:
-        return False
-    
-    # CNPJs inválidos conhecidos
-    if cnpj in ['00000000000000', '11111111111111', '22222222222222',
-                '33333333333333', '44444444444444', '55555555555555',
-                '66666666666666', '77777777777777', '88888888888888',
-                '99999999999999']:
-        return False
-    
-    # Validação do primeiro dígito verificador
-    weights1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-    sum_digits = sum(int(cnpj[i]) * weights1[i] for i in range(12))
-    digit1 = (sum_digits % 11)
-    digit1 = 0 if digit1 < 2 else 11 - digit1
-    if int(cnpj[12]) != digit1:
-        return False
-    
-    # Validação do segundo dígito verificador
-    weights2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-    sum_digits = sum(int(cnpj[i]) * weights2[i] for i in range(13))
-    digit2 = (sum_digits % 11)
-    digit2 = 0 if digit2 < 2 else 11 - digit2
-    if int(cnpj[13]) != digit2:
-        return False
-    
-    return True
-
-# ============== NOTIFICATION SYSTEM ==============
-class NotificationType(str, Enum):
-    # Campanhas
-    NEW_CAMPAIGN = "new_campaign"  # Artista seguido lançou campanha
-    CAMPAIGN_MILESTONE = "campaign_milestone"  # Campanha atingiu marco (25%, 50%, 75%)
-    CAMPAIGN_SUCCESS = "campaign_success"  # Campanha atingiu 100%
-    CAMPAIGN_ENDING = "campaign_ending"  # Campanha terminando em 3 dias
-    
-    # Interações
-    NEW_FOLLOWER = "new_follower"  # Alguém começou a te seguir
-    NEW_MESSAGE = "new_message"  # Nova mensagem no chat
-    NEW_OFFER = "new_offer"  # Nova oferta de parceiro
-    
-    # Lives
-    LIVE_SCHEDULED = "live_scheduled"  # Live agendada por artista seguido
-    LIVE_STARTING = "live_starting"  # Live começando em 15 min
-    
-    # Conquistas
-    ACHIEVEMENT_UNLOCKED = "achievement_unlocked"  # Nova conquista desbloqueada
-    LEVEL_UP = "level_up"  # Subiu de nível de reputação
-    
-    # Sistema
-    KYC_APPROVED = "kyc_approved"  # KYC aprovado
-    KYC_REJECTED = "kyc_rejected"  # KYC rejeitado
-    ACCESS_GRANTED = "access_granted"  # Acesso a demo concedido
-
-async def create_notification(
-    user_id: str,
-    notification_type: str,
-    title: str,
-    message: str,
-    link: Optional[str] = None,
-    data: Optional[Dict] = None
-) -> str:
-    """Cria uma notificação para o usuário"""
-    notification_id = str(uuid.uuid4())
-    notification = {
-        "id": notification_id,
-        "user_id": user_id,
-        "type": notification_type,
-        "title": title,
-        "message": message,
-        "link": link,
-        "data": data or {},
-        "read": False,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    await db.notifications.insert_one(notification)
-    return notification_id
-
-async def notify_followers_new_campaign(author_id: str, work_title: str, campaign_id: str):
-    """Notifica seguidores quando autor lança nova campanha"""
-    author = await db.users.find_one({"id": author_id}, {"_id": 0, "followers": 1, "name": 1, "email": 1})
-    if not author:
-        return
-    
-    author_name = author.get("name") or author.get("email", "").split("@")[0]
-    followers = author.get("followers", [])
-    
-    for follower_id in followers:
-        await create_notification(
-            user_id=follower_id,
-            notification_type=NotificationType.NEW_CAMPAIGN.value,
-            title="Nova campanha! 🎉",
-            message=f"{author_name} lançou uma nova campanha: {work_title}",
-            link=f"/works/{campaign_id}",
-            data={"author_id": author_id, "campaign_id": campaign_id}
-        )
-
-async def notify_campaign_milestone(campaign_id: str, milestone: int):
-    """Notifica apoiadores quando campanha atinge marco"""
-    campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
-    if not campaign:
-        return
-    
-    work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0, "titulo": 1, "author_id": 1})
-    if not work:
-        return
-    
-    # Notificar o autor
-    await create_notification(
-        user_id=work.get("author_id"),
-        notification_type=NotificationType.CAMPAIGN_MILESTONE.value,
-        title=f"Campanha atingiu {milestone}%! 🎯",
-        message=f"Sua campanha '{work.get('titulo')}' atingiu {milestone}% da meta!",
-        link=f"/works/{campaign.get('work_id')}",
-        data={"campaign_id": campaign_id, "milestone": milestone}
-    )
-    
-    # Notificar apoiadores
-    pledges = await db.pledges.find({"campaign_id": campaign_id, "status": "PAID"}, {"_id": 0, "user_id": 1}).to_list(1000)
-    for pledge in pledges:
-        await create_notification(
-            user_id=pledge.get("user_id"),
-            notification_type=NotificationType.CAMPAIGN_MILESTONE.value,
-            title=f"Campanha atingiu {milestone}%! 🎯",
-            message=f"A campanha '{work.get('titulo')}' que você apoiou atingiu {milestone}% da meta!",
-            link=f"/works/{campaign.get('work_id')}",
-            data={"campaign_id": campaign_id, "milestone": milestone}
-        )
-
-async def notify_achievement_unlocked(user_id: str, achievement_id: str, achievement_name: str, points: int):
-    """Notifica usuário quando desbloqueia conquista"""
-    await create_notification(
-        user_id=user_id,
-        notification_type=NotificationType.ACHIEVEMENT_UNLOCKED.value,
-        title="Conquista desbloqueada! 🏆",
-        message=f"Você desbloqueou '{achievement_name}' e ganhou {points} pontos!",
-        link="/achievements",
-        data={"achievement_id": achievement_id, "points": points}
-    )
-
-async def notify_level_up(user_id: str, new_level: str):
-    """Notifica usuário quando sobe de nível de reputação"""
-    level_names = {
-        "bronze": "Bronze 🥉",
-        "silver": "Silver 🥈",
-        "gold": "Gold 🥇",
-        "diamond": "Diamond 💎"
-    }
-    level_display = level_names.get(new_level, new_level.title())
-    
-    await create_notification(
-        user_id=user_id,
-        notification_type=NotificationType.LEVEL_UP.value,
-        title="Você subiu de nível! ⬆️",
-        message=f"Parabéns! Você alcançou o nível {level_display}!",
-        link="/reputation",
-        data={"new_level": new_level}
-    )
-
-async def notify_new_follower(user_id: str, follower_id: str):
-    """Notifica usuário quando alguém começa a segui-lo"""
-    follower = await db.users.find_one({"id": follower_id}, {"_id": 0, "name": 1, "email": 1})
-    if not follower:
-        return
-    
-    follower_name = follower.get("name") or follower.get("email", "").split("@")[0]
-    
-    await create_notification(
-        user_id=user_id,
-        notification_type=NotificationType.NEW_FOLLOWER.value,
-        title="Novo seguidor! 👥",
-        message=f"{follower_name} começou a te seguir",
-        link=f"/reputation/{follower_id}",
-        data={"follower_id": follower_id}
-    )
-
-async def notify_live_scheduled(author_id: str, live_title: str, live_id: str, scheduled_at: str):
-    """Notifica seguidores quando autor agenda live"""
-    author = await db.users.find_one({"id": author_id}, {"_id": 0, "followers": 1, "name": 1, "email": 1})
-    if not author:
-        return
-    
-    author_name = author.get("name") or author.get("email", "").split("@")[0]
-    followers = author.get("followers", [])
-    
-    for follower_id in followers:
-        await create_notification(
-            user_id=follower_id,
-            notification_type=NotificationType.LIVE_SCHEDULED.value,
-            title="Live agendada! 📺",
-            message=f"{author_name} agendou uma live: {live_title}",
-            link="/lives",
-            data={"live_id": live_id, "author_id": author_id, "scheduled_at": scheduled_at}
-        )
-
-# ============== REPUTATION SYSTEM ==============
-def calculate_reputation_level(total_donated_brl: int, campaigns_funded: int) -> str:
-    """
-    Calcula o nível de reputação baseado em doações e campanhas financiadas.
-    
-    Níveis:
-    - Standard: início
-    - Bronze: R$ 1.000+ OU 3+ campanhas
-    - Silver: R$ 5.000+ OU 10+ campanhas
-    - Gold: R$ 20.000+ OU 25+ campanhas
-    - Diamond: R$ 50.000+ E 50+ campanhas
-    """
-    total_reais = total_donated_brl / 100
-    
-    if total_reais >= 50000 and campaigns_funded >= 50:
-        return "diamond"
-    elif total_reais >= 20000 or campaigns_funded >= 25:
-        return "gold"
-    elif total_reais >= 5000 or campaigns_funded >= 10:
-        return "silver"
-    elif total_reais >= 1000 or campaigns_funded >= 3:
-        return "bronze"
-    else:
-        return "standard"
-
-async def update_user_reputation(user_id: str):
-    """Atualiza a reputação de um usuário baseado em suas doações"""
-    # Buscar todas as doações PAID do usuário
-    pledges = await db.pledges.find({"user_id": user_id, "status": "PAID"}, {"_id": 0}).to_list(1000)
-    
-    total_donated = sum(p.get("valor_brl", 0) for p in pledges)
-    
-    # Contar campanhas únicas que foram financiadas com sucesso
-    unique_campaigns = set()
-    for pledge in pledges:
-        campaign_id = pledge.get("campaign_id")
-        if campaign_id:
-            campaign = await db.campaigns.find_one({"id": campaign_id, "status": "FUNDED"}, {"_id": 0})
-            if campaign:
-                unique_campaigns.add(campaign_id)
-    
-    campaigns_funded = len(unique_campaigns)
-    new_level = calculate_reputation_level(total_donated, campaigns_funded)
-    
-    # Verificar se subiu de nível
-    current_level = user_doc.get("reputation_level", "standard")
-    level_order = ["standard", "bronze", "silver", "gold", "diamond"]
-    old_level_idx = level_order.index(current_level) if current_level in level_order else 0
-    new_level_idx = level_order.index(new_level) if new_level in level_order else 0
-    
-    # Atualizar usuário
-    await db.users.update_one(
-        {"id": user_id},
-        {
-            "$set": {
-                "reputation_level": new_level,
-                "total_donated_brl": total_donated,
-                "campaigns_funded": campaigns_funded,
-                "reputation_updated_at": datetime.now(timezone.utc).isoformat()
-            }
-        }
-    )
-    
-    # Notificar se subiu de nível
-    if new_level_idx > old_level_idx and new_level != "standard":
-        await notify_level_up(user_id, new_level)
-    
-    return {
-        "level": new_level,
-        "total_donated_brl": total_donated,
-        "campaigns_funded": campaigns_funded
-    }
-
-# ============== GAMIFICATION SYSTEM ==============
-ACHIEVEMENTS = {
-    # Conquistas de Doação
-    "first_donation": {
-        "id": "first_donation",
-        "name": "Primeiro Apoio",
-        "description": "Fez sua primeira doação",
-        "icon": "heart",
-        "points": 50,
-        "category": "donation"
-    },
-    "generous_patron": {
-        "id": "generous_patron",
-        "name": "Mecenas Generoso",
-        "description": "Doou mais de R$ 500 no total",
-        "icon": "gift",
-        "points": 200,
-        "category": "donation"
-    },
-    "super_patron": {
-        "id": "super_patron",
-        "name": "Super Mecenas",
-        "description": "Doou mais de R$ 5.000 no total",
-        "icon": "crown",
-        "points": 500,
-        "category": "donation"
-    },
-    # Conquistas de Engajamento
-    "social_butterfly": {
-        "id": "social_butterfly",
-        "name": "Borboleta Social",
-        "description": "Seguiu 10 artistas",
-        "icon": "users",
-        "points": 100,
-        "category": "engagement"
-    },
-    "conversation_starter": {
-        "id": "conversation_starter",
-        "name": "Iniciador de Conversas",
-        "description": "Iniciou 5 conversas com artistas",
-        "icon": "message-circle",
-        "points": 75,
-        "category": "engagement"
-    },
-    "live_enthusiast": {
-        "id": "live_enthusiast",
-        "name": "Entusiasta de Lives",
-        "description": "Participou de 3 lives",
-        "icon": "video",
-        "points": 100,
-        "category": "engagement"
-    },
-    # Conquistas de Artista
-    "first_work": {
-        "id": "first_work",
-        "name": "Primeiro Passo",
-        "description": "Publicou sua primeira obra",
-        "icon": "file-text",
-        "points": 100,
-        "category": "author"
-    },
-    "funded_campaign": {
-        "id": "funded_campaign",
-        "name": "Sonho Realizado",
-        "description": "Teve uma campanha 100% financiada",
-        "icon": "target",
-        "points": 300,
-        "category": "author"
-    },
-    "popular_artist": {
-        "id": "popular_artist",
-        "name": "Artista Popular",
-        "description": "Alcançou 50 seguidores",
-        "icon": "star",
-        "points": 250,
-        "category": "author"
-    },
-    # Conquistas de Conta
-    "verified_identity": {
-        "id": "verified_identity",
-        "name": "Identidade Verificada",
-        "description": "Completou a verificação KYC",
-        "icon": "shield-check",
-        "points": 150,
-        "category": "account"
-    },
-    "streak_7": {
-        "id": "streak_7",
-        "name": "Uma Semana Ativa",
-        "description": "7 dias consecutivos de atividade",
-        "icon": "flame",
-        "points": 70,
-        "category": "streak"
-    },
-    "streak_30": {
-        "id": "streak_30",
-        "name": "Um Mês Dedicado",
-        "description": "30 dias consecutivos de atividade",
-        "icon": "zap",
-        "points": 300,
-        "category": "streak"
-    }
-}
-
-async def check_and_award_achievements(user_id: str) -> List[str]:
-    """Verifica e concede conquistas ao usuário"""
-    user = await db.users.find_one({"id": user_id}, {"_id": 0})
-    if not user:
-        return []
-    
-    current_achievements = user.get("achievements", [])
-    new_achievements = []
-    
-    # Verificar conquistas de doação
-    total_donated = user.get("total_donated_brl", 0) / 100
-    campaigns_funded = user.get("campaigns_funded", 0)
-    
-    if campaigns_funded >= 1 and "first_donation" not in current_achievements:
-        new_achievements.append("first_donation")
-    
-    if total_donated >= 500 and "generous_patron" not in current_achievements:
-        new_achievements.append("generous_patron")
-    
-    if total_donated >= 5000 and "super_patron" not in current_achievements:
-        new_achievements.append("super_patron")
-    
-    # Verificar conquistas de engajamento
-    following = user.get("following", [])
-    if len(following) >= 10 and "social_butterfly" not in current_achievements:
-        new_achievements.append("social_butterfly")
-    
-    # Verificar conquistas de artista
-    works_count = await db.works.count_documents({"author_id": user_id})
-    if works_count >= 1 and "first_work" not in current_achievements:
-        new_achievements.append("first_work")
-    
-    followers = user.get("followers", [])
-    if len(followers) >= 50 and "popular_artist" not in current_achievements:
-        new_achievements.append("popular_artist")
-    
-    # Verificar KYC
-    if user.get("kyc_status") == "approved" and "verified_identity" not in current_achievements:
-        new_achievements.append("verified_identity")
-    
-    # Verificar streak
-    streak = user.get("streak_days", 0)
-    if streak >= 7 and "streak_7" not in current_achievements:
-        new_achievements.append("streak_7")
-    if streak >= 30 and "streak_30" not in current_achievements:
-        new_achievements.append("streak_30")
-    
-    # Atualizar usuário com novas conquistas e pontos
-    if new_achievements:
-        total_new_points = sum(ACHIEVEMENTS[a]["points"] for a in new_achievements)
-        await db.users.update_one(
-            {"id": user_id},
-            {
-                "$push": {"achievements": {"$each": new_achievements}},
-                "$inc": {"points": total_new_points}
-            }
-        )
-        
-        # Enviar notificações para cada conquista desbloqueada
-        for achievement_id in new_achievements:
-            achievement = ACHIEVEMENTS.get(achievement_id)
-            if achievement:
-                await notify_achievement_unlocked(
-                    user_id=user_id,
-                    achievement_id=achievement_id,
-                    achievement_name=achievement["name"],
-                    points=achievement["points"]
-                )
-    
-    return new_achievements
-
-async def update_user_streak(user_id: str):
-    """Atualiza o streak de atividade do usuário"""
-    user = await db.users.find_one({"id": user_id}, {"_id": 0})
-    if not user:
-        return
-    
-    now = datetime.now(timezone.utc)
-    last_activity = user.get("last_activity")
-    current_streak = user.get("streak_days", 0)
-    
-    if last_activity:
-        if isinstance(last_activity, str):
-            last_activity = datetime.fromisoformat(last_activity.replace('Z', '+00:00'))
-        
-        days_diff = (now.date() - last_activity.date()).days
-        
-        if days_diff == 0:
-            # Mesmo dia, não faz nada
-            return
-        elif days_diff == 1:
-            # Dia consecutivo, incrementa streak
-            current_streak += 1
-        else:
-            # Streak quebrado
-            current_streak = 1
-    else:
-        current_streak = 1
-    
-    await db.users.update_one(
-        {"id": user_id},
-        {"$set": {
-            "streak_days": current_streak,
-            "last_activity": now.isoformat()
-        }}
-    )
-    
-    # Verificar conquistas de streak
-    await check_and_award_achievements(user_id)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # ============== HEALTH CHECK ==============
 @api_router.get(
@@ -3248,12 +2093,6 @@ async def create_pledge_checkout(
         raise HTTPException(status_code=500, detail="Payment processing error")
 
 # ============== EMAIL NOTIFICATIONS ENDPOINTS ==============
-class EmailNotificationPreferences(BaseModel):
-    email_new_message: bool = True
-    email_donation_received: bool = True
-    email_campaign_milestone: bool = True
-    email_live_reminder: bool = True
-    email_new_offer: bool = True
 
 @api_router.post(
     "/notifications/email/preferences",
@@ -3690,12 +2529,7 @@ async def set_partner_interests(
     "/matching/suggestions",
     tags=["Matching"],
     summary="Obter Sugestões de Matching",
-    description="""
-    Retorna sugestões baseadas em interesses mútuos.
-    
-    Para Parceiros: obras que combinam com seus interesses
-    Para Autores: parceiros interessados em suas categorias
-    """
+    description="Retorna sugestões para qualquer role: sponsors veem obras recomendadas, autores veem patrocinadores e sponsors interessados."
 )
 async def get_matching_suggestions(user: Optional[User] = Depends(get_current_user)):
     """Retorna sugestões de matching"""
@@ -3703,56 +2537,103 @@ async def get_matching_suggestions(user: Optional[User] = Depends(get_current_us
         raise HTTPException(status_code=401, detail="Unauthorized")
     
     suggestions = []
+    user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
     if Role.PARTNER in user.roles:
-        # Buscar obras que combinam com interesses do parceiro
-        user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
         interests = user_doc.get("partner_interests", {})
         categories = interests.get("categories", [])
         
         if categories:
             works = await db.works.find(
-                {"categoria": {"$in": categories}, "author_preferences.open_to_partners": True},
+                {"categoria": {"$in": categories}, "status": "ACTIVE"},
                 {"_id": 0}
-            ).limit(10).to_list(10)
+            ).limit(15).to_list(15)
             
             for work in works:
                 work = deserialize_datetime(work, ['created_at'])
+                campaign = await db.campaigns.find_one({"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0})
+                author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "name": 1, "email": 1, "reputation_level": 1})
+                score = 0.7
+                if work.get("tags") and any(t in interests.get("tags", []) for t in work["tags"]):
+                    score += 0.15
+                if campaign and campaign.get("raised_brl", 0) > 0:
+                    score += 0.1
                 suggestions.append({
                     "type": "work",
                     "work": work,
-                    "match_score": 0.8,  # Simplificado
-                    "reason": f"Categoria: {work['categoria']}"
+                    "campaign": campaign,
+                    "author": {"name": author.get("name") or author.get("email", "").split("@")[0], "reputation_level": author.get("reputation_level", "standard")} if author else {},
+                    "match_score": min(round(score, 2), 1.0),
+                    "reason": f"Categoria: {CATEGORIES.get(work['categoria'], {}).get('name', work['categoria'])}"
                 })
     
+    elif Role.SPONSOR in user.roles:
+        prefs = user_doc.get("sponsor_preferences", {})
+        fav_cats = prefs.get("favorite_categories", [])
+        
+        query = {"status": "ACTIVE"}
+        if fav_cats:
+            query["categoria"] = {"$in": fav_cats}
+        
+        works = await db.works.find(query, {"_id": 0}).sort("created_at", -1).limit(15).to_list(15)
+        for work in works:
+            work = deserialize_datetime(work, ['created_at'])
+            campaign = await db.campaigns.find_one({"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0})
+            author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "name": 1, "email": 1, "reputation_level": 1})
+            score = 0.6 if not fav_cats else 0.8
+            if campaign:
+                progress = (campaign.get("raised_brl", 0) / campaign.get("meta_brl", 1)) * 100 if campaign.get("meta_brl") else 0
+                if 20 < progress < 80:
+                    score += 0.1
+            suggestions.append({
+                "type": "work",
+                "work": work,
+                "campaign": campaign,
+                "author": {"name": author.get("name") or author.get("email", "").split("@")[0], "reputation_level": author.get("reputation_level", "standard")} if author else {},
+                "match_score": min(round(score, 2), 1.0),
+                "reason": f"{CATEGORIES.get(work.get('categoria',''), {}).get('name', work.get('categoria', 'Projeto'))}"
+            })
+    
     elif Role.AUTHOR in user.roles:
-        # Buscar parceiros interessados nas categorias das obras do autor
         works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
-        author_categories = list(set(w.get("categoria") for w in works))
+        author_categories = list(set(w.get("categoria") for w in works if w.get("categoria")))
         
         if author_categories:
             partners = await db.users.find(
-                {
-                    "roles": "PARTNER",
-                    "partner_interests.categories": {"$in": author_categories}
-                },
+                {"roles": "PARTNER", "partner_interests.categories": {"$in": author_categories}},
                 {"_id": 0}
             ).limit(10).to_list(10)
-            
             for partner in partners:
-                partner = deserialize_datetime(partner, ['created_at'])
                 suggestions.append({
                     "type": "partner",
                     "partner": {
                         "id": partner["id"],
-                        "email": partner["email"],
+                        "email": partner.get("email"),
                         "company_name": partner.get("company_name"),
                         "reputation_level": partner.get("reputation_level", "standard")
                     },
                     "match_score": 0.75,
-                    "reason": f"Interesse em: {', '.join(author_categories)}"
+                    "reason": f"Interesse em: {', '.join(CATEGORIES.get(c,{}).get('name', c) for c in author_categories[:3])}"
+                })
+            
+            sponsors = await db.users.find(
+                {"roles": "SPONSOR", "sponsor_preferences.favorite_categories": {"$in": author_categories}},
+                {"_id": 0}
+            ).limit(10).to_list(10)
+            for sponsor in sponsors:
+                suggestions.append({
+                    "type": "sponsor",
+                    "sponsor": {
+                        "id": sponsor["id"],
+                        "name": sponsor.get("name") or sponsor.get("email", "").split("@")[0],
+                        "reputation_level": sponsor.get("reputation_level", "standard"),
+                        "total_donated_brl": sponsor.get("total_donated_brl", 0)
+                    },
+                    "match_score": 0.7,
+                    "reason": f"Apoiador interessado em suas categorias"
                 })
     
+    suggestions.sort(key=lambda x: x.get("match_score", 0), reverse=True)
     return suggestions
 
 # ============== LIVES ENDPOINTS ==============
@@ -3859,13 +2740,6 @@ async def register_for_live(
     return {"ok": True, "message": "Registered for live"}
 
 # ============== FOLLOW/FAVORITES SYSTEM ==============
-class Follow(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    follower_id: str  # Quem está seguindo
-    followed_id: str  # Quem está sendo seguido (autor)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
 @api_router.post(
     "/users/{author_id}/follow",
     tags=["Seguir", "Favoritos"],
@@ -4732,16 +3606,6 @@ async def get_feed(
     }
 
 # ============== PERKS/REWARDS ENDPOINTS ==============
-class PerkTier(BaseModel):
-    tier_name: str  # ex: "Bronze", "Prata", "Ouro", "Diamante"
-    min_amount_brl: int  # em centavos
-    rewards: List[str]  # lista de recompensas
-    badge_emoji: str = "🎁"
-    color: str = "#CD7F32"  # cor do badge
-
-class PerksUpdate(BaseModel):
-    perks: List[PerkTier]
-
 @api_router.get(
     "/campaigns/{campaign_id}/perks",
     tags=["Campanhas", "Perks"],
@@ -5398,21 +4262,7 @@ async def get_author_reports(user: Optional[User] = Depends(get_current_user)):
 # Include router
 app.include_router(api_router)
 
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-# Logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

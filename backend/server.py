@@ -852,7 +852,7 @@ async def notify_campaign_milestone(campaign_id: str, milestone: int):
     )
     
     # Notificar apoiadores
-    pledges = await db.pledges.find({"campaign_id": campaign_id, "status": "CONFIRMED"}, {"_id": 0, "user_id": 1}).to_list(1000)
+    pledges = await db.pledges.find({"campaign_id": campaign_id, "status": "PAID"}, {"_id": 0, "user_id": 1}).to_list(1000)
     for pledge in pledges:
         await create_notification(
             user_id=pledge.get("user_id"),
@@ -5132,6 +5132,17 @@ async def stripe_webhook(payload: dict):
                     {"id": pledge["campaign_id"]},
                     {"$inc": {"raised_brl": pledge["valor_brl"]}}
                 )
+                
+                # Check campaign milestones
+                campaign = await db.campaigns.find_one({"id": pledge["campaign_id"]}, {"_id": 0})
+                if campaign and campaign.get("meta_brl"):
+                    progress = (campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100
+                    prev_raised = campaign.get("raised_brl", 0) - pledge["valor_brl"]
+                    prev_progress = (prev_raised / campaign["meta_brl"]) * 100
+                    
+                    for milestone in [25, 50, 75, 100]:
+                        if prev_progress < milestone <= progress:
+                            await notify_campaign_milestone(pledge["campaign_id"], milestone)
     
     return {"ok": True}
 

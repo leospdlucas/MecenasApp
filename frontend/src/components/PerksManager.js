@@ -173,7 +173,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
                   <div className="space-y-2">
                     <Label>Recompensas</Label>
                     {newTier.rewards.map((reward, index) => (
-                      <div key={index} className="flex space-x-2">
+                      <div key={`reward-${index}-${reward}`} className="flex space-x-2">
                         <Input
                           placeholder="Descreva a recompensa"
                           value={reward}
@@ -210,7 +210,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
             <div className="grid gap-3">
               {perks.map((perk, index) => (
                 <div
-                  key={index}
+                  key={perk.tier_name || `perk-${index}`}
                   className="flex items-center justify-between p-4 border rounded-lg"
                   style={{ borderLeftColor: perk.color, borderLeftWidth: '4px' }}
                 >
@@ -225,7 +225,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
                       </div>
                       <ul className="text-sm text-gray-500 mt-1">
                         {perk.rewards.map((reward, i) => (
-                          <li key={i}>• {reward}</li>
+                          <li key={`${reward}-${i}`}>• {reward}</li>
                         ))}
                       </ul>
                     </div>

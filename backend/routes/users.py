@@ -833,12 +833,11 @@ async def get_financial_report(
     
     # Define period
     now = datetime.now(timezone.utc)
+    start_date = now - timedelta(days=30)  # default: month
     if period == "week":
         start_date = now - timedelta(days=7)
     elif period == "year":
         start_date = now - timedelta(days=365)
-    else:  # month
-        start_date = now - timedelta(days=30)
     
     # Get donations in period
     pipeline = [

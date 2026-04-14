@@ -156,9 +156,9 @@ const AuthorMetrics = () => {
               <div className="space-y-2">
                 {/* Simple bar chart */}
                 <div className="flex items-end space-x-1 h-40">
-                  {timeline.slice(-14).map((day, index) => (
+                  {timeline.slice(-14).map((day) => (
                     <div
-                      key={index}
+                      key={day.date}
                       className="flex-1 flex flex-col items-center"
                     >
                       <div
@@ -173,8 +173,8 @@ const AuthorMetrics = () => {
                   ))}
                 </div>
                 <div className="flex justify-between text-xs text-gray-500 px-1">
-                  {timeline.slice(-14).filter((_, i) => i % 3 === 0).map((day, index) => (
-                    <span key={index}>{formatDate(day.date)}</span>
+                  {timeline.slice(-14).filter((_, i) => i % 3 === 0).map((day) => (
+                    <span key={day.date}>{formatDate(day.date)}</span>
                   ))}
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t">

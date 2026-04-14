@@ -18,7 +18,7 @@ const FollowButton = ({ authorId, authorName, initialFollowing = false, onFollow
       const response = await api.get(`/users/${authorId}/follow/status`);
       setFollowing(response.data.following);
     } catch (error) {
-      // Usuário não logado ou erro - mantém estado inicial
+      console.error('Failed to check follow status:', error);
     }
   };
 

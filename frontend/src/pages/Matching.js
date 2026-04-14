@@ -155,8 +155,8 @@ const Matching = () => {
             </div>
           ) : suggestions.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {suggestions.map((suggestion, index) => (
-                <Card key={index} className="overflow-hidden hover:shadow-lg transition-shadow">
+              {suggestions.map((suggestion) => (
+                <Card key={suggestion.work?.id || suggestion.partner?.id || suggestion.sponsor?.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                   <CardHeader className="pb-3">
                     <div className="flex justify-between items-start">
                       <div className="flex items-center space-x-3">

@@ -30,15 +30,10 @@ const WorkDetail = () => {
   const [campaign, setCampaign] = useState(null);
   const [loadingWork, setLoadingWork] = useState(true);
 
-  useEffect(() => {
-    loadWork();
-    loadDemos();
-  }, [id]);
-
-  const loadWork = async () => {
+  const loadWork = async (workId) => {
     try {
       const response = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL}/api/works/${id}`
+        `${process.env.REACT_APP_BACKEND_URL}/api/works/${workId}`
       );
       const workData = response.data;
       setWork({
@@ -67,9 +62,8 @@ const WorkDetail = () => {
       }
     } catch (error) {
       console.error('Error loading work:', error);
-      // Fallback para dados mock se não encontrar
       setWork({
-        id: id,
+        id: workId,
         titulo: 'Obra não encontrada',
         categoria: 'Desconhecida',
         descricao: 'Esta obra não foi encontrada no sistema.',
@@ -80,10 +74,10 @@ const WorkDetail = () => {
     }
   };
 
-  const loadDemos = async () => {
+  const loadDemos = async (workId) => {
     try {
       const response = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL}/api/works/${id}/demos`
+        `${process.env.REACT_APP_BACKEND_URL}/api/works/${workId}/demos`
       );
       setDemos(response.data);
     } catch (error) {
@@ -92,6 +86,11 @@ const WorkDetail = () => {
       setLoadingDemos(false);
     }
   };
+
+  useEffect(() => {
+    loadWork(id);
+    loadDemos(id);
+  }, [id]);
 
   // Calcular valores da campanha
   const raisedAmount = campaign?.raised_brl || 0;

@@ -33,7 +33,7 @@ const AuthCallback = () => {
         }
 
         const sessionId = sessionIdMatch[1];
-        console.log('Processing Google OAuth session...');
+        // Processing Google OAuth session
 
         // Call backend to validate session and get user data
         const response = await api.post(`/auth/google/session?session_id=${sessionId}`);
@@ -51,7 +51,7 @@ const AuthCallback = () => {
             setUserFromGoogle(user);
           }
           
-          console.log('Google OAuth successful:', user.email);
+          // Google OAuth successful
           
           // Redirect to home/dashboard
           navigate('/', { replace: true, state: { user } });

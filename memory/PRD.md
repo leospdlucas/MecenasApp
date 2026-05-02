@@ -3,23 +3,34 @@
 ## Problema Original
 Plataforma de crowdfunding cultural com classificação granular de projetos, busca facetada, notificações, gamificação e ferramentas para artistas e patrocinadores.
 
-## Arquitetura (Refatorada)
+## Arquitetura (Pós-Refatoração)
 ```
 /app/backend/
   server.py          (48 linhas - orquestrador)
-  database.py         (12 linhas - conexão MongoDB)
+  database.py        (12 linhas - conexão MongoDB)
   models.py          (350 linhas - modelos, enums, constantes)
-  helpers.py         (320 linhas - auth, notificações, reputação, gamificação)
-  auth.py            (existente - JWT/OAuth2)
-  email_service.py   (existente - Resend)
+  helpers.py         (371 linhas - auth, notificações, reputação, gamificação refatorada)
+  auth.py            (JWT/OAuth2)
+  email_service.py   (Resend)
   routes/
-    auth.py          (421 linhas - health, registro, login, Google OAuth)
-    works.py         (883 linhas - obras, categorias, busca, facetada, comentários, featured)
-    campaigns.py     (575 linhas - campanhas, pledges, perks, subscriptions, webhooks)
-    users.py         (1404 linhas - KYC, follow, reputação, admin, reports)
-    social.py        (668 linhas - chat, notificações, matching, lives, gamificação)
-    galleries.py     (novo - diretório de galerias)
-    subgoals.py      (novo - sub-metas de campanhas)
+    auth.py          (registro, login, Google OAuth)
+    works.py         (obras, categorias, busca facetada, comentários, featured)
+    campaigns.py     (campanhas, pledges, perks, subscriptions, webhooks)
+    users.py         (KYC, follow, reputação, admin, reports, métricas refatoradas)
+    social.py        (chat, notificações, matching refatorado, lives, gamificação)
+    galleries.py     (diretório de galerias)
+    subgoals.py      (sub-metas de campanhas)
+
+/app/frontend/src/
+  pages/             (todas <230 linhas após split)
+  components/
+    admin/           (AdminStatsCards, AdminOverviewTab, AdminUsersTab,
+                      AdminWorksTab, AdminKYCTab, AdminModerationDialog)
+    author/          (AuthorStatsCards, AuthorWorksTab, AuthorDemosTab,
+                      AuthorPerksTab, AuthorOffersTab)
+    search/          (SearchHeader, SearchFiltersPanel, SearchResults,
+                      FacetedSearchHeader, FacetedSidebar, FacetedResults, FacetSection)
+    navbar/          (NavLinks, LoginDialog, UserMenu)
 ```
 
 ## Funcionalidades Implementadas
@@ -38,13 +49,29 @@ Plataforma de crowdfunding cultural com classificação granular de projetos, bu
 - Diretório de Galerias Físicas (CRUD + filtros)
 - Sub-Metas de Campanha (metas específicas por equipamento/produção/etc)
 
+## Code Quality Refactoring (Feb 2026)
+- **Backend**: `get_matching_suggestions` (28 → ~5 complexity) split em 4 helpers (`_format_author_summary`, `_build_work_suggestion`, `_suggestions_for_partner`, `_suggestions_for_sponsor`, `_suggestions_for_author`)
+- **Backend**: Helpers `_calculate_summary`, `_build_timeline`, `_get_top_donors`, `_aggregate_by_campaign`, `_aggregate_by_category` adicionados em `routes/users.py` (consertou bug crítico 500 em /api/author/metrics)
+- **Backend**: `check_and_award_achievements` e `get_author_metrics` previamente refatorados em sessão anterior
+- **Frontend**: 5 componentes grandes divididos em 17 sub-componentes:
+  - `AdminDashboard.js`: 606 → 225 linhas (-63%)
+  - `AuthorDashboard.js`: 543 → 204 linhas (-62%)
+  - `FacetedSearchPage.js`: 543 → 166 linhas (-69%)
+  - `SearchPage.js`: 507 → 179 linhas (-65%)
+  - `Navbar.js`: 380 → 100 linhas (-74%)
+- **Testes**: 29/29 backend pytest passam (10 novos para metrics + 19 regressão matching)
+
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)
 - reader@test.com / Test1234! (READER)
 - admin2@test.com / Test1234! (ADMIN)
 - testsponsor@mecenas.com / Test1234! (SPONSOR)
 
-## Backlog
-- PWA com notificações push nativas (Web Push API + VAPID)
-- Sistema de Matching com IA (integração LLM)
-- Mecenas Corp (mecenato corporativo)
+## Backlog (P1/P2/P3)
+- [P1] Sistema de Matching com IA (integração LLM)
+- [P1] Mecenas Corp (mecenato corporativo)
+- [P2] Migrar localStorage → httpOnly cookies (adiado pelo usuário até pré-PRD)
+- [P2] Mover helpers de métricas para `/app/backend/services/author_metrics.py` se reutilizados
+- [P3] PWA com notificações push nativas (Web Push API + VAPID)
+- [P3] Integração com galerias físicas (além do diretório)
+- [P3] Crowdfunding por equipamento específico (extensão das sub-metas)

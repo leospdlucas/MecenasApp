@@ -450,6 +450,140 @@ async def set_partner_interests(
     
     return {"ok": True, "message": "Interests updated"}
 
+# ============== MATCHING HELPERS ==============
+def _format_author_summary(author: Optional[dict]) -> dict:
+    """Formata dados do autor para resposta de matching."""
+    if not author:
+        return {}
+    return {
+        "name": author.get("name") or author.get("email", "").split("@")[0],
+        "reputation_level": author.get("reputation_level", "standard")
+    }
+
+async def _build_work_suggestion(work: dict, score: float, reason: str) -> dict:
+    """Monta payload de sugestão de obra (work + campaign + author)."""
+    work = deserialize_datetime(work, ['created_at'])
+    campaign = await db.campaigns.find_one(
+        {"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0}
+    )
+    author = await db.users.find_one(
+        {"id": work.get("author_id")},
+        {"_id": 0, "name": 1, "email": 1, "reputation_level": 1}
+    )
+    return {
+        "type": "work",
+        "work": work,
+        "campaign": campaign,
+        "author": _format_author_summary(author),
+        "match_score": min(round(score, 2), 1.0),
+        "reason": reason
+    }
+
+async def _suggestions_for_partner(user_doc: dict) -> list:
+    """Sugestões de obras para PARTNER baseado em interesses."""
+    interests = user_doc.get("partner_interests", {})
+    categories = interests.get("categories", [])
+    if not categories:
+        return []
+    
+    works = await db.works.find(
+        {"categoria": {"$in": categories}, "status": "ACTIVE"},
+        {"_id": 0}
+    ).limit(15).to_list(15)
+    
+    interest_tags = interests.get("tags", [])
+    suggestions = []
+    for work in works:
+        score = 0.7
+        if work.get("tags") and any(t in interest_tags for t in work["tags"]):
+            score += 0.15
+        # checa campaign para bônus
+        campaign = await db.campaigns.find_one(
+            {"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0}
+        )
+        if campaign and campaign.get("raised_brl", 0) > 0:
+            score += 0.1
+        cat_name = CATEGORIES.get(work['categoria'], {}).get('name', work['categoria'])
+        suggestion = await _build_work_suggestion(work, score, f"Categoria: {cat_name}")
+        suggestions.append(suggestion)
+    return suggestions
+
+async def _suggestions_for_sponsor(user_doc: dict) -> list:
+    """Sugestões de obras para SPONSOR baseado em preferências."""
+    prefs = user_doc.get("sponsor_preferences", {})
+    fav_cats = prefs.get("favorite_categories", [])
+    
+    query = {"status": "ACTIVE"}
+    if fav_cats:
+        query["categoria"] = {"$in": fav_cats}
+    
+    works = await db.works.find(query, {"_id": 0}).sort("created_at", -1).limit(15).to_list(15)
+    
+    suggestions = []
+    for work in works:
+        score = 0.6 if not fav_cats else 0.8
+        campaign = await db.campaigns.find_one(
+            {"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0}
+        )
+        if campaign and campaign.get("meta_brl"):
+            progress = (campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100
+            if 20 < progress < 80:
+                score += 0.1
+        cat_name = CATEGORIES.get(work.get('categoria', ''), {}).get('name', work.get('categoria', 'Projeto'))
+        suggestion = await _build_work_suggestion(work, score, cat_name)
+        suggestions.append(suggestion)
+    return suggestions
+
+async def _suggestions_for_author(user_id: str) -> list:
+    """Sugestões de partners e sponsors para AUTHOR."""
+    works = await db.works.find({"author_id": user_id}, {"_id": 0}).to_list(100)
+    author_categories = list({w.get("categoria") for w in works if w.get("categoria")})
+    if not author_categories:
+        return []
+    
+    suggestions = []
+    
+    # Partners interessados
+    partners = await db.users.find(
+        {"roles": "PARTNER", "partner_interests.categories": {"$in": author_categories}},
+        {"_id": 0}
+    ).limit(10).to_list(10)
+    cats_label = ', '.join(
+        CATEGORIES.get(c, {}).get('name', c) for c in author_categories[:3]
+    )
+    for partner in partners:
+        suggestions.append({
+            "type": "partner",
+            "partner": {
+                "id": partner["id"],
+                "email": partner.get("email"),
+                "company_name": partner.get("company_name"),
+                "reputation_level": partner.get("reputation_level", "standard")
+            },
+            "match_score": 0.75,
+            "reason": f"Interesse em: {cats_label}"
+        })
+    
+    # Sponsors interessados
+    sponsors = await db.users.find(
+        {"roles": "SPONSOR", "sponsor_preferences.favorite_categories": {"$in": author_categories}},
+        {"_id": 0}
+    ).limit(10).to_list(10)
+    for sponsor in sponsors:
+        suggestions.append({
+            "type": "sponsor",
+            "sponsor": {
+                "id": sponsor["id"],
+                "name": sponsor.get("name") or sponsor.get("email", "").split("@")[0],
+                "reputation_level": sponsor.get("reputation_level", "standard"),
+                "total_donated_brl": sponsor.get("total_donated_brl", 0)
+            },
+            "match_score": 0.7,
+            "reason": "Apoiador interessado em suas categorias"
+        })
+    return suggestions
+
+
 @router.get(
     "/matching/suggestions",
     tags=["Matching"],
@@ -457,106 +591,20 @@ async def set_partner_interests(
     description="Retorna sugestões para qualquer role: sponsors veem obras recomendadas, autores veem patrocinadores e sponsors interessados."
 )
 async def get_matching_suggestions(user: Optional[User] = Depends(get_current_user)):
-    """Retorna sugestões de matching"""
+    """Retorna sugestões de matching baseadas no role do usuário."""
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
-    suggestions = []
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
     if Role.PARTNER in user.roles:
-        interests = user_doc.get("partner_interests", {})
-        categories = interests.get("categories", [])
-        
-        if categories:
-            works = await db.works.find(
-                {"categoria": {"$in": categories}, "status": "ACTIVE"},
-                {"_id": 0}
-            ).limit(15).to_list(15)
-            
-            for work in works:
-                work = deserialize_datetime(work, ['created_at'])
-                campaign = await db.campaigns.find_one({"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0})
-                author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "name": 1, "email": 1, "reputation_level": 1})
-                score = 0.7
-                if work.get("tags") and any(t in interests.get("tags", []) for t in work["tags"]):
-                    score += 0.15
-                if campaign and campaign.get("raised_brl", 0) > 0:
-                    score += 0.1
-                suggestions.append({
-                    "type": "work",
-                    "work": work,
-                    "campaign": campaign,
-                    "author": {"name": author.get("name") or author.get("email", "").split("@")[0], "reputation_level": author.get("reputation_level", "standard")} if author else {},
-                    "match_score": min(round(score, 2), 1.0),
-                    "reason": f"Categoria: {CATEGORIES.get(work['categoria'], {}).get('name', work['categoria'])}"
-                })
-    
+        suggestions = await _suggestions_for_partner(user_doc)
     elif Role.SPONSOR in user.roles:
-        prefs = user_doc.get("sponsor_preferences", {})
-        fav_cats = prefs.get("favorite_categories", [])
-        
-        query = {"status": "ACTIVE"}
-        if fav_cats:
-            query["categoria"] = {"$in": fav_cats}
-        
-        works = await db.works.find(query, {"_id": 0}).sort("created_at", -1).limit(15).to_list(15)
-        for work in works:
-            work = deserialize_datetime(work, ['created_at'])
-            campaign = await db.campaigns.find_one({"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0})
-            author = await db.users.find_one({"id": work.get("author_id")}, {"_id": 0, "name": 1, "email": 1, "reputation_level": 1})
-            score = 0.6 if not fav_cats else 0.8
-            if campaign:
-                progress = (campaign.get("raised_brl", 0) / campaign.get("meta_brl", 1)) * 100 if campaign.get("meta_brl") else 0
-                if 20 < progress < 80:
-                    score += 0.1
-            suggestions.append({
-                "type": "work",
-                "work": work,
-                "campaign": campaign,
-                "author": {"name": author.get("name") or author.get("email", "").split("@")[0], "reputation_level": author.get("reputation_level", "standard")} if author else {},
-                "match_score": min(round(score, 2), 1.0),
-                "reason": f"{CATEGORIES.get(work.get('categoria',''), {}).get('name', work.get('categoria', 'Projeto'))}"
-            })
-    
+        suggestions = await _suggestions_for_sponsor(user_doc)
     elif Role.AUTHOR in user.roles:
-        works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
-        author_categories = list(set(w.get("categoria") for w in works if w.get("categoria")))
-        
-        if author_categories:
-            partners = await db.users.find(
-                {"roles": "PARTNER", "partner_interests.categories": {"$in": author_categories}},
-                {"_id": 0}
-            ).limit(10).to_list(10)
-            for partner in partners:
-                suggestions.append({
-                    "type": "partner",
-                    "partner": {
-                        "id": partner["id"],
-                        "email": partner.get("email"),
-                        "company_name": partner.get("company_name"),
-                        "reputation_level": partner.get("reputation_level", "standard")
-                    },
-                    "match_score": 0.75,
-                    "reason": f"Interesse em: {', '.join(CATEGORIES.get(c,{}).get('name', c) for c in author_categories[:3])}"
-                })
-            
-            sponsors = await db.users.find(
-                {"roles": "SPONSOR", "sponsor_preferences.favorite_categories": {"$in": author_categories}},
-                {"_id": 0}
-            ).limit(10).to_list(10)
-            for sponsor in sponsors:
-                suggestions.append({
-                    "type": "sponsor",
-                    "sponsor": {
-                        "id": sponsor["id"],
-                        "name": sponsor.get("name") or sponsor.get("email", "").split("@")[0],
-                        "reputation_level": sponsor.get("reputation_level", "standard"),
-                        "total_donated_brl": sponsor.get("total_donated_brl", 0)
-                    },
-                    "match_score": 0.7,
-                    "reason": f"Apoiador interessado em suas categorias"
-                })
+        suggestions = await _suggestions_for_author(user.id)
+    else:
+        suggestions = []
     
     suggestions.sort(key=lambda x: x.get("match_score", 0), reverse=True)
     return suggestions

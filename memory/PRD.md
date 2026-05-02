@@ -61,6 +61,13 @@ Plataforma de crowdfunding cultural com classificação granular de projetos, bu
   - `Navbar.js`: 380 → 100 linhas (-74%)
 - **Testes**: 29/29 backend pytest passam (10 novos para metrics + 19 regressão matching)
 
+## Code Quality - Round 2 (Feb 2026)
+- **Backend N+1 fix**: `_suggestions_for_partner` e `_suggestions_for_sponsor` agora fazem batch fetch de campaigns/authors (3 queries em vez de até 31)
+- **Score constants**: pesos de matching extraídos para constantes (`MATCH_PARTNER_BASE`, `MATCH_TAG_BONUS`, etc) em `social.py`
+- **Lint warnings corrigidos** em `routes/users.py`: removidos `plan_type` não usado, import `status` não usado, e duplicação `notify_followers_new_work`
+- **Tests datetime**: `datetime.now()` → `datetime.now(timezone.utc)` em `test_demos_chat_lives.py` e `test_p1_p2_p3_features.py`
+- **Tradução PT-BR**: 152 mensagens `HTTPException detail` traduzidas de inglês para português em todos os routers (auth, works, campaigns, users, social, galleries, subgoals)
+
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)
 - reader@test.com / Test1234! (READER)

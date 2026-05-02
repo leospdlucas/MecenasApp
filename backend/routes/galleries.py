@@ -38,7 +38,7 @@ async def get_gallery(gallery_id: str):
     """Detalhes de uma galeria"""
     gallery = await db.galleries.find_one({"id": gallery_id, "active": True}, {"_id": 0})
     if not gallery:
-        raise HTTPException(status_code=404, detail="Gallery not found")
+        raise HTTPException(status_code=404, detail="Galeria não encontrada")
     
     # Get works exhibited at this gallery
     exhibitions = await db.gallery_exhibitions.find(
@@ -62,9 +62,9 @@ async def create_gallery(
 ):
     """Cadastra uma galeria (admin ou parceiro)"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     if "ADMIN" not in (user.roles or []) and "PARTNER" not in (user.roles or []):
-        raise HTTPException(status_code=403, detail="Admin or Partner only")
+        raise HTTPException(status_code=403, detail="Apenas administradores ou parceiros")
     
     gallery = {
         "id": str(uuid.uuid4()),
@@ -95,15 +95,15 @@ async def create_exhibition(
 ):
     """Registra uma exposição em uma galeria"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     gallery = await db.galleries.find_one({"id": gallery_id, "active": True})
     if not gallery:
-        raise HTTPException(status_code=404, detail="Gallery not found")
+        raise HTTPException(status_code=404, detail="Galeria não encontrada")
     
     work = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     exhibition = {
         "id": str(uuid.uuid4()),

@@ -70,7 +70,7 @@ async def get_user_achievements(user_id: str):
     """Retorna conquistas de um usuário"""
     user = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     user_achievement_ids = user.get("achievements", [])
     user_achievements = [ACHIEVEMENTS[a] for a in user_achievement_ids if a in ACHIEVEMENTS]
@@ -136,7 +136,7 @@ async def get_leaderboard(
 async def register_activity(user: Optional[User] = Depends(get_current_user)):
     """Registra atividade do usuário"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     await update_user_streak(user.id)
     new_achievements = await check_and_award_achievements(user.id)
@@ -168,7 +168,7 @@ async def get_user_reputation(user_id: str):
     """Retorna reputação de um usuário"""
     user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user_doc:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     # Atualizar reputação (recalcular)
     reputation_data = await update_user_reputation(user_id)
@@ -197,12 +197,12 @@ async def send_message(
 ):
     """Envia mensagem 1:1"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Buscar destinatário
     to_user = await db.users.find_one({"email": msg_data.to_user_email}, {"_id": 0})
     if not to_user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     # Criar mensagem
     chat_message = ChatMessage(
@@ -255,7 +255,7 @@ async def send_message(
 async def list_conversations(user: Optional[User] = Depends(get_current_user)):
     """Lista conversas do usuário"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Buscar mensagens enviadas ou recebidas
     messages = await db.chat_messages.find({
@@ -300,7 +300,7 @@ async def get_conversation_messages(
 ):
     """Retorna mensagens de uma conversa"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     messages = await db.chat_messages.find({
         "$or": [
@@ -331,7 +331,7 @@ async def list_notifications(
 ):
     """Lista notificações do usuário"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Buscar notificações (não lidas primeiro)
     notifications = await db.notifications.find(
@@ -353,7 +353,7 @@ async def mark_notification_read(
 ):
     """Marca notificação como lida"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     result = await db.notifications.update_one(
         {"id": notification_id, "user_id": user.id},
@@ -361,7 +361,7 @@ async def mark_notification_read(
     )
     
     if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Notification not found")
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
     
     return {"ok": True}
 
@@ -374,7 +374,7 @@ async def mark_notification_read(
 async def count_unread_notifications(user: Optional[User] = Depends(get_current_user)):
     """Conta notificações não lidas"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     count = await db.notifications.count_documents({"user_id": user.id, "read": False})
     return {"count": count}
@@ -404,11 +404,11 @@ async def set_work_preferences(
 ):
     """Define preferências de matching para uma obra"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work_doc or work_doc["author_id"] != user.id:
-        raise HTTPException(status_code=403, detail="Not your work")
+        raise HTTPException(status_code=403, detail="Esta não é a sua obra")
     
     await db.works.update_one(
         {"id": work_id},
@@ -438,10 +438,10 @@ async def set_partner_interests(
 ):
     """Define interesses de um parceiro"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     if Role.PARTNER not in user.roles:
-        raise HTTPException(status_code=403, detail="Only partners can set interests")
+        raise HTTPException(status_code=403, detail="Apenas parceiros podem definir interesses")
     
     await db.users.update_one(
         {"id": user.id},
@@ -451,6 +451,17 @@ async def set_partner_interests(
     return {"ok": True, "message": "Interests updated"}
 
 # ============== MATCHING HELPERS ==============
+# Constantes de pontuação para matching
+MATCH_PARTNER_BASE = 0.7
+MATCH_SPONSOR_BASE_NO_PREF = 0.6
+MATCH_SPONSOR_BASE_WITH_PREF = 0.8
+MATCH_TAG_BONUS = 0.15
+MATCH_RAISED_BONUS = 0.1
+MATCH_PROGRESS_BONUS = 0.1
+MATCH_AUTHOR_PARTNER_SCORE = 0.75
+MATCH_AUTHOR_SPONSOR_SCORE = 0.7
+
+
 def _format_author_summary(author: Optional[dict]) -> dict:
     """Formata dados do autor para resposta de matching."""
     if not author:
@@ -460,16 +471,32 @@ def _format_author_summary(author: Optional[dict]) -> dict:
         "reputation_level": author.get("reputation_level", "standard")
     }
 
-async def _build_work_suggestion(work: dict, score: float, reason: str) -> dict:
-    """Monta payload de sugestão de obra (work + campaign + author)."""
+
+async def _batch_fetch_campaigns_and_authors(works: list) -> tuple:
+    """Busca campanhas e autores em batch (evita N+1 queries)."""
+    work_ids = [w["id"] for w in works]
+    author_ids = list({w.get("author_id") for w in works if w.get("author_id")})
+    
+    campaigns_cursor = db.campaigns.find(
+        {"work_id": {"$in": work_ids}, "status": "ACTIVE"}, {"_id": 0}
+    )
+    authors_cursor = db.users.find(
+        {"id": {"$in": author_ids}},
+        {"_id": 0, "id": 1, "name": 1, "email": 1, "reputation_level": 1}
+    )
+    
+    campaigns_list = await campaigns_cursor.to_list(len(work_ids))
+    authors_list = await authors_cursor.to_list(len(author_ids))
+    
+    campaigns_by_work = {c["work_id"]: c for c in campaigns_list}
+    authors_by_id = {a["id"]: a for a in authors_list}
+    return campaigns_by_work, authors_by_id
+
+
+def _build_work_suggestion_sync(work: dict, campaign: Optional[dict], author: Optional[dict],
+                                  score: float, reason: str) -> dict:
+    """Monta payload de sugestão de obra a partir de dados pré-carregados."""
     work = deserialize_datetime(work, ['created_at'])
-    campaign = await db.campaigns.find_one(
-        {"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0}
-    )
-    author = await db.users.find_one(
-        {"id": work.get("author_id")},
-        {"_id": 0, "name": 1, "email": 1, "reputation_level": 1}
-    )
     return {
         "type": "work",
         "work": work,
@@ -478,6 +505,7 @@ async def _build_work_suggestion(work: dict, score: float, reason: str) -> dict:
         "match_score": min(round(score, 2), 1.0),
         "reason": reason
     }
+
 
 async def _suggestions_for_partner(user_doc: dict) -> list:
     """Sugestões de obras para PARTNER baseado em interesses."""
@@ -491,22 +519,27 @@ async def _suggestions_for_partner(user_doc: dict) -> list:
         {"_id": 0}
     ).limit(15).to_list(15)
     
+    if not works:
+        return []
+    
+    campaigns_by_work, authors_by_id = await _batch_fetch_campaigns_and_authors(works)
     interest_tags = interests.get("tags", [])
+    
     suggestions = []
     for work in works:
-        score = 0.7
+        score = MATCH_PARTNER_BASE
         if work.get("tags") and any(t in interest_tags for t in work["tags"]):
-            score += 0.15
-        # checa campaign para bônus
-        campaign = await db.campaigns.find_one(
-            {"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0}
-        )
+            score += MATCH_TAG_BONUS
+        campaign = campaigns_by_work.get(work["id"])
         if campaign and campaign.get("raised_brl", 0) > 0:
-            score += 0.1
+            score += MATCH_RAISED_BONUS
         cat_name = CATEGORIES.get(work['categoria'], {}).get('name', work['categoria'])
-        suggestion = await _build_work_suggestion(work, score, f"Categoria: {cat_name}")
-        suggestions.append(suggestion)
+        author = authors_by_id.get(work.get("author_id"))
+        suggestions.append(_build_work_suggestion_sync(
+            work, campaign, author, score, f"Categoria: {cat_name}"
+        ))
     return suggestions
+
 
 async def _suggestions_for_sponsor(user_doc: dict) -> list:
     """Sugestões de obras para SPONSOR baseado em preferências."""
@@ -518,21 +551,26 @@ async def _suggestions_for_sponsor(user_doc: dict) -> list:
         query["categoria"] = {"$in": fav_cats}
     
     works = await db.works.find(query, {"_id": 0}).sort("created_at", -1).limit(15).to_list(15)
+    if not works:
+        return []
+    
+    campaigns_by_work, authors_by_id = await _batch_fetch_campaigns_and_authors(works)
     
     suggestions = []
     for work in works:
-        score = 0.6 if not fav_cats else 0.8
-        campaign = await db.campaigns.find_one(
-            {"work_id": work["id"], "status": "ACTIVE"}, {"_id": 0}
-        )
+        score = MATCH_SPONSOR_BASE_WITH_PREF if fav_cats else MATCH_SPONSOR_BASE_NO_PREF
+        campaign = campaigns_by_work.get(work["id"])
         if campaign and campaign.get("meta_brl"):
             progress = (campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100
             if 20 < progress < 80:
-                score += 0.1
+                score += MATCH_PROGRESS_BONUS
         cat_name = CATEGORIES.get(work.get('categoria', ''), {}).get('name', work.get('categoria', 'Projeto'))
-        suggestion = await _build_work_suggestion(work, score, cat_name)
-        suggestions.append(suggestion)
+        author = authors_by_id.get(work.get("author_id"))
+        suggestions.append(_build_work_suggestion_sync(
+            work, campaign, author, score, cat_name
+        ))
     return suggestions
+
 
 async def _suggestions_for_author(user_id: str) -> list:
     """Sugestões de partners e sponsors para AUTHOR."""
@@ -560,7 +598,7 @@ async def _suggestions_for_author(user_id: str) -> list:
                 "company_name": partner.get("company_name"),
                 "reputation_level": partner.get("reputation_level", "standard")
             },
-            "match_score": 0.75,
+            "match_score": MATCH_AUTHOR_PARTNER_SCORE,
             "reason": f"Interesse em: {cats_label}"
         })
     
@@ -578,7 +616,7 @@ async def _suggestions_for_author(user_id: str) -> list:
                 "reputation_level": sponsor.get("reputation_level", "standard"),
                 "total_donated_brl": sponsor.get("total_donated_brl", 0)
             },
-            "match_score": 0.7,
+            "match_score": MATCH_AUTHOR_SPONSOR_SCORE,
             "reason": "Apoiador interessado em suas categorias"
         })
     return suggestions
@@ -593,7 +631,7 @@ async def _suggestions_for_author(user_id: str) -> list:
 async def get_matching_suggestions(user: Optional[User] = Depends(get_current_user)):
     """Retorna sugestões de matching baseadas no role do usuário."""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
@@ -632,7 +670,7 @@ async def create_live(
 ):
     """Cria uma live"""
     if not user or Role.AUTHOR not in user.roles:
-        raise HTTPException(status_code=403, detail="Only authors can create lives")
+        raise HTTPException(status_code=403, detail="Apenas autores podem criar lives")
     
     live = Live(
         author_id=user.id,
@@ -696,11 +734,11 @@ async def register_for_live(
 ):
     """Registra presença em live"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     live_doc = await db.lives.find_one({"id": live_id}, {"_id": 0})
     if not live_doc:
-        raise HTTPException(status_code=404, detail="Live not found")
+        raise HTTPException(status_code=404, detail="Live não encontrada")
     
     # Adicionar à lista de attendees
     attendees = live_doc.get("attendees", [])

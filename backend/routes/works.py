@@ -95,7 +95,7 @@ async def list_subcategories(category_type: str):
     """Lista subcategorias e tipos de projeto de uma categoria"""
     category_type = category_type.upper()
     if category_type not in CATEGORIES:
-        raise HTTPException(status_code=404, detail="Category not found")
+        raise HTTPException(status_code=404, detail="Categoria não encontrada")
     
     cat = CATEGORIES[category_type]
     return {
@@ -175,10 +175,10 @@ async def create_work(
 ):
     """Cria uma nova obra cultural (literatura, música, arte, etc)"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     if Role.AUTHOR not in user.roles:
-        raise HTTPException(status_code=403, detail="Only authors can create works")
+        raise HTTPException(status_code=403, detail="Apenas autores podem criar obras")
     
     # Validar categoria
     categoria_upper = work_data.categoria.upper()
@@ -242,7 +242,7 @@ async def get_work(work_id: str):
     """Busca uma obra pelo ID"""
     work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work_doc:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     work_doc = deserialize_datetime(work_doc, ['created_at'])
     
@@ -290,15 +290,15 @@ async def upload_demo(
 ):
     """Upload de demo para uma obra"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Verificar se a obra existe e se o usuário é o autor
     work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work_doc:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     if work_doc["author_id"] != user.id:
-        raise HTTPException(status_code=403, detail="Not your work")
+        raise HTTPException(status_code=403, detail="Esta não é a sua obra")
     
     # Validar tipo de arquivo
     allowed_types = {
@@ -325,7 +325,7 @@ async def upload_demo(
     MAX_SIZE = 50 * 1024 * 1024  # 50MB
     file_content = await file.read()
     if len(file_content) > MAX_SIZE:
-        raise HTTPException(status_code=400, detail="File too large (max 50MB)")
+        raise HTTPException(status_code=400, detail="Arquivo muito grande (máximo 50MB)")
     
     # Salvar arquivo
     import os
@@ -370,7 +370,7 @@ async def list_work_demos(work_id: str, user: Optional[User] = Depends(get_curre
     """Lista demos de uma obra"""
     work_doc = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work_doc:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     # Buscar demos
     demos = await db.demos.find({"work_id": work_id}, {"_id": 0}).to_list(100)
@@ -409,14 +409,14 @@ async def access_demo(demo_id: str, user: Optional[User] = Depends(get_current_u
     """Serve o arquivo do demo"""
     demo_doc = await db.demos.find_one({"id": demo_id}, {"_id": 0})
     if not demo_doc:
-        raise HTTPException(status_code=404, detail="Demo not found")
+        raise HTTPException(status_code=404, detail="Demo não encontrado")
     
     demo = Demo(**deserialize_datetime(demo_doc, ['created_at', 'access_expires_at']))
     
     # Verificar permissão
     if not demo.is_public:
         if not user:
-            raise HTTPException(status_code=401, detail="Authentication required")
+            raise HTTPException(status_code=401, detail="Autenticação obrigatória")
         
         # Verificar se é o autor
         work_doc = await db.works.find_one({"id": demo.work_id}, {"_id": 0})
@@ -426,11 +426,11 @@ async def access_demo(demo_id: str, user: Optional[User] = Depends(get_current_u
         has_access = user.id in demo.allowed_users
         
         if not is_author and not has_access:
-            raise HTTPException(status_code=403, detail="Access denied")
+            raise HTTPException(status_code=403, detail="Acesso negado")
         
         # Verificar expiração
         if demo.access_expires_at and demo.access_expires_at < datetime.now(timezone.utc):
-            raise HTTPException(status_code=403, detail="Access expired")
+            raise HTTPException(status_code=403, detail="Acesso expirado")
     
     # Registrar acesso (analytics)
     access_log = {
@@ -444,7 +444,7 @@ async def access_demo(demo_id: str, user: Optional[User] = Depends(get_current_u
     # Retornar arquivo
     import os
     if not os.path.exists(demo.file_path):
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado")
     
     return FileResponse(
         demo.file_path,
@@ -474,22 +474,22 @@ async def grant_demo_access(
 ):
     """Concede acesso a demo privado"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Buscar demo
     demo_doc = await db.demos.find_one({"id": demo_id}, {"_id": 0})
     if not demo_doc:
-        raise HTTPException(status_code=404, detail="Demo not found")
+        raise HTTPException(status_code=404, detail="Demo não encontrado")
     
     # Verificar se é o autor
     work_doc = await db.works.find_one({"id": demo_doc["work_id"]}, {"_id": 0})
     if not work_doc or work_doc['author_id'] != user.id:
-        raise HTTPException(status_code=403, detail="Only author can grant access")
+        raise HTTPException(status_code=403, detail="Apenas o autor pode conceder acesso")
     
     # Buscar usuário que receberá acesso
     target_user = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not target_user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     # Calcular expiração
     expires_at = None
@@ -1183,15 +1183,15 @@ async def feature_project(
 ):
     """Admin destaca um projeto"""
     if not user or "ADMIN" not in (user.roles or []):
-        raise HTTPException(status_code=403, detail="Admin only")
+        raise HTTPException(status_code=403, detail="Apenas administradores")
     
     work = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     existing = await db.featured_projects.find_one({"work_id": work_id, "active": True})
     if existing:
-        raise HTTPException(status_code=400, detail="Project already featured")
+        raise HTTPException(status_code=400, detail="Projeto já está em destaque")
     
     featured = {
         "id": str(uuid.uuid4()),
@@ -1212,14 +1212,14 @@ async def unfeature_project(
 ):
     """Admin remove destaque de um projeto"""
     if not user or "ADMIN" not in (user.roles or []):
-        raise HTTPException(status_code=403, detail="Admin only")
+        raise HTTPException(status_code=403, detail="Apenas administradores")
     
     result = await db.featured_projects.update_one(
         {"id": featured_id},
         {"$set": {"active": False}}
     )
     if result.modified_count == 0:
-        raise HTTPException(status_code=404, detail="Featured not found")
+        raise HTTPException(status_code=404, detail="Destaque não encontrado")
     return {"ok": True}
 
 # ============== COMMENTS ==============
@@ -1249,14 +1249,14 @@ async def create_comment(
 ):
     """Cria um comentário em uma obra"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     work = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     if not content or len(content.strip()) < 2:
-        raise HTTPException(status_code=400, detail="Comment too short")
+        raise HTTPException(status_code=400, detail="Comentário muito curto")
     
     comment = {
         "id": str(uuid.uuid4()),
@@ -1288,15 +1288,15 @@ async def delete_comment(
 ):
     """Deleta um comentário (autor do comentário ou admin)"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     comment = await db.comments.find_one({"id": comment_id}, {"_id": 0})
     if not comment:
-        raise HTTPException(status_code=404, detail="Comment not found")
+        raise HTTPException(status_code=404, detail="Comentário não encontrado")
     
     is_admin = "ADMIN" in (user.roles or [])
     if comment["user_id"] != user.id and not is_admin:
-        raise HTTPException(status_code=403, detail="Not authorized")
+        raise HTTPException(status_code=403, detail="Não autorizado")
     
     await db.comments.update_one({"id": comment_id}, {"$set": {"deleted": True}})
     return {"ok": True}
@@ -1308,7 +1308,7 @@ async def like_comment(
 ):
     """Curtir um comentário"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     existing = await db.comment_likes.find_one({"comment_id": comment_id, "user_id": user.id})
     if existing:

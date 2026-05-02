@@ -106,7 +106,7 @@ async def list_campaigns(status: Optional[str] = None):
 async def get_campaign(campaign_id: str):
     campaign_doc = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign_doc:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     campaign_doc = deserialize_datetime(campaign_doc, ['created_at', 'deadline_at'])
     
@@ -125,20 +125,20 @@ async def create_campaign(
 ):
     # user already injected via Depends
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Verify work exists and belongs to user
     work = await db.works.find_one({"id": campaign_data.work_id}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     if work["author_id"] != user.id:
-        raise HTTPException(status_code=403, detail="Not your work")
+        raise HTTPException(status_code=403, detail="Esta não é a sua obra")
     
     # Check if campaign already exists
     existing = await db.campaigns.find_one({"work_id": campaign_data.work_id})
     if existing:
-        raise HTTPException(status_code=400, detail="Campaign already exists for this work")
+        raise HTTPException(status_code=400, detail="Já existe uma campanha para esta obra")
     
     campaign = Campaign(
         work_id=campaign_data.work_id,
@@ -195,12 +195,12 @@ async def create_pledge_checkout(
 ):
     # user already injected via Depends
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Get campaign
     campaign_doc = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign_doc:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     campaign = Campaign(**deserialize_datetime(campaign_doc, ['created_at', 'deadline_at']))
     
@@ -280,7 +280,7 @@ async def create_pledge_checkout(
         }
     except Exception as e:
         logger.error(f"Stripe error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Payment processing error")
+        raise HTTPException(status_code=500, detail="Erro ao processar pagamento")
 
 
 # ============== EMAIL NOTIFICATIONS ENDPOINTS ==============
@@ -297,7 +297,7 @@ async def set_email_preferences(
 ):
     """Define preferências de notificação por email"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     await db.users.update_one(
         {"id": user.id},
@@ -314,7 +314,7 @@ async def set_email_preferences(
 async def get_email_preferences(user: Optional[User] = Depends(get_current_user)):
     """Retorna preferências de notificação por email"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
@@ -338,7 +338,7 @@ async def send_test_email(
 ):
     """Envia email de teste para o usuário logado"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Send welcome email as test
     background_tasks.add_task(email_service.send_welcome_email, user.email, user.email.split('@')[0])
@@ -383,15 +383,15 @@ async def create_offer(
 ):
     # user already injected via Depends
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     if Role.PARTNER not in user.roles:
-        raise HTTPException(status_code=403, detail="Only partners can create offers")
+        raise HTTPException(status_code=403, detail="Apenas parceiros podem criar ofertas")
     
     # Get work and author
     work = await db.works.find_one({"id": offer_data.workId}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     expira_em = datetime.now(timezone.utc) + timedelta(days=14)
     if offer_data.expiraEm:
@@ -417,14 +417,14 @@ async def create_offer(
 async def accept_offer(offer_id: str, user: Optional[User] = Depends(get_current_user)):
     # user already injected via Depends
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     offer_doc = await db.offers.find_one({"id": offer_id}, {"_id": 0})
     if not offer_doc:
-        raise HTTPException(status_code=404, detail="Offer not found")
+        raise HTTPException(status_code=404, detail="Oferta não encontrada")
     
     if offer_doc["author_id"] != user.id:
-        raise HTTPException(status_code=403, detail="Not your offer")
+        raise HTTPException(status_code=403, detail="Esta não é a sua oferta")
     
     await db.offers.update_one(
         {"id": offer_id},
@@ -436,14 +436,14 @@ async def accept_offer(offer_id: str, user: Optional[User] = Depends(get_current
 async def reject_offer(offer_id: str, user: Optional[User] = Depends(get_current_user)):
     # user already injected via Depends
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     offer_doc = await db.offers.find_one({"id": offer_id}, {"_id": 0})
     if not offer_doc:
-        raise HTTPException(status_code=404, detail="Offer not found")
+        raise HTTPException(status_code=404, detail="Oferta não encontrada")
     
     if offer_doc["author_id"] != user.id:
-        raise HTTPException(status_code=403, detail="Not your offer")
+        raise HTTPException(status_code=403, detail="Esta não é a sua oferta")
     
     await db.offers.update_one(
         {"id": offer_id},
@@ -463,7 +463,7 @@ async def get_campaign_perks(campaign_id: str):
     """Retorna perks de uma campanha"""
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     return {
         "campaign_id": campaign_id,
@@ -497,16 +497,16 @@ async def set_campaign_perks(
 ):
     """Define perks de uma campanha"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Verificar se é o autor da campanha
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0})
     if not work or work.get("author_id") != user.id:
-        raise HTTPException(status_code=403, detail="Only the author can edit perks")
+        raise HTTPException(status_code=403, detail="Apenas o autor pode editar recompensas")
     
     # Ordenar perks por valor mínimo
     sorted_perks = sorted(
@@ -531,11 +531,11 @@ async def get_pledge_perks(pledge_id: str):
     """Retorna os perks que o doador tem direito"""
     pledge = await db.pledges.find_one({"id": pledge_id}, {"_id": 0})
     if not pledge:
-        raise HTTPException(status_code=404, detail="Pledge not found")
+        raise HTTPException(status_code=404, detail="Doação não encontrada")
     
     campaign = await db.campaigns.find_one({"id": pledge.get("campaign_id")}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     perks = campaign.get("perks", [])
     pledge_amount = pledge.get("valor_brl", 0)
@@ -569,10 +569,10 @@ async def create_subscription_checkout(
 ):
     # user already injected via Depends
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     if Role.PARTNER not in user.roles:
-        raise HTTPException(status_code=403, detail="Only partners can subscribe")
+        raise HTTPException(status_code=403, detail="Apenas parceiros podem assinar")
     
     # Price mapping
     price_ids = {
@@ -597,7 +597,7 @@ async def create_subscription_checkout(
         return {"url": session.url}
     except Exception as e:
         logger.error(f"Stripe error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Subscription processing error")
+        raise HTTPException(status_code=500, detail="Erro ao processar assinatura")
 
 # ============== WEBHOOKS ==============
 @router.post("/webhooks/stripe")

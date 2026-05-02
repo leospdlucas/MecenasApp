@@ -17,7 +17,7 @@ async def get_campaign_goals(campaign_id: str):
     """Lista sub-metas de uma campanha"""
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     goals = await db.campaign_goals.find(
         {"campaign_id": campaign_id}, {"_id": 0}
@@ -50,15 +50,15 @@ async def create_campaign_goal(
 ):
     """Cria uma sub-meta para a campanha (apenas autor da obra)"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0})
     if not work or work.get("author_id") != user.id:
-        raise HTTPException(status_code=403, detail="Only the author can add goals")
+        raise HTTPException(status_code=403, detail="Apenas o autor pode adicionar metas")
     
     goal = {
         "id": str(uuid.uuid4()),
@@ -84,15 +84,15 @@ async def update_campaign_goal(
 ):
     """Atualiza uma sub-meta"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0})
     if not work or work.get("author_id") != user.id:
-        raise HTTPException(status_code=403, detail="Only the author can edit goals")
+        raise HTTPException(status_code=403, detail="Apenas o autor pode editar metas")
     
     update = {}
     if title is not None: update["title"] = title
@@ -103,7 +103,7 @@ async def update_campaign_goal(
     if update:
         result = await db.campaign_goals.update_one({"id": goal_id, "campaign_id": campaign_id}, {"$set": update})
         if result.modified_count == 0:
-            raise HTTPException(status_code=404, detail="Goal not found")
+            raise HTTPException(status_code=404, detail="Meta não encontrada")
     
     return {"ok": True}
 
@@ -115,18 +115,18 @@ async def delete_campaign_goal(
 ):
     """Remove uma sub-meta"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
+        raise HTTPException(status_code=404, detail="Campanha não encontrada")
     
     work = await db.works.find_one({"id": campaign.get("work_id")}, {"_id": 0})
     if not work or work.get("author_id") != user.id:
-        raise HTTPException(status_code=403, detail="Only the author can remove goals")
+        raise HTTPException(status_code=403, detail="Apenas o autor pode remover metas")
     
     result = await db.campaign_goals.delete_one({"id": goal_id, "campaign_id": campaign_id})
     if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Goal not found")
+        raise HTTPException(status_code=404, detail="Meta não encontrada")
     
     return {"ok": True}

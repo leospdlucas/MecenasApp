@@ -8,7 +8,7 @@ import pytest
 import requests
 import os
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://component-split-47.preview.emergentagent.com')
 
@@ -383,7 +383,7 @@ class TestLivesP1:
             "description": "Test description",
             "platform": "youtube",
             "link": "https://youtube.com/test",
-            "scheduled_at": (datetime.now() + timedelta(days=1)).isoformat()
+            "scheduled_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         }
         response = requests.post(f"{BASE_URL}/api/lives/create", params=params)
         # Returns 403 "Only authors can create lives" when not authenticated
@@ -401,7 +401,7 @@ class TestLivesP1:
             "description": "This is a test live stream",
             "platform": "youtube",
             "link": "https://youtube.com/test-live",
-            "scheduled_at": (datetime.now() + timedelta(days=1)).isoformat()
+            "scheduled_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         }
         
         response = requests.post(f"{BASE_URL}/api/lives/create", headers=headers, params=params)

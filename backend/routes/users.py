@@ -1,5 +1,5 @@
 """User routes: KYC, Roles, Sponsors, Plans, Admin, Follow, Metrics, Reports"""
-from fastapi import APIRouter, HTTPException, Header, Depends, status, Request, UploadFile, File, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Header, Depends, Request, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from typing import List, Optional, Dict, Any
@@ -28,7 +28,6 @@ from helpers import (
     create_notification, notify_followers_new_campaign,
     notify_campaign_milestone, notify_achievement_unlocked,
     notify_level_up, notify_new_follower, notify_live_scheduled,
-    notify_followers_new_work,
     calculate_reputation_level, update_user_reputation,
     check_and_award_achievements, update_user_streak
 )
@@ -70,25 +69,25 @@ async def submit_kyc(
 ):
     """Submete dados de KYC"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Validar termos
     if not kyc_data.terms_accepted or not kyc_data.privacy_accepted:
         raise HTTPException(
             status_code=400,
-            detail="Must accept terms and privacy policy"
+            detail="Você deve aceitar os termos e a política de privacidade"
         )
     
     # Validar CPF ou CNPJ
     if kyc_data.cpf:
         if not validate_cpf(kyc_data.cpf):
-            raise HTTPException(status_code=400, detail="Invalid CPF")
+            raise HTTPException(status_code=400, detail="CPF inválido")
     
     if kyc_data.cnpj:
         if not validate_cnpj(kyc_data.cnpj):
-            raise HTTPException(status_code=400, detail="Invalid CNPJ")
+            raise HTTPException(status_code=400, detail="CNPJ inválido")
         if not kyc_data.company_name:
-            raise HTTPException(status_code=400, detail="Company name required for CNPJ")
+            raise HTTPException(status_code=400, detail="Razão social obrigatória para CNPJ")
     
     # Deve ter CPF ou CNPJ
     if not kyc_data.cpf and not kyc_data.cnpj:
@@ -131,7 +130,7 @@ async def submit_kyc(
 async def get_kyc_status(user: Optional[User] = Depends(get_current_user)):
     """Retorna status do KYC"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
@@ -168,12 +167,12 @@ async def upgrade_role(
 ):
     """Upgrade de role pelo próprio usuário"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Buscar dados completos do usuário
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     if not user_doc:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     current_roles = user_doc.get("roles", [])
     
@@ -183,13 +182,12 @@ async def upgrade_role(
     
     # ADMIN não pode ser auto-promovido
     if target_role == Role.ADMIN:
-        raise HTTPException(status_code=403, detail="ADMIN role requires administrator approval")
+        raise HTTPException(status_code=403, detail="A função ADMIN requer aprovação de um administrador")
     
     # Verificações para upgrade
     kyc_status = user_doc.get("kyc_status", "pending")
     terms_accepted = user_doc.get("terms_accepted", False)
     has_cnpj = bool(user_doc.get("cnpj"))
-    plan_type = user_doc.get("plan_type", "free")
     
     # SPONSOR: Requer KYC aprovado
     if target_role == Role.SPONSOR:
@@ -209,7 +207,7 @@ async def upgrade_role(
         if not terms_accepted:
             raise HTTPException(
                 status_code=400,
-                detail="You must accept the terms of service to become an AUTHOR."
+                detail="Você deve aceitar os termos de serviço para se tornar um autor."
             )
     
     # PARTNER: Requer KYC + CNPJ + plano premium (ou assinatura ativa)
@@ -262,11 +260,11 @@ async def set_sponsor_preferences(
 ):
     """Define preferências de um patrocinador"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     if not user_doc or Role.SPONSOR.value not in user_doc.get("roles", []):
-        raise HTTPException(status_code=403, detail="Only sponsors can set sponsor preferences")
+        raise HTTPException(status_code=403, detail="Apenas patrocinadores podem definir preferências")
     
     await db.users.update_one(
         {"id": user.id},
@@ -284,7 +282,7 @@ async def set_sponsor_preferences(
 async def get_sponsor_dashboard(user: Optional[User] = Depends(get_current_user)):
     """Retorna dashboard do patrocinador"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
@@ -387,7 +385,7 @@ async def get_plans_info():
 async def get_my_plan(user: Optional[User] = Depends(get_current_user)):
     """Retorna o plano atual do usuário"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     user_doc = await db.users.find_one({"id": user.id}, {"_id": 0})
     
@@ -429,10 +427,10 @@ async def create_plan_upgrade_checkout(
 ):
     """Cria checkout para upgrade de plano"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     if plan_period not in AUTHOR_PLAN_PRICES:
-        raise HTTPException(status_code=400, detail="Invalid plan period. Use 'monthly' or 'annual'")
+        raise HTTPException(status_code=400, detail="Período de plano inválido. Use 'monthly' ou 'annual'")
     
     price_brl = AUTHOR_PLAN_PRICES[plan_period]
     
@@ -471,7 +469,7 @@ async def create_plan_upgrade_checkout(
         }
     except Exception as e:
         logger.error(f"Stripe error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Payment processing error")
+        raise HTTPException(status_code=500, detail="Erro ao processar pagamento")
 
 @router.post(
     "/users/promote",
@@ -504,7 +502,7 @@ async def promote_user(email: str, role: Role):
     """Adiciona um novo role a um usuário existente"""
     user_doc = await db.users.find_one({"email": email})
     if not user_doc:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     current_roles = user_doc.get("roles", [])
     if role not in current_roles:
@@ -531,7 +529,7 @@ async def promote_user(email: str, role: Role):
 async def get_admin_dashboard(user: Optional[User] = Depends(get_current_user)):
     """Retorna estatísticas administrativas"""
     if not user or Role.ADMIN not in user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     # Estatísticas gerais
     total_users = await db.users.count_documents({})
@@ -603,7 +601,7 @@ async def admin_list_users(
 ):
     """Lista usuários com filtros"""
     if not user or Role.ADMIN not in user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     # Build query
     query = {}
@@ -643,7 +641,7 @@ async def admin_list_works(
 ):
     """Lista obras com filtros"""
     if not user or Role.ADMIN not in user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     query = {}
     if status:
@@ -684,7 +682,7 @@ async def moderate_work(
 ):
     """Modera uma obra"""
     if not user or Role.ADMIN not in user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     valid_actions = ["approve", "suspend", "reject"]
     if action not in valid_actions:
@@ -692,7 +690,7 @@ async def moderate_work(
     
     work = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     status_map = {
         "approve": "ACTIVE",
@@ -726,7 +724,7 @@ async def moderate_user(
 ):
     """Modera um usuário"""
     if not admin_user or Role.ADMIN not in admin_user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     valid_actions = ["ban", "suspend", "activate"]
     if action not in valid_actions:
@@ -734,7 +732,7 @@ async def moderate_user(
     
     target_user = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not target_user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     status_map = {
         "ban": "banned",
@@ -767,7 +765,7 @@ async def list_pending_kyc(
 ):
     """Lista KYC pendentes de aprovação"""
     if not user or Role.ADMIN not in user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     pending_users = await db.users.find(
         {"kyc_status": "pending_review"},
@@ -795,14 +793,14 @@ async def review_kyc(
 ):
     """Revisa e aprova/rejeita KYC"""
     if not admin_user or Role.ADMIN not in admin_user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     if action not in ["approve", "reject"]:
-        raise HTTPException(status_code=400, detail="Action must be 'approve' or 'reject'")
+        raise HTTPException(status_code=400, detail="A ação deve ser 'approve' ou 'reject'")
     
     target_user = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not target_user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     new_status = "approved" if action == "approve" else "rejected"
     
@@ -829,7 +827,7 @@ async def get_financial_report(
 ):
     """Gera relatório financeiro"""
     if not user or Role.ADMIN not in user.roles:
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Acesso de administrador necessário")
     
     # Define period
     now = datetime.now(timezone.utc)
@@ -885,19 +883,19 @@ async def follow_author(
 ):
     """Seguir um autor"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     # Verificar se o autor existe e é realmente um autor
     author = await db.users.find_one({"id": author_id}, {"_id": 0})
     if not author:
-        raise HTTPException(status_code=404, detail="Author not found")
+        raise HTTPException(status_code=404, detail="Autor não encontrado")
     
     if "AUTHOR" not in author.get("roles", []):
-        raise HTTPException(status_code=400, detail="User is not an author")
+        raise HTTPException(status_code=400, detail="O usuário não é um autor")
     
     # Não pode seguir a si mesmo
     if author_id == user.id:
-        raise HTTPException(status_code=400, detail="Cannot follow yourself")
+        raise HTTPException(status_code=400, detail="Você não pode seguir a si mesmo")
     
     # Verificar se já segue
     existing = await db.follows.find_one({
@@ -941,7 +939,7 @@ async def unfollow_author(
 ):
     """Deixar de seguir um autor"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     result = await db.follows.delete_one({
         "follower_id": user.id,
@@ -1030,7 +1028,7 @@ async def get_following(
 ):
     """Lista os autores que o usuário atual segue"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     
     follows = await db.follows.find(
         {"follower_id": user.id},
@@ -1233,9 +1231,9 @@ async def get_author_metrics(
 ):
     """Retorna métricas do autor"""
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Não autorizado")
     if Role.AUTHOR not in user.roles:
-        raise HTTPException(status_code=403, detail="Only authors can access metrics")
+        raise HTTPException(status_code=403, detail="Apenas autores podem acessar métricas")
     
     works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
     work_ids = [w["id"] for w in works]
@@ -1275,7 +1273,7 @@ async def get_work_metrics(
     """Retorna métricas de uma obra específica"""
     work = await db.works.find_one({"id": work_id}, {"_id": 0})
     if not work:
-        raise HTTPException(status_code=404, detail="Work not found")
+        raise HTTPException(status_code=404, detail="Obra não encontrada")
     
     # Verificar se é o autor
     if user and work.get("author_id") != user.id:
@@ -1333,9 +1331,9 @@ async def get_work_metrics(
 async def get_author_reports(user: Optional[User] = Depends(get_current_user)):
     """Relatório analítico para autores"""
     if not user:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(status_code=401, detail="Login necessário")
     if "AUTHOR" not in (user.roles or []):
-        raise HTTPException(status_code=403, detail="Authors only")
+        raise HTTPException(status_code=403, detail="Apenas autores")
     
     works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
     work_ids = [w["id"] for w in works]

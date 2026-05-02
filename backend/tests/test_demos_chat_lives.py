@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
@@ -282,7 +282,7 @@ class TestLivesEndpoints:
     
     def test_create_live_as_reader(self):
         """Test POST /api/lives/create as reader (should fail)"""
-        scheduled_time = (datetime.now() + timedelta(days=1)).isoformat()
+        scheduled_time = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         response = requests.post(
             f"{BASE_URL}/api/lives/create",
             params={
@@ -299,7 +299,7 @@ class TestLivesEndpoints:
     
     def test_create_live_as_author(self):
         """Test POST /api/lives/create as author"""
-        scheduled_time = (datetime.now() + timedelta(days=1)).isoformat()
+        scheduled_time = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         response = requests.post(
             f"{BASE_URL}/api/lives/create",
             params={
@@ -340,7 +340,7 @@ class TestLivesEndpoints:
     def test_register_for_live_success(self):
         """Test POST /api/lives/{live_id}/register - successful registration"""
         # First create a live
-        scheduled_time = (datetime.now() + timedelta(days=1)).isoformat()
+        scheduled_time = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         create_response = requests.post(
             f"{BASE_URL}/api/lives/create",
             params={
@@ -513,7 +513,7 @@ class TestIntegrationFlow:
         requests.post(f"{BASE_URL}/api/users/promote?email={author_email}&role=AUTHOR")
         
         # Step 1: Author creates live
-        scheduled_time = (datetime.now() + timedelta(days=2)).isoformat()
+        scheduled_time = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
         create_response = requests.post(
             f"{BASE_URL}/api/lives/create",
             params={

@@ -94,7 +94,7 @@ async def register(user_data: UserRegister):
     # Check if user exists
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="E-mail já cadastrado")
     
     # Create user with hashed password
     hashed_password = get_password_hash(user_data.password)
@@ -144,7 +144,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     if not user_doc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="E-mail ou senha incorretos",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
@@ -152,7 +152,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     if not verify_password(form_data.password, user_doc.get("password_hash", "")):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="E-mail ou senha incorretos",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
@@ -189,7 +189,7 @@ async def refresh_token(refresh_token: str):
         # Get updated user roles
         user_doc = await db.users.find_one({"email": token_data.email}, {"_id": 0})
         if not user_doc:
-            raise HTTPException(status_code=401, detail="User not found")
+            raise HTTPException(status_code=401, detail="Usuário não encontrado")
         
         # Generate new tokens
         access_token = create_access_token(
@@ -203,7 +203,7 @@ async def refresh_token(refresh_token: str):
     except HTTPException:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token",
+            detail="Token de atualização inválido",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -231,7 +231,7 @@ async def get_me(current_user: TokenData = Depends(get_current_user_oauth2)):
     """Retorna os dados do usuário autenticado"""
     user_doc = await db.users.find_one({"email": current_user.email}, {"_id": 0, "password_hash": 0})
     if not user_doc:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     return deserialize_datetime(user_doc, ['created_at'])
 
@@ -270,12 +270,12 @@ async def process_google_session(
             )
             
             if response.status_code != 200:
-                raise HTTPException(status_code=401, detail="Invalid session")
+                raise HTTPException(status_code=401, detail="Sessão inválida")
             
             session_data = response.json()
     except httpx.RequestError as e:
         logger.error(f"Error validating Google session: {e}")
-        raise HTTPException(status_code=500, detail="Error validating session")
+        raise HTTPException(status_code=500, detail="Erro ao validar sessão")
     
     email = session_data.get("email")
     name = session_data.get("name", "")
@@ -283,7 +283,7 @@ async def process_google_session(
     session_token = session_data.get("session_token")
     
     if not email:
-        raise HTTPException(status_code=400, detail="Email not found in session")
+        raise HTTPException(status_code=400, detail="E-mail não encontrado na sessão")
     
     # Verificar se usuário já existe
     existing_user = await db.users.find_one({"email": email}, {"_id": 0})
@@ -368,7 +368,7 @@ async def get_google_user(session_token: str = Header(None, alias="X-Session-Tok
     """Retorna usuário pela sessão Google"""
     
     if not session_token:
-        raise HTTPException(status_code=401, detail="Session token required")
+        raise HTTPException(status_code=401, detail="Token de sessão obrigatório")
     
     # Buscar sessão
     session_doc = await db.user_sessions.find_one(
@@ -377,7 +377,7 @@ async def get_google_user(session_token: str = Header(None, alias="X-Session-Tok
     )
     
     if not session_doc:
-        raise HTTPException(status_code=401, detail="Invalid session")
+        raise HTTPException(status_code=401, detail="Sessão inválida")
     
     # Verificar expiração
     expires_at = session_doc.get("expires_at")
@@ -386,7 +386,7 @@ async def get_google_user(session_token: str = Header(None, alias="X-Session-Tok
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at < datetime.now(timezone.utc):
-        raise HTTPException(status_code=401, detail="Session expired")
+        raise HTTPException(status_code=401, detail="Sessão expirada")
     
     # Buscar usuário
     user_doc = await db.users.find_one(
@@ -395,7 +395,7 @@ async def get_google_user(session_token: str = Header(None, alias="X-Session-Tok
     )
     
     if not user_doc:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     return deserialize_datetime(user_doc, ['created_at', 'last_login_at'])
 
@@ -409,13 +409,13 @@ async def google_logout(session_token: str = Header(None, alias="X-Session-Token
     """Invalida sessão Google"""
     
     if not session_token:
-        raise HTTPException(status_code=401, detail="Session token required")
+        raise HTTPException(status_code=401, detail="Token de sessão obrigatório")
     
     # Deletar sessão
     result = await db.user_sessions.delete_one({"session_token": session_token})
     
     if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise HTTPException(status_code=404, detail="Sessão não encontrada")
     
     return {"ok": True, "message": "Logged out successfully"}
 

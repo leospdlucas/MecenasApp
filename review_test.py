@@ -10,7 +10,7 @@ import sys
 from typing import Dict, Any, Optional
 
 # Backend URL from frontend/.env
-BASE_URL = "https://artista-alerts.preview.emergentagent.com/api"
+BASE_URL = "https://component-split-47.preview.emergentagent.com/api"
 
 class ReviewAPITester:
     def __init__(self):

@@ -276,32 +276,46 @@ async def check_and_award_achievements(user_id: str) -> List[str]:
     user = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user:
         return []
-    current_achievements = user.get("achievements", [])
+    current = set(user.get("achievements", []))
     new_achievements = []
+
+    # Donation achievements
     total_donated = user.get("total_donated_brl", 0) / 100
     campaigns_funded = user.get("campaigns_funded", 0)
-    if campaigns_funded >= 1 and "first_donation" not in current_achievements:
-        new_achievements.append("first_donation")
-    if total_donated >= 500 and "generous_patron" not in current_achievements:
-        new_achievements.append("generous_patron")
-    if total_donated >= 5000 and "super_patron" not in current_achievements:
-        new_achievements.append("super_patron")
+    donation_checks = [
+        ("first_donation", campaigns_funded >= 1),
+        ("generous_patron", total_donated >= 500),
+        ("super_patron", total_donated >= 5000),
+    ]
+    for aid, condition in donation_checks:
+        if condition and aid not in current:
+            new_achievements.append(aid)
+
+    # Social achievements
     following_count = await db.follows.count_documents({"follower_id": user_id})
-    if following_count >= 10 and "social_butterfly" not in current_achievements:
+    if following_count >= 10 and "social_butterfly" not in current:
         new_achievements.append("social_butterfly")
+
+    # Author achievements
     works_count = await db.works.count_documents({"author_id": user_id})
-    if works_count >= 1 and "first_work" not in current_achievements:
+    if works_count >= 1 and "first_work" not in current:
         new_achievements.append("first_work")
     followers_count = await db.follows.count_documents({"followed_id": user_id})
-    if followers_count >= 50 and "popular_artist" not in current_achievements:
+    if followers_count >= 50 and "popular_artist" not in current:
         new_achievements.append("popular_artist")
-    if user.get("kyc_status") == "approved" and "verified_identity" not in current_achievements:
+
+    # Account achievements
+    if user.get("kyc_status") == "approved" and "verified_identity" not in current:
         new_achievements.append("verified_identity")
+
+    # Streak achievements
     streak = user.get("streak_days", 0)
-    if streak >= 7 and "streak_7" not in current_achievements:
-        new_achievements.append("streak_7")
-    if streak >= 30 and "streak_30" not in current_achievements:
-        new_achievements.append("streak_30")
+    streak_checks = [("streak_7", 7), ("streak_30", 30)]
+    for aid, min_days in streak_checks:
+        if streak >= min_days and aid not in current:
+            new_achievements.append(aid)
+
+    # Award new achievements
     if new_achievements:
         total_new_points = sum(ACHIEVEMENTS[a]["points"] for a in new_achievements)
         await db.users.update_one(

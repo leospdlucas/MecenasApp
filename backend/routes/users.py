@@ -1127,138 +1127,32 @@ async def get_author_metrics(
     """Retorna métricas do autor"""
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-    
     if Role.AUTHOR not in user.roles:
         raise HTTPException(status_code=403, detail="Only authors can access metrics")
     
-    # Buscar obras do autor
     works = await db.works.find({"author_id": user.id}, {"_id": 0}).to_list(100)
     work_ids = [w["id"] for w in works]
     
     if not work_ids:
-        return {
-            "summary": {
-                "total_raised_brl": 0,
-                "total_donors": 0,
-                "total_donations": 0,
-                "active_campaigns": 0,
-                "completed_campaigns": 0,
-                "average_donation_brl": 0
-            },
-            "timeline": [],
-            "top_donors": [],
-            "by_campaign": [],
-            "by_category": []
-        }
+        return {"summary": {"total_raised_brl": 0, "total_donors": 0, "total_donations": 0, "active_campaigns": 0, "completed_campaigns": 0, "average_donation_brl": 0}, "timeline": [], "top_donors": [], "by_campaign": [], "by_category": []}
     
-    # Buscar campanhas
-    campaigns = await db.campaigns.find(
-        {"work_id": {"$in": work_ids}},
-        {"_id": 0}
-    ).to_list(100)
+    campaigns = await db.campaigns.find({"work_id": {"$in": work_ids}}, {"_id": 0}).to_list(100)
     campaign_ids = [c["id"] for c in campaigns]
     
-    # Definir período
-    now = datetime.now(timezone.utc)
-    if period == "week":
-        start_date = now - timedelta(days=7)
-    elif period == "year":
-        start_date = now - timedelta(days=365)
-    elif period == "all":
-        start_date = datetime(2020, 1, 1, tzinfo=timezone.utc)
-    else:  # month
-        start_date = now - timedelta(days=30)
+    pledges = await db.pledges.find({"campaign_id": {"$in": campaign_ids}, "status": "PAID"}, {"_id": 0}).to_list(1000)
     
-    # Buscar doações no período
-    pledges = await db.pledges.find({
-        "campaign_id": {"$in": campaign_ids},
-        "status": "PAID"
-    }, {"_id": 0}).to_list(1000)
-    
-    # Calcular métricas
-    total_raised = sum(p.get("author_receives_brl", p.get("valor_brl", 0)) for p in pledges)
-    unique_donors = len(set(p.get("user_id") for p in pledges))
-    active_campaigns = len([c for c in campaigns if c.get("status") == "ACTIVE"])
-    completed_campaigns = len([c for c in campaigns if c.get("status") == "COMPLETED"])
-    avg_donation = total_raised // len(pledges) if pledges else 0
-    
-    # Timeline de doações (agrupar por dia/semana)
-    timeline = {}
-    for pledge in pledges:
-        created = pledge.get("created_at")
-        if isinstance(created, str):
-            created = datetime.fromisoformat(created.replace('Z', '+00:00'))
-        if created:
-            date_key = created.strftime("%Y-%m-%d")
-            if date_key not in timeline:
-                timeline[date_key] = {"date": date_key, "amount_brl": 0, "count": 0}
-            timeline[date_key]["amount_brl"] += pledge.get("valor_brl", 0)
-            timeline[date_key]["count"] += 1
-    
-    timeline_list = sorted(timeline.values(), key=lambda x: x["date"])
-    
-    # Top doadores
-    donor_totals = {}
-    for pledge in pledges:
-        donor_id = pledge.get("user_id")
-        if donor_id not in donor_totals:
-            donor_totals[donor_id] = {"user_id": donor_id, "total_brl": 0, "count": 0}
-        donor_totals[donor_id]["total_brl"] += pledge.get("valor_brl", 0)
-        donor_totals[donor_id]["count"] += 1
-    
-    top_donors = sorted(donor_totals.values(), key=lambda x: x["total_brl"], reverse=True)[:10]
-    
-    # Enriquecer top doadores com dados do usuário
-    for donor in top_donors:
-        user_doc = await db.users.find_one({"id": donor["user_id"]}, {"_id": 0, "email": 1, "name": 1, "reputation_level": 1})
-        if user_doc:
-            donor["email"] = user_doc.get("email", "")
-            donor["name"] = user_doc.get("name", "")
-            donor["reputation_level"] = user_doc.get("reputation_level", "standard")
-    
-    # Por campanha
-    by_campaign = []
-    for campaign in campaigns:
-        campaign_pledges = [p for p in pledges if p.get("campaign_id") == campaign["id"]]
-        work = next((w for w in works if w["id"] == campaign.get("work_id")), None)
-        by_campaign.append({
-            "campaign_id": campaign["id"],
-            "work_title": work.get("titulo", "") if work else "",
-            "status": campaign.get("status"),
-            "meta_brl": campaign.get("meta_brl", 0),
-            "raised_brl": sum(p.get("valor_brl", 0) for p in campaign_pledges),
-            "donors_count": len(set(p.get("user_id") for p in campaign_pledges)),
-            "progress_percent": round(
-                sum(p.get("valor_brl", 0) for p in campaign_pledges) / campaign.get("meta_brl", 1) * 100, 1
-            ) if campaign.get("meta_brl") else 0
-        })
-    
-    # Por categoria
-    category_stats = {}
-    for work in works:
-        cat = work.get("categoria", "Outros")
-        if cat not in category_stats:
-            category_stats[cat] = {"category": cat, "works_count": 0, "raised_brl": 0}
-        category_stats[cat]["works_count"] += 1
-        
-        work_campaigns = [c for c in campaigns if c.get("work_id") == work["id"]]
-        for camp in work_campaigns:
-            camp_pledges = [p for p in pledges if p.get("campaign_id") == camp["id"]]
-            category_stats[cat]["raised_brl"] += sum(p.get("valor_brl", 0) for p in camp_pledges)
+    summary = _calculate_summary(pledges, campaigns)
+    timeline = _build_timeline(pledges)
+    top_donors = await _get_top_donors(pledges)
+    by_campaign = _aggregate_by_campaign(campaigns, pledges, works)
+    by_category = _aggregate_by_category(works, campaigns, pledges)
     
     return {
-        "summary": {
-            "total_raised_brl": total_raised,
-            "total_donors": unique_donors,
-            "total_donations": len(pledges),
-            "active_campaigns": active_campaigns,
-            "completed_campaigns": completed_campaigns,
-            "average_donation_brl": avg_donation
-        },
-        "timeline": timeline_list[-30:],  # Últimos 30 pontos
+        "summary": summary,
+        "timeline": timeline[-30:],
         "top_donors": top_donors,
         "by_campaign": by_campaign,
-        "by_category": list(category_stats.values())
+        "by_category": by_category
     }
 
 @router.get(

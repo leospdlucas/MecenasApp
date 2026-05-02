@@ -1105,6 +1105,113 @@ async def notify_followers_new_work(author_id: str, work_id: str, work_title: st
 
 
 # ============== AUTHOR METRICS/ANALYTICS ENDPOINTS ==============
+def _calculate_summary(pledges: list, campaigns: list) -> dict:
+    """Sumário agregado de doações e campanhas."""
+    total_raised_brl = sum(p.get("valor_brl", 0) for p in pledges)
+    total_donors = len({p.get("user_id") for p in pledges if p.get("user_id")})
+    total_donations = len(pledges)
+    active_campaigns = sum(1 for c in campaigns if c.get("status") == "ACTIVE")
+    completed_campaigns = sum(1 for c in campaigns if c.get("status") in ("COMPLETED", "FINISHED", "ENDED"))
+    avg = round(total_raised_brl / total_donations) if total_donations else 0
+    return {
+        "total_raised_brl": total_raised_brl,
+        "total_donors": total_donors,
+        "total_donations": total_donations,
+        "active_campaigns": active_campaigns,
+        "completed_campaigns": completed_campaigns,
+        "average_donation_brl": avg,
+    }
+
+
+def _build_timeline(pledges: list) -> list:
+    """Constrói timeline diária ordenada de doações."""
+    by_date: Dict[str, Dict[str, int]] = {}
+    for p in pledges:
+        created = p.get("created_at")
+        if not created:
+            continue
+        date_str = created[:10] if isinstance(created, str) else created.date().isoformat()
+        entry = by_date.setdefault(date_str, {"amount_brl": 0, "count": 0})
+        entry["amount_brl"] += p.get("valor_brl", 0)
+        entry["count"] += 1
+    return [{"date": d, **v} for d, v in sorted(by_date.items())]
+
+
+async def _get_top_donors(pledges: list, limit: int = 10) -> list:
+    """Top apoiadores por valor doado."""
+    by_user: Dict[str, Dict[str, Any]] = {}
+    for p in pledges:
+        uid = p.get("user_id")
+        if not uid:
+            continue
+        entry = by_user.setdefault(uid, {"user_id": uid, "total_brl": 0, "count": 0})
+        entry["total_brl"] += p.get("valor_brl", 0)
+        entry["count"] += 1
+    
+    top = sorted(by_user.values(), key=lambda x: x["total_brl"], reverse=True)[:limit]
+    for donor in top:
+        user_doc = await db.users.find_one(
+            {"id": donor["user_id"]},
+            {"_id": 0, "name": 1, "email": 1, "reputation_level": 1}
+        )
+        if user_doc:
+            donor["name"] = user_doc.get("name")
+            donor["email"] = user_doc.get("email")
+            donor["reputation_level"] = user_doc.get("reputation_level", "standard")
+    return top
+
+
+def _aggregate_by_campaign(campaigns: list, pledges: list, works: list) -> list:
+    """Métricas por campanha."""
+    works_by_id = {w["id"]: w for w in works}
+    result = []
+    for c in campaigns:
+        cid = c.get("id")
+        c_pledges = [p for p in pledges if p.get("campaign_id") == cid]
+        raised = sum(p.get("valor_brl", 0) for p in c_pledges)
+        donors = len({p.get("user_id") for p in c_pledges if p.get("user_id")})
+        meta = c.get("meta_brl", 0)
+        progress = round(raised / meta * 100, 1) if meta else 0
+        work = works_by_id.get(c.get("work_id"), {})
+        result.append({
+            "campaign_id": cid,
+            "work_title": work.get("titulo", "Campanha"),
+            "status": c.get("status", "UNKNOWN"),
+            "meta_brl": meta,
+            "raised_brl": raised,
+            "donors_count": donors,
+            "progress_percent": progress,
+        })
+    result.sort(key=lambda x: x["raised_brl"], reverse=True)
+    return result
+
+
+def _aggregate_by_category(works: list, campaigns: list, pledges: list) -> list:
+    """Agrega métricas por categoria cultural."""
+    pledges_by_campaign: Dict[str, int] = {}
+    for p in pledges:
+        cid = p.get("campaign_id")
+        if cid:
+            pledges_by_campaign[cid] = pledges_by_campaign.get(cid, 0) + p.get("valor_brl", 0)
+    
+    raised_by_work: Dict[str, int] = {}
+    for c in campaigns:
+        wid = c.get("work_id")
+        if wid:
+            raised_by_work[wid] = raised_by_work.get(wid, 0) + pledges_by_campaign.get(c.get("id"), 0)
+    
+    by_cat: Dict[str, Dict[str, Any]] = {}
+    for w in works:
+        cat_key = w.get("categoria")
+        if not cat_key:
+            continue
+        cat_name = CATEGORIES.get(cat_key, {}).get("name", cat_key)
+        entry = by_cat.setdefault(cat_name, {"category": cat_name, "works_count": 0, "raised_brl": 0})
+        entry["works_count"] += 1
+        entry["raised_brl"] += raised_by_work.get(w.get("id"), 0)
+    return sorted(by_cat.values(), key=lambda x: x["raised_brl"], reverse=True)
+
+
 @router.get(
     "/author/metrics",
     tags=["Autor", "Métricas"],

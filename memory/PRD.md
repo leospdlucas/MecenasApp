@@ -68,6 +68,20 @@ Plataforma de crowdfunding cultural com classificação granular de projetos, bu
 - **Tests datetime**: `datetime.now()` → `datetime.now(timezone.utc)` em `test_demos_chat_lives.py` e `test_p1_p2_p3_features.py`
 - **Tradução PT-BR**: 152 mensagens `HTTPException detail` traduzidas de inglês para português em todos os routers (auth, works, campaigns, users, social, galleries, subgoals)
 
+## Feature: Atualizações da Campanha (Campaign Updates) - Feb 2026
+- **Backend**: novo router `/app/backend/routes/campaign_updates.py` com CRUD completo:
+  - `POST /api/campaigns/{id}/updates` (201) - autor publica
+  - `GET /api/campaigns/{id}/updates` - lista pública
+  - `PATCH /api/updates/{id}` - autor edita
+  - `DELETE /api/updates/{id}` - autor deleta
+- **Notificações**: apoiadores com status=PAID recebem notificação in-app + email (via Resend respeitando `email_preferences.email_campaign_update`)
+- **Email**: template `send_campaign_update_notification` em `email_service.py`
+- **Frontend**: componente `components/CampaignUpdates.js` integrado à aba "Atualizações" em `WorkDetail.js`
+  - Lista cards com título, data PT-BR, conteúdo e imagem opcional
+  - Botão "Nova atualização" visível só para o autor
+  - Edit/Delete inline só para o autor
+- **Testes**: 16 testes pytest em `/app/backend/tests/test_campaign_updates.py` (100% pass)
+
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)
 - reader@test.com / Test1234! (READER)

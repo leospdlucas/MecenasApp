@@ -12,10 +12,7 @@
   - Aumenta confiança, reduz fraude
 
 ## 🚀 Engajamento e sustentabilidade
-- **C) Updates / Atualizações da Campanha** ⭐ alto impacto, baixo esforço
-  - Timeline pública de novidades por campanha
-  - Notificação por email aos seguidores via Resend (já integrado)
-  - Estimativa: 1-2h
+- ~~**C) Updates / Atualizações da Campanha**~~ ✅ IMPLEMENTADO (Feb 2026)
 
 - **D) Doação Recorrente Mensal ("Padrinho do Artista")**
   - Modelo Patreon: apoiador doa R$ 5-50/mês para autor favorito

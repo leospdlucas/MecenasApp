@@ -109,6 +109,7 @@ async def list_campaign_updates(campaign_id: str):
 
 @router.post(
     "/campaigns/{campaign_id}/updates",
+    status_code=201,
     tags=["Atualizações"],
     summary="Publicar Atualização da Campanha",
     description="Autor publica uma nova atualização; apoiadores recebem notificação + e-mail"
@@ -123,6 +124,9 @@ async def create_campaign_update(
     if not user:
         raise HTTPException(status_code=401, detail="Login necessário")
 
+    if not payload.title.strip() or not payload.content.strip():
+        raise HTTPException(status_code=400, detail="Título e conteúdo são obrigatórios")
+
     campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
     if not campaign:
         raise HTTPException(status_code=404, detail="Campanha não encontrada")
@@ -132,9 +136,6 @@ async def create_campaign_update(
         raise HTTPException(status_code=404, detail="Obra não encontrada")
     if work["author_id"] != user.id:
         raise HTTPException(status_code=403, detail="Apenas o autor pode publicar atualizações")
-
-    if not payload.title.strip() or not payload.content.strip():
-        raise HTTPException(status_code=400, detail="Título e conteúdo são obrigatórios")
 
     update = CampaignUpdate(
         campaign_id=campaign_id,

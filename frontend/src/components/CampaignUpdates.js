@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Megaphone, Plus, Trash2, Pencil, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../api/mecenas';
@@ -43,6 +43,9 @@ const UpdateForm = ({ open, onOpenChange, onSubmit, initial, loading }) => {
       <DialogContent className="max-w-lg" data-testid="update-form-dialog">
         <DialogHeader>
           <DialogTitle>{initial ? 'Editar atualização' : 'Nova atualização da campanha'}</DialogTitle>
+          <DialogDescription>
+            Compartilhe novidades, bastidores ou marcos do projeto com seus apoiadores.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="space-y-2">

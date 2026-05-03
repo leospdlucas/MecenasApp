@@ -5,7 +5,7 @@ import logging
 
 from database import db, client
 from routes import auth, works, campaigns, users, social
-from routes import galleries, subgoals
+from routes import galleries, subgoals, campaign_updates
 
 # Logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -37,6 +37,7 @@ api_router.include_router(users.router, tags=["Usuarios"])
 api_router.include_router(social.router, tags=["Social"])
 api_router.include_router(galleries.router, tags=["Galerias"])
 api_router.include_router(subgoals.router, tags=["Sub-Metas"])
+api_router.include_router(campaign_updates.router, tags=["Atualizações da Campanha"])
 
 # Include main router in app
 app.include_router(api_router)

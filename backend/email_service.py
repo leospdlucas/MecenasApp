@@ -343,3 +343,40 @@ async def send_new_offer_notification(
         subject=f"🤝 Nova proposta: {value_formatted} para {work_title}",
         html_content=get_base_template(content, "Nova Proposta")
     )
+
+
+
+async def send_campaign_update_notification(
+    to_email: str,
+    author_name: str,
+    update_title: str,
+    work_title: str,
+    work_id: str,
+) -> dict:
+    """Notifica apoiador sobre nova atualização publicada pelo autor."""
+    content = f"""
+    <h2 style="color: #1f2937; margin: 0 0 20px 0;">Nova atualização! 📣</h2>
+    <p style="color: #4b5563; line-height: 1.6;">
+        <strong>{author_name}</strong> publicou uma nova atualização na campanha
+        de <strong>"{work_title}"</strong>:
+    </p>
+    <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #7c3aed;">
+        <h3 style="color: #7c3aed; margin: 0 0 8px 0;">{update_title}</h3>
+        <p style="color: #6b7280; font-size: 14px; margin: 0;">Acesse o projeto para ler a atualização completa.</p>
+    </div>
+    <div style="text-align: center; margin: 30px 0;">
+        <a href="https://mecenas.app/works/{work_id}?tab=updates"
+           style="background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%); color: #ffffff; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+            Ver Atualização
+        </a>
+    </div>
+    <p style="color: #9ca3af; font-size: 13px; text-align: center; margin-top: 20px;">
+        Você recebeu este e-mail porque apoiou esta campanha no Mecenas.
+    </p>
+    """
+
+    return await send_email(
+        to_email=to_email,
+        subject=f"📣 Nova atualização: {update_title}",
+        html_content=get_base_template(content, "Nova Atualização")
+    )

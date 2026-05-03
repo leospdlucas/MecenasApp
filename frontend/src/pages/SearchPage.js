@@ -105,7 +105,7 @@ const SearchPage = () => {
     if (filters.q || filters.categoria || filters.has_campaign) {
       handleSearch();
     }
-  }, []);// eslint-disable-line
+  }, []);
 
   useEffect(() => {
     if (filters.categoria) {

@@ -397,6 +397,7 @@ class EmailNotificationPreferences(BaseModel):
     email_new_message: bool = True
     email_donation_received: bool = True
     email_campaign_milestone: bool = True
+    email_campaign_update: bool = True
     email_live_reminder: bool = True
     email_new_offer: bool = True
 

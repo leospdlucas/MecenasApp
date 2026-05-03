@@ -16,6 +16,7 @@ import FollowButton from '../components/FollowButton';
 import CommentsSection from '../components/CommentsSection';
 import ShareButton from '../components/ShareButton';
 import CampaignGoals from '../components/CampaignGoals';
+import CampaignUpdates from '../components/CampaignUpdates';
 import axios from 'axios';
 
 const WorkDetail = () => {
@@ -259,7 +260,11 @@ const WorkDetail = () => {
                   )}
                 </TabsContent>
                 <TabsContent value="updates">
-                  <p className="text-gray-500 text-center py-8">Nenhuma atualização ainda.</p>
+                  <CampaignUpdates
+                    campaignId={campaign?.id}
+                    workAuthorId={work?.autor?.id}
+                    currentUser={user}
+                  />
                 </TabsContent>
                 <TabsContent value="backers">
                   <p className="text-gray-500 text-center py-8">{backersCount} apoiadores</p>

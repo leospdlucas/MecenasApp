@@ -22,6 +22,9 @@ import GamificationPage from './pages/GamificationPage';
 import FacetedSearchPage from './pages/FacetedSearchPage';
 import AuthorReportsPage from './pages/AuthorReportsPage';
 import GalleriesPage from './pages/GalleriesPage';
+import AuthorPublicProfile from './pages/AuthorPublicProfile';
+import MyTiersPage from './pages/MyTiersPage';
+import MySponsorshipsPage from './pages/MySponsorshipsPage';
 import { Toaster } from 'sonner';
 import './App.css';
 
@@ -63,6 +66,14 @@ function AppRouter() {
           <Route path="/partner/dashboard" element={<ProtectedRoute roles={['PARTNER']}><PartnerDashboard /></ProtectedRoute>} />
           <Route path="/sponsor/dashboard" element={<ProtectedRoute><SponsorDashboard /></ProtectedRoute>} />
           <Route path="/admin/dashboard" element={<ProtectedRoute roles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+
+          {/* Patronagem (Padrinho do Artista) */}
+          <Route path="/dashboard/tiers" element={<ProtectedRoute roles={['AUTHOR']}><MyTiersPage /></ProtectedRoute>} />
+          <Route path="/dashboard/my-patrons" element={<ProtectedRoute roles={['AUTHOR']}><MyTiersPage /></ProtectedRoute>} />
+          <Route path="/dashboard/sponsorships" element={<ProtectedRoute><MySponsorshipsPage /></ProtectedRoute>} />
+
+          {/* Perfil público estilo Instagram (deve vir por último para não capturar outras rotas) */}
+          <Route path="/:atHandle" element={<AuthorPublicProfile />} />
         </Routes>
       </main>
     </>

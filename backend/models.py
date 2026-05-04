@@ -75,6 +75,9 @@ class NotificationType(str, Enum):
     LIVE_SCHEDULED = "live_scheduled"
     KYC_APPROVED = "kyc_approved"
     KYC_REJECTED = "kyc_rejected"
+    NEW_SPONSOR = "new_sponsor"
+    SPONSORSHIP_PAYMENT = "sponsorship_payment"
+    SPONSORSHIP_CANCELED = "sponsorship_canceled"
 
 # ============== CATEGORIES ==============
 CATEGORIES = {
@@ -230,6 +233,12 @@ class User(BaseModel):
     sponsor_preferences: Dict[str, Any] = {}
     plan_type: str = "free"
     plan_expires_at: Optional[datetime] = None
+    handle: Optional[str] = None  # slug único para perfil público (/@handle)
+    bio: Optional[str] = None
+    avatar_url: Optional[str] = None
+    cover_url: Optional[str] = None
+    social_links: Dict[str, str] = {}  # ex: {"instagram": "...", "youtube": "..."}
+    stripe_customer_id: Optional[str] = None  # criado lazy ao 1º checkout
 
 class Work(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -400,6 +409,85 @@ class EmailNotificationPreferences(BaseModel):
     email_campaign_update: bool = True
     email_live_reminder: bool = True
     email_new_offer: bool = True
+    email_new_sponsor: bool = True
+
+
+# ============== SPONSORSHIP (Padrinho do Artista) ==============
+class SponsorshipStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    CANCELED = "CANCELED"
+    PAST_DUE = "PAST_DUE"
+    PAUSED = "PAUSED"
+    INCOMPLETE = "INCOMPLETE"
+
+
+class SponsorshipTier(BaseModel):
+    """Tier de patronagem definido pelo autor."""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    author_id: str
+    name: str  # ex: "Apoiador Bronze"
+    price_brl_monthly: int  # em centavos (R$ 25 = 2500)
+    description: str
+    perks: List[str] = []  # lista de recompensas
+    is_active: bool = True
+    stripe_price_id: Optional[str] = None
+    sort_order: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class SponsorshipTierCreate(BaseModel):
+    name: str
+    price_brl_monthly: int
+    description: str
+    perks: List[str] = []
+    sort_order: int = 0
+
+
+class SponsorshipTierEdit(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    perks: Optional[List[str]] = None
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+
+class Sponsorship(BaseModel):
+    """Patronagem ativa: sponsor doa mensalmente para autor (ou campanha)."""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    sponsor_id: str
+    author_id: str
+    tier_id: str
+    campaign_id: Optional[str] = None  # se vinculado a campanha específica
+    amount_brl_monthly: int  # snapshot do tier no momento da assinatura
+    stripe_subscription_id: Optional[str] = None
+    stripe_customer_id: Optional[str] = None
+    status: SponsorshipStatus = SponsorshipStatus.INCOMPLETE
+    started_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    canceled_at: Optional[datetime] = None
+    current_period_end: Optional[datetime] = None
+    total_paid_brl: int = 0
+
+
+class SponsorshipPayment(BaseModel):
+    """Histórico de pagamentos mensais de uma patronagem."""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    sponsorship_id: str
+    sponsor_id: str
+    author_id: str
+    amount_brl: int
+    status: str = "PAID"  # PAID, FAILED
+    stripe_invoice_id: Optional[str] = None
+    paid_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class SponsorshipCheckoutRequest(BaseModel):
+    tier_id: str
+    campaign_id: Optional[str] = None
+    origin_url: str  # frontend window.location.origin
+
+
+class HandleUpdateRequest(BaseModel):
+    handle: str
 
 # ============== ACHIEVEMENTS ==============
 ACHIEVEMENTS = {

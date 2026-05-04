@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { Button } from '../ui/button';
-import { User, LogOut, LayoutDashboard, MessageCircle, Sparkles, Shield, Trophy } from 'lucide-react';
+import { User, LogOut, LayoutDashboard, MessageCircle, Sparkles, Shield, Trophy, Heart } from 'lucide-react';
 
 export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogout }) => (
   <DropdownMenu>
@@ -22,10 +22,16 @@ export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogou
       <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
       <DropdownMenuSeparator />
       {isAuthor && isAuthor() && (
-        <DropdownMenuItem onClick={() => navigate('/author/dashboard')} data-testid="menu-author-dashboard">
-          <LayoutDashboard className="w-4 h-4 mr-2" />
-          Dashboard Autor
-        </DropdownMenuItem>
+        <>
+          <DropdownMenuItem onClick={() => navigate('/author/dashboard')} data-testid="menu-author-dashboard">
+            <LayoutDashboard className="w-4 h-4 mr-2" />
+            Dashboard Autor
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate('/dashboard/tiers')} data-testid="menu-tiers">
+            <Heart className="w-4 h-4 mr-2" />
+            Padrinhos & Tiers
+          </DropdownMenuItem>
+        </>
       )}
       {isPartner && isPartner() && (
         <DropdownMenuItem onClick={() => navigate('/partner/dashboard')} data-testid="menu-partner-dashboard">
@@ -36,6 +42,10 @@ export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogou
       <DropdownMenuItem onClick={() => navigate('/sponsor/dashboard')} data-testid="menu-sponsor-dashboard">
         <LayoutDashboard className="w-4 h-4 mr-2" />
         Dashboard Patrocinador
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => navigate('/dashboard/sponsorships')} data-testid="menu-sponsorships">
+        <Heart className="w-4 h-4 mr-2" />
+        Minhas patronagens
       </DropdownMenuItem>
       {isAdmin && isAdmin() && (
         <DropdownMenuItem onClick={() => navigate('/admin/dashboard')} className="text-red-600" data-testid="menu-admin-dashboard">

@@ -82,6 +82,35 @@ Plataforma de crowdfunding cultural com classificação granular de projetos, bu
   - Edit/Delete inline só para o autor
 - **Testes**: 16 testes pytest em `/app/backend/tests/test_campaign_updates.py` (100% pass)
 
+## Feature: Padrinho do Artista (Doação Recorrente) - Feb 2026
+- **Backend**: novo router `routes/sponsorships.py` com fluxo completo:
+  - `POST /api/me/tiers` (201) — autor cria tier mensal (gera Stripe Price)
+  - `GET /api/authors/{id}/tiers` — lista pública
+  - `PATCH /api/me/tiers/{id}` — edita
+  - `DELETE /api/me/tiers/{id}` — desativa + cancela patronagens ativas
+  - `POST /api/sponsorships/checkout` — sponsor inicia (mode=subscription)
+  - `GET /api/sponsorships/me` — patronagens do sponsor
+  - `DELETE /api/sponsorships/{id}` — sponsor cancela (cancel_at_period_end)
+  - `GET /api/me/sponsors` — autor vê seus padrinhos
+  - `GET /api/me/sponsorship-stats` — MRR, ARR, total recebido
+  - `POST /api/webhooks/stripe-subscriptions` — handler de invoice.paid + lifecycle
+- **Modelos**: `SponsorshipTier`, `Sponsorship`, `SponsorshipPayment` em `models.py`
+- **Frontend**: 3 páginas + 2 componentes: `MyTiersPage`, `MySponsorshipsPage`, `TierCard`, `TierEditor`
+- **STRIPE_DEV_MODE**: detecta chave mockada (`sk_test_emergent`) e simula price/customer/subscription IDs (ativação imediata em vez de redirect Stripe). Em produção, basta trocar por uma chave real do Stripe e o código real é ativado automaticamente.
+- **Testes**: 31 testes pytest em `/app/backend/tests/test_sponsorships.py` (100% pass)
+
+## Feature: Perfil Público do Autor (Estilo Instagram) - Feb 2026
+- **Backend**: novo router `routes/profiles.py`:
+  - `GET /api/handle/check?handle=` — checa disponibilidade
+  - `PATCH /api/me/handle` — define/altera handle (regex, reservados, conflito)
+  - `POST /api/me/handle/auto` — gera automaticamente do email/nome
+  - `GET /api/profiles/by-handle/{handle}` — perfil público completo (user, works, tiers, stats, recent_updates)
+  - `PATCH /api/me/profile` — edita bio, avatar_url, cover_url, social_links
+- **User schema**: novos campos `handle`, `bio`, `avatar_url`, `cover_url`, `social_links`, `stripe_customer_id`
+- **Frontend**: página `/app/frontend/src/pages/AuthorPublicProfile.js` na URL `/@handle` com cover gradient, avatar, bio, badges (Verificado/Reputação), stats (obras, seguidores, arrecadado, padrinhos), seção "Apoie mensalmente" com tiers, grid de obras, timeline de updates recentes
+- **Roteamento**: `App.js` usa `path="/:atHandle"` parseado no componente para suportar `@` na URL (React Router v7)
+- **Testes**: 23 testes pytest em `/app/backend/tests/test_profiles.py` (100% pass)
+
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)
 - reader@test.com / Test1234! (READER)

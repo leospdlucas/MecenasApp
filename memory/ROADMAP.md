@@ -14,7 +14,9 @@
 ## 🚀 Engajamento e sustentabilidade
 - ~~**C) Updates / Atualizações da Campanha**~~ ✅ IMPLEMENTADO (Feb 2026)
 
-- **D) Doação Recorrente Mensal ("Padrinho do Artista")**
+- ~~**D) Doação Recorrente Mensal ("Padrinho do Artista")**~~ ✅ IMPLEMENTADO (Feb 2026)
+
+- **E) Q&A público nos projetos**
   - Modelo Patreon: apoiador doa R$ 5-50/mês para autor favorito
   - Stripe Subscriptions já configurado (só ativar no frontend)
   - Receita recorrente + churn reduzido
@@ -25,7 +27,9 @@
   - Reduz ansiedade pré-doação
 
 ## 📈 Crescimento e descoberta
-- **F) Perfil público do autor (landing page)**
+- ~~**F) Perfil público do autor (landing page)**~~ ✅ IMPLEMENTADO (Feb 2026)
+
+- **G) Sistema "Convide um Amigo" / Embaixadores**
   - URL: `/@nome-autor` mostra obras, conquistas, total arrecadado, timeline
   - SEO + compartilhamento social
   - Dados já existem: works, campaigns, achievements, reputação

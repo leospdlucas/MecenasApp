@@ -125,7 +125,7 @@ async def edit_tier(
     "/me/tiers/{tier_id}",
     tags=["Patronagem"],
     summary="Desativar Tier",
-    description="Desativa o tier (não deleta para preservar histórico de patronagens existentes)"
+    description="Desativa o tier (não deleta para preservar histórico). Padrinhos ativos continuam até o fim do ciclo."
 )
 async def deactivate_tier(
     tier_id: str,
@@ -140,7 +140,31 @@ async def deactivate_tier(
         raise HTTPException(status_code=403, detail="Apenas o autor pode desativar")
 
     await db.sponsorship_tiers.update_one({"id": tier_id}, {"$set": {"is_active": False}})
-    return {"ok": True}
+
+    # Cancela patronagens ativas que dependem deste tier
+    active_subs = await db.sponsorships.find(
+        {"tier_id": tier_id, "status": SponsorshipStatus.ACTIVE.value},
+        {"_id": 0, "id": 1, "stripe_subscription_id": 1}
+    ).to_list(1000)
+    canceled = 0
+    for sub in active_subs:
+        if sub.get("stripe_subscription_id") and not STRIPE_DEV_MODE:
+            try:
+                stripe.Subscription.modify(
+                    sub["stripe_subscription_id"], cancel_at_period_end=True
+                )
+            except stripe.error.StripeError as e:
+                logger.error(f"Stripe cancel on tier deactivation failed: {e}")
+        await db.sponsorships.update_one(
+            {"id": sub["id"]},
+            {"$set": {
+                "status": SponsorshipStatus.CANCELED.value,
+                "canceled_at": datetime.now(timezone.utc).isoformat(),
+            }}
+        )
+        canceled += 1
+
+    return {"ok": True, "canceled_sponsorships": canceled}
 
 
 # ============== SPONSORSHIP CHECKOUT ==============

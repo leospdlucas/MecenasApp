@@ -101,7 +101,7 @@ export const ShareProfileButton = ({ handle, authorName }) => {
             <DialogDescription>
               {user
                 ? 'Quando alguém apoiar via seu link, você ganha a conquista "Embaixador" 🎉'
-                : 'Ajude a divulgar artistas brasileiros'}
+                : '💡 Faça login para ganhar pontos e a conquista "Embaixador" quando amigos apoiarem via seu link'}
             </DialogDescription>
           </DialogHeader>
 

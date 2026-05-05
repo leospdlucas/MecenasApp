@@ -111,6 +111,25 @@ Plataforma de crowdfunding cultural com classificação granular de projetos, bu
 - **Roteamento**: `App.js` usa `path="/:atHandle"` parseado no componente para suportar `@` na URL (React Router v7)
 - **Testes**: 23 testes pytest em `/app/backend/tests/test_profiles.py` (100% pass)
 
+## Feature: Convide um Amigo + Share Profile (Embaixadores) - Feb 2026
+- **Backend**: novo router `routes/referrals.py`:
+  - `GET /api/me/referral-code` — retorna/gera código único (8 chars lowercase)
+  - `POST /api/referrals/track` — público, valida código e retorna referrer_id
+  - `GET /api/referrals/me` — lista de convidados + hydrate do referred_user
+  - `GET /api/referrals/stats` — {code, total_invited, total_converted, conversion_rate, total_generated_brl}
+- **Hooks de conversão**:
+  - `auth.py` register: cria `db.referrals` com status=PENDING se `referral_code` passado no payload
+  - `campaigns.py` webhook Stripe (pledge PAID): se paid_count==1 → converte referral
+  - `sponsorships.py` dev_mode checkout: se prior_paid==0 e prior_sponsor==1 → converte referral
+- **Achievements novos**: `ambassador` (1 convertido) e `super_ambassador` (10 convertidos) em `models.py`
+- **Frontend**:
+  - `components/ShareProfileButton.js` — dialog com link UTM + WhatsApp/Twitter/Facebook (integrado ao AuthorPublicProfile)
+  - `lib/referralTracking.js` — captura `?ref=<code>` no App boot e salva em localStorage
+  - `context/AuthContext.js` — registerOAuth lê localStorage e inclui `referral_code`+`source_handle` no signup
+  - `pages/InvitesPage.js` — dashboard `/dashboard/invites`: link pessoal (root + `/@handle`), 4 stats cards, lista de convidados
+  - UserMenu: novo item "Convide um amigo"
+- **Testes**: 16 testes pytest em `/app/backend/tests/test_referrals.py` (100% pass)
+
 ## Credenciais de Teste
 - author2@test.com / Test1234! (AUTHOR)
 - reader@test.com / Test1234! (READER)

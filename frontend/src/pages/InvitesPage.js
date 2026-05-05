@@ -50,13 +50,18 @@ const InvitesPage = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  const inviteLink = stats?.referral_code
+  const inviteLinkRoot = stats?.referral_code
     ? `${window.location.origin}/?ref=${stats.referral_code}&utm_source=referral&utm_medium=invite-page`
     : '';
 
-  const handleCopy = async () => {
+  const authorHandle = user?.handle;
+  const inviteLinkProfile = stats?.referral_code && authorHandle
+    ? `${window.location.origin}/@${authorHandle}?ref=${stats.referral_code}&utm_source=referral&utm_medium=invite-page`
+    : '';
+
+  const handleCopy = async (link) => {
     try {
-      await navigator.clipboard.writeText(inviteLink);
+      await navigator.clipboard.writeText(link);
       setCopied(true);
       toast.success('Link copiado!');
       setTimeout(() => setCopied(false), 2500);
@@ -92,12 +97,29 @@ const InvitesPage = () => {
             <span className="font-semibold text-purple-900">Seu link pessoal</span>
           </div>
           <div className="flex gap-2">
-            <Input value={inviteLink} readOnly className="font-mono text-sm" data-testid="invite-link-input" />
-            <Button onClick={handleCopy} variant="default" data-testid="copy-invite-link-btn">
+            <Input value={inviteLinkRoot} readOnly className="font-mono text-sm" data-testid="invite-link-input" />
+            <Button onClick={() => handleCopy(inviteLinkRoot)} variant="default" data-testid="copy-invite-link-btn">
               {copied ? <Check className="w-4 h-4 mr-1" /> : <Copy className="w-4 h-4 mr-1" />}
               {copied ? 'Copiado' : 'Copiar'}
             </Button>
           </div>
+
+          {inviteLinkProfile && (
+            <>
+              <div className="flex items-center gap-2 pt-3 border-t">
+                <Share2 className="w-5 h-5 text-purple-600" />
+                <span className="font-semibold text-purple-900">Link do seu perfil público</span>
+              </div>
+              <div className="flex gap-2">
+                <Input value={inviteLinkProfile} readOnly className="font-mono text-sm" data-testid="invite-profile-link-input" />
+                <Button onClick={() => handleCopy(inviteLinkProfile)} variant="outline" data-testid="copy-invite-profile-link-btn">
+                  <Copy className="w-4 h-4 mr-1" />
+                  Copiar
+                </Button>
+              </div>
+            </>
+          )}
+
           <p className="text-xs text-gray-600">
             Quando alguém se cadastrar via seu link e fizer sua primeira doação ou assinar uma patronagem, você é
             premiado com pontos de reputação e uma conquista especial.

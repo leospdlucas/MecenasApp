@@ -29,7 +29,9 @@
 ## 📈 Crescimento e descoberta
 - ~~**F) Perfil público do autor (landing page)**~~ ✅ IMPLEMENTADO (Feb 2026)
 
-- **G) Sistema "Convide um Amigo" / Embaixadores**
+- ~~**G) Sistema "Convide um Amigo" / Embaixadores**~~ ✅ IMPLEMENTADO (Feb 2026) — inclui ShareProfileButton com UTM tracking + link captura `?ref=` + conversão ao 1º pledge/sponsorship + achievements ambassador/super_ambassador
+
+- **H) Newsletter semanal automatizada**
   - URL: `/@nome-autor` mostra obras, conquistas, total arrecadado, timeline
   - SEO + compartilhamento social
   - Dados já existem: works, campaigns, achievements, reputação

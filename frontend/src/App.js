@@ -25,8 +25,13 @@ import GalleriesPage from './pages/GalleriesPage';
 import AuthorPublicProfile from './pages/AuthorPublicProfile';
 import MyTiersPage from './pages/MyTiersPage';
 import MySponsorshipsPage from './pages/MySponsorshipsPage';
+import InvitesPage from './pages/InvitesPage';
+import { captureReferralFromUrl } from './lib/referralTracking';
 import { Toaster } from 'sonner';
 import './App.css';
+
+// Captura ?ref= da URL assim que o app carrega
+captureReferralFromUrl();
 
 function AppRouter() {
   const location = useLocation();
@@ -71,6 +76,9 @@ function AppRouter() {
           <Route path="/dashboard/tiers" element={<ProtectedRoute roles={['AUTHOR']}><MyTiersPage /></ProtectedRoute>} />
           <Route path="/dashboard/my-patrons" element={<ProtectedRoute roles={['AUTHOR']}><MyTiersPage /></ProtectedRoute>} />
           <Route path="/dashboard/sponsorships" element={<ProtectedRoute><MySponsorshipsPage /></ProtectedRoute>} />
+
+          {/* Convites / Embaixadores */}
+          <Route path="/dashboard/invites" element={<ProtectedRoute><InvitesPage /></ProtectedRoute>} />
 
           {/* Perfil público estilo Instagram (deve vir por último para não capturar outras rotas) */}
           <Route path="/:atHandle" element={<AuthorPublicProfile />} />

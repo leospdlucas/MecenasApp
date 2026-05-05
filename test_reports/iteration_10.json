@@ -1,0 +1,46 @@
+{
+  "summary": "Tested both features end-to-end: (1) ShareProfileButton in AuthorPublicProfile with UTM tracking and (2) Convide um Amigo (Embaixador). Backend: 16/16 pytest cases pass in new test_referrals.py — code generation (8-char lowercase, stable), /referrals/track public (valid/invalid/case-insensitive), register with referral_code creates PENDING doc (invalid code silently skipped, user still created), self-referral blocked, duplicate not created, /referrals/me + /referrals/stats shape+hydration+auth-guards, AND the critical end-to-end conversion: new user signs up with author2's code → logs in → POST /sponsorships/checkout (STRIPE_DEV_MODE=True, instant ACTIVE) → referral flips to CONVERTED with first_donation_amount_brl=20 → author2.unlocked_achievements gains 'ambassador' → stats.total_converted>=1 + total_generated_brl>=20. ACHIEVEMENTS dict also contains 'super_ambassador'. Regression: 99/99 pre-existing tests (sponsorships, profiles, author_metrics, campaign_updates, matching) still pass. Frontend (Playwright): /@author2 guest sees share-profile-btn, dialog opens with copyable link (clean URL, no ?ref=) + WhatsApp/Twitter/X/Facebook buttons; after login (seeded JWT) share link becomes https://.../@author2?ref=omoxc4io&utm_source=referral&utm_medium=share-profile. /dashboard/invites renders invites-page with personal link (utm_medium=invite-page), 4 stat cards (Convidados:8, Converteram:1, Taxa:12.5%, R$ gerados:R$ 20,00), and full list of 8 TEST_ referrals with 1 marked 'Converteu R$ 20,00' and 7 'Pendente'. UserMenu shows menu-invites entry. localStorage correctly captures mecenas_referral_code + mecenas_referral_source when URL contains ?ref=.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/referrals/track", "issue": "Endpoint is a no-op click-tracker (just validates the code). It does NOT persist any click/visit document — visits are only recorded on actual signup. This is by design per the router code but the 'Dedupe by código' comment in docstring may mislead future devs since there is nothing to dedupe."},
+      {"endpoint": "POST /api/auth/register (with referral)", "issue": "referral_code failure swallowed by try/except (logger.warning only). Registration succeeds even with invalid/malformed code — no validation on format. Acceptable UX but no metric for failed-capture."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "InvitesPage", "issues": ["Invite link on /dashboard/invites points to root (/?ref=...) while ShareProfileButton link points to /@handle?ref=.... Both work but the root link has less context for the invitee — consider also exposing the '/@handle' version on InvitesPage for authors."]},
+      {"screen": "ShareProfileButton dialog (guest)", "issues": ["No hint that logging in gives referral credit; a small '💡 Faça login para ganhar a conquista Embaixador' line under the link would improve conversion."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_referrals.py",
+    "/app/test_reports/pytest/pytest_iteration10_referrals.xml"
+  ],
+  "action_items": [
+    "(P3 optional) Expose an /@handle-based invite link on /dashboard/invites alongside the root /?ref= link.",
+    "(P3 optional) Consider rate-limiting /auth/register with referral_code to prevent referral farming (multi-account signups from same IP).",
+    "(P3 optional) Persist /referrals/track events as anonymous click metrics so authors can see ratio clicks→signups→conversions."
+  ],
+  "critical_code_review_comments": [
+    "routes/referrals.py:27-29 _generate_referral_code uses secrets.token_urlsafe(6)[:8] + substitutes _ and - — collision space is reasonable (36^8 ≈ 2.8e12) but 10-retry loop may fail silently if collision persists; HTTP 500 raised, OK.",
+    "routes/referrals.py:168-234 convert_referral_on_first_donation is idempotent via modified_count guard — correct race protection.",
+    "routes/sponsorships.py:265-279 conversion hook only fires when prior_paid==0 and prior_sponsor==1 — this correctly covers the '1st donation/sponsorship' semantic. Edge case: if sponsor cancels+re-subscribes, prior_sponsor==1 again but user is not 'new donor' → still safe because convert_referral_on_first_donation only updates referrals with status=PENDING (already CONVERTED ones are skipped).",
+    "routes/auth.py:111-121 registration hook wraps referral registration in try/except and only logs warning — registration must never fail due to referral, but consider returning a boolean in response so frontend can toast 'Indicação registrada via @author2'.",
+    "auth.py:39-44 UserRegister model exposes referral_code + source_handle to ANY public register request — no abuse protection (e.g., rate limit or CAPTCHA). Low severity for MVP.",
+    "InvitesPage generates invite link at origin '/' instead of '/@handle' — inconsistency with ShareProfileButton UTM (share-profile vs invite-page). Intentional but worth documenting.",
+    "ShareProfileButton guards buildLink to only fetch /me/referral-code when user is truthy — correct avoidance of 401 spam."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_referrals.py (NEW, 16 tests, all pass)"
+  ],
+  "success_rate": {"backend": "100% (16/16 new + 99/99 regression)", "frontend": "100% (share button guest+logged, dialog, UTM link, /dashboard/invites render+stats, UserMenu, localStorage capture)"},
+  "test_credentials": "author2@test.com / Test1234! (AUTHOR, handle=author2, referral_code=omoxc4io) — confirmed working.",
+  "seed_data_creation": "Created 8 TEST_ users via /auth/register with referral_code=omoxc4io during the run (TEST_ref_signup_*, TEST_ref_bad_*, TEST_ref_self_*, TEST_ref_dup_*, TEST_ref_list_*, TEST_ref_convert_*). One of them (TEST_ref_convert_*) completed a R$20 dev-mode sponsorship on author2's first tier — this is the CONVERTED referral. author2 now has 'ambassador' in unlocked_achievements (live). Cleanup advisable: db.users.deleteMany({email:/^TEST_ref_/}) and db.referrals.deleteMany({referrer_id:'<author2_id>', referred_user_id:{$in:[...]}}); or use db.users.deleteMany({email:/TEST_ref.*@mecenas-test\\.com/}).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Feature 'Convide um Amigo' (Embaixadores) + Share Profile button fully working. Key details: (1) GET /api/me/referral-code is auth-required, 8-char lowercase, persistent. (2) /api/referrals/track is public (no auth) — verifies code exists, returns referrer_id. (3) Register with referral_code field creates db.referrals {status:'PENDING'} via register_referral_on_signup; invalid code silently ignored (no error). (4) Conversion fires from TWO hooks: sponsorships dev_mode (prior_paid==0 and prior_sponsor==1) and campaigns.py webhook (paid_count==1). (5) On conversion: referral→CONVERTED, achievement 'ambassador' at count>=1, 'super_ambassador' at count>=10, notification 'ambassador_conversion' sent. (6) Frontend captureReferralFromUrl persists ?ref= to localStorage as mecenas_referral_code + mecenas_referral_source; registerOAuth reads it. InvitesPage is at /dashboard/invites, UserMenu → menu-invites. ShareProfileButton link for logged-in author is /@handle?ref=<code>&utm_source=referral&utm_medium=share-profile.",
+  "rca of the issue": "No bugs identified. All acceptance criteria satisfied. 2 minor 'by-design' notes captured above."
+}

@@ -634,6 +634,21 @@ async def stripe_webhook(payload: dict):
                     for milestone in [25, 50, 75, 100]:
                         if prev_progress < milestone <= progress:
                             await notify_campaign_milestone(pledge["campaign_id"], milestone)
+                
+                # Converte referral se for 1ª doação do usuário
+                try:
+                    from routes.referrals import convert_referral_on_first_donation
+                    paid_count = await db.pledges.count_documents(
+                        {"user_id": pledge["user_id"], "status": "PAID"}
+                    )
+                    if paid_count == 1:
+                        await convert_referral_on_first_donation(
+                            donor_user_id=pledge["user_id"],
+                            pledge_id=pledge["id"],
+                            amount_brl=pledge["valor_brl"],
+                        )
+                except Exception as e:
+                    logger.warning(f"Failed to convert referral: {e}")
     
     return {"ok": True}
 

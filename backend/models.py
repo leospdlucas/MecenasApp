@@ -503,4 +503,6 @@ ACHIEVEMENTS = {
     "verified_identity": {"id": "verified_identity", "name": "Identidade Verificada", "description": "Completou a verificação KYC", "icon": "shield-check", "points": 150, "category": "account"},
     "streak_7": {"id": "streak_7", "name": "Uma Semana Ativa", "description": "7 dias consecutivos de atividade", "icon": "flame", "points": 70, "category": "streak"},
     "streak_30": {"id": "streak_30", "name": "Um Mês Dedicado", "description": "30 dias consecutivos de atividade", "icon": "zap", "points": 300, "category": "streak"},
+    "ambassador": {"id": "ambassador", "name": "Embaixador", "description": "Trouxe seu primeiro amigo que apoiou um projeto", "icon": "share-2", "points": 150, "category": "engagement"},
+    "super_ambassador": {"id": "super_ambassador", "name": "Super Embaixador", "description": "Trouxe 10 amigos que apoiaram projetos", "icon": "megaphone", "points": 500, "category": "engagement"},
 }

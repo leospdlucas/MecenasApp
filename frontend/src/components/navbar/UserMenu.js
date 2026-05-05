@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { Button } from '../ui/button';
-import { User, LogOut, LayoutDashboard, MessageCircle, Sparkles, Shield, Trophy, Heart } from 'lucide-react';
+import { User, LogOut, LayoutDashboard, MessageCircle, Sparkles, Shield, Trophy, Heart, Share2 } from 'lucide-react';
 
 export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogout }) => (
   <DropdownMenu>
@@ -46,6 +46,10 @@ export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogou
       <DropdownMenuItem onClick={() => navigate('/dashboard/sponsorships')} data-testid="menu-sponsorships">
         <Heart className="w-4 h-4 mr-2" />
         Minhas patronagens
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => navigate('/dashboard/invites')} data-testid="menu-invites">
+        <Share2 className="w-4 h-4 mr-2" />
+        Convide um amigo
       </DropdownMenuItem>
       {isAdmin && isAdmin() && (
         <DropdownMenuItem onClick={() => navigate('/admin/dashboard')} className="text-red-600" data-testid="menu-admin-dashboard">

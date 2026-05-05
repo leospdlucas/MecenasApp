@@ -8,6 +8,7 @@ import { ShieldCheck, MapPin, Trophy, Users, DollarSign, Megaphone, ExternalLink
 import { toast } from 'sonner';
 import api from '../api/mecenas';
 import { TierCard } from '../components/TierCard';
+import { ShareProfileButton } from '../components/ShareProfileButton';
 
 const formatBRL = (cents) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
@@ -140,6 +141,10 @@ const AuthorPublicProfile = () => {
               )}
             </div>
             <p className="text-gray-500">@{u.handle}</p>
+          </div>
+
+          <div className="pb-2">
+            <ShareProfileButton handle={u.handle} authorName={u.name} />
           </div>
         </div>
 

@@ -40,6 +40,8 @@ class UserRegister(BaseModel):
     email: str
     password: str
     role: str = "READER"
+    referral_code: Optional[str] = None
+    source_handle: Optional[str] = None
 
 # ============== HELPER FUNCTIONS ==============
 def verify_password(plain_password: str, hashed_password: str) -> bool:

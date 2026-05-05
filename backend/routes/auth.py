@@ -108,6 +108,18 @@ async def register(user_data: UserRegister):
     user_doc = serialize_datetime(user_doc)
     await db.users.insert_one(user_doc)
     
+    # Registra referral se veio via link
+    if user_data.referral_code:
+        try:
+            from routes.referrals import register_referral_on_signup
+            await register_referral_on_signup(
+                referred_user_id=user.id,
+                referral_code=user_data.referral_code,
+                source_handle=user_data.source_handle,
+            )
+        except Exception as e:
+            logger.warning(f"Failed to register referral: {e}")
+    
     # Generate tokens
     access_token = create_access_token(
         data={"sub": user.email, "roles": [r.value for r in user.roles]}

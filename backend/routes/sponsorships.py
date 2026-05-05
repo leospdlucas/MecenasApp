@@ -262,6 +262,21 @@ async def create_sponsorship_checkout(
             link="/dashboard/my-patrons",
             data={"sponsorship_id": sponsorship.id},
         )
+        # Converte referral se for 1ª "doação" do sponsor
+        try:
+            from routes.referrals import convert_referral_on_first_donation
+            prior_paid = await db.pledges.count_documents({"user_id": user.id, "status": "PAID"})
+            prior_sponsor = await db.sponsorships.count_documents(
+                {"sponsor_id": user.id, "status": SponsorshipStatus.ACTIVE.value}
+            )
+            if prior_paid == 0 and prior_sponsor == 1:
+                await convert_referral_on_first_donation(
+                    donor_user_id=user.id,
+                    pledge_id=f"sponsorship:{sponsorship.id}",
+                    amount_brl=tier["price_brl_monthly"],
+                )
+        except Exception as e:
+            logger.warning(f"Failed to convert referral on sponsorship: {e}")
         return {
             "url": f"{success_url}&dev=1",
             "session_id": fake_sub_id,

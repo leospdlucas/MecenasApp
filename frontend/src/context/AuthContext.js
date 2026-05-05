@@ -87,9 +87,25 @@ export const AuthProvider = ({ children }) => {
 
   const registerOAuth = async (email, password, role = 'READER') => {
     try {
+      // Pega referral salvo (se veio via link /@handle?ref=...)
+      let referral = null;
+      try {
+        const { getStoredReferral, clearStoredReferral } = await import('../lib/referralTracking');
+        referral = getStoredReferral();
+        if (referral) clearStoredReferral();
+      } catch {
+        // módulo opcional
+      }
+
+      const payload = { email, password, role };
+      if (referral?.code) {
+        payload.referral_code = referral.code;
+        payload.source_handle = referral.source;
+      }
+
       const response = await axios.post(
         `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'}/api/auth/register`,
-        { email, password, role }
+        payload
       );
 
       const { access_token, refresh_token } = response.data;

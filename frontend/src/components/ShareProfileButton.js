@@ -32,8 +32,9 @@ export const ShareProfileButton = ({ handle, authorName }) => {
       try {
         const { data } = await api.get('/me/referral-code');
         ref = data.code;
-      } catch {
-        // sem código ainda; segue sem
+      } catch (err) {
+        // Ainda sem código (usuário recém criado, falha de rede) — segue sem ref
+        console.warn('Referral code fetch failed:', err?.message);
       }
     }
     const params = new URLSearchParams();
@@ -59,7 +60,8 @@ export const ShareProfileButton = ({ handle, authorName }) => {
       setCopied(true);
       toast.success('Link copiado!');
       setTimeout(() => setCopied(false), 2500);
-    } catch {
+    } catch (err) {
+      console.error('Clipboard write failed:', err);
       toast.error('Falha ao copiar');
     }
   };
@@ -72,8 +74,11 @@ export const ShareProfileButton = ({ handle, authorName }) => {
           text: `Conheça o trabalho de ${authorName} e apoie a arte brasileira`,
           url: link,
         });
-      } catch {
-        // user cancelou — ok
+      } catch (err) {
+        // AbortError é normal (usuário cancelou); outros erros logamos
+        if (err?.name !== 'AbortError') {
+          console.warn('Native share failed:', err);
+        }
       }
     } else {
       handleCopy();

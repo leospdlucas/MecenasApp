@@ -20,6 +20,7 @@ Tests for:
 - GET /manifest.json (PWA)
 """
 import pytest
+import os
 import requests
 import os
 import uuid
@@ -28,11 +29,11 @@ BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
 # Test credentials
 TEST_AUTHOR_EMAIL = "author2@test.com"
-TEST_AUTHOR_PASSWORD = "Test1234!"
+TEST_AUTHOR_PASSWORD = os.getenv("TEST_PASSWORD", "Test1234!")
 TEST_ADMIN_EMAIL = "admin2@test.com"
-TEST_ADMIN_PASSWORD = "Test1234!"
+TEST_ADMIN_PASSWORD = os.getenv("TEST_PASSWORD", "Test1234!")
 TEST_SPONSOR_EMAIL = "testsponsor@mecenas.com"
-TEST_SPONSOR_PASSWORD = "Test1234!"
+TEST_SPONSOR_PASSWORD = os.getenv("TEST_PASSWORD", "Test1234!")
 EXISTING_WORK_ID = "fa97dc0c-8009-4346-b710-872600c2a6aa"
 
 
@@ -70,7 +71,7 @@ class TestAuthentication:
         unique_email = f"test_{uuid.uuid4().hex[:8]}@test.com"
         response = requests.post(f"{BASE_URL}/api/auth/register", json={
             "email": unique_email,
-            "password": "Test1234!",
+            "password": os.getenv("TEST_PASSWORD", "Test1234!"),
             "role": "READER"
         })
         assert response.status_code == 200
@@ -275,7 +276,7 @@ class TestGalleriesDirectory:
         unique_email = f"reader_{uuid.uuid4().hex[:8]}@test.com"
         reg_response = requests.post(f"{BASE_URL}/api/auth/register", json={
             "email": unique_email,
-            "password": "Test1234!",
+            "password": os.getenv("TEST_PASSWORD", "Test1234!"),
             "role": "READER"
         })
         token = reg_response.json().get("access_token")
@@ -382,7 +383,7 @@ class TestRefactoredBackendModules:
         unique_email = f"dbtest_{uuid.uuid4().hex[:8]}@test.com"
         reg_response = requests.post(f"{BASE_URL}/api/auth/register", json={
             "email": unique_email,
-            "password": "Test1234!",
+            "password": os.getenv("TEST_PASSWORD", "Test1234!"),
             "role": "READER"
         })
         assert reg_response.status_code == 200

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -45,14 +45,7 @@ const SponsorDashboard = () => {
   const [saving, setSaving] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState([]);
 
-  useEffect(() => {
-    if (user) {
-      loadDashboard();
-      loadCategories();
-    }
-  }, [user]);
-
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       const response = await sponsorsAPI.getDashboard();
       setDashboardData(response.data);
@@ -68,16 +61,23 @@ const SponsorDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
     try {
       const response = await categoriesAPI.list();
       setCategories(response.data.categories || {});
     } catch (error) {
       console.error('Erro ao carregar categorias:', error);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadDashboard();
+      loadCategories();
+    }
+  }, [user, loadDashboard, loadCategories]);
 
   const handleUpgradeToSponsor = async () => {
     setSaving(true);

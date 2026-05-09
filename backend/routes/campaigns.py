@@ -600,56 +600,64 @@ async def create_subscription_checkout(
         raise HTTPException(status_code=500, detail="Erro ao processar assinatura")
 
 # ============== WEBHOOKS ==============
+async def _check_milestone_notifications(campaign: dict, pledge_value: int) -> None:
+    """Dispara notificações dos milestones (25/50/75/100%) cruzados pela doação."""
+    if not campaign.get("meta_brl"):
+        return
+    progress = (campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100
+    prev_progress = ((campaign.get("raised_brl", 0) - pledge_value) / campaign["meta_brl"]) * 100
+    for milestone in [25, 50, 75, 100]:
+        if prev_progress < milestone <= progress:
+            await notify_campaign_milestone(campaign["id"], milestone)
+
+
+async def _try_convert_referral(pledge: dict) -> None:
+    """Converte referral se este for o 1º pledge PAID do usuário."""
+    try:
+        from routes.referrals import convert_referral_on_first_donation
+        paid_count = await db.pledges.count_documents(
+            {"user_id": pledge["user_id"], "status": "PAID"}
+        )
+        if paid_count == 1:
+            await convert_referral_on_first_donation(
+                donor_user_id=pledge["user_id"],
+                pledge_id=pledge["id"],
+                amount_brl=pledge["valor_brl"],
+            )
+    except Exception as e:
+        logger.warning(f"Failed to convert referral: {e}")
+
+
+async def _handle_pledge_paid(pledge_id: str) -> None:
+    """Processa um pledge marcado como PAID via webhook."""
+    await db.pledges.update_one({"id": pledge_id}, {"$set": {"status": "PAID"}})
+    pledge = await db.pledges.find_one({"id": pledge_id}, {"_id": 0})
+    if not pledge:
+        return
+
+    await db.campaigns.update_one(
+        {"id": pledge["campaign_id"]},
+        {"$inc": {"raised_brl": pledge["valor_brl"]}}
+    )
+
+    campaign = await db.campaigns.find_one({"id": pledge["campaign_id"]}, {"_id": 0})
+    if campaign:
+        await _check_milestone_notifications(campaign, pledge["valor_brl"])
+
+    await _try_convert_referral(pledge)
+
+
 @router.post("/webhooks/stripe")
 async def stripe_webhook(payload: dict):
     """Handle Stripe webhooks"""
     event_type = payload.get("type")
-    
-    if event_type == "checkout.session.completed":
-        session = payload.get("data", {}).get("object", {})
-        metadata = session.get("metadata", {})
-        
-        if "pledge_id" in metadata:
-            # Update pledge status
-            await db.pledges.update_one(
-                {"id": metadata["pledge_id"]},
-                {"$set": {"status": "PAID"}}
-            )
-            
-            # Update campaign raised amount
-            pledge = await db.pledges.find_one({"id": metadata["pledge_id"]}, {"_id": 0})
-            if pledge:
-                await db.campaigns.update_one(
-                    {"id": pledge["campaign_id"]},
-                    {"$inc": {"raised_brl": pledge["valor_brl"]}}
-                )
-                
-                # Check campaign milestones
-                campaign = await db.campaigns.find_one({"id": pledge["campaign_id"]}, {"_id": 0})
-                if campaign and campaign.get("meta_brl"):
-                    progress = (campaign.get("raised_brl", 0) / campaign["meta_brl"]) * 100
-                    prev_raised = campaign.get("raised_brl", 0) - pledge["valor_brl"]
-                    prev_progress = (prev_raised / campaign["meta_brl"]) * 100
-                    
-                    for milestone in [25, 50, 75, 100]:
-                        if prev_progress < milestone <= progress:
-                            await notify_campaign_milestone(pledge["campaign_id"], milestone)
-                
-                # Converte referral se for 1ª doação do usuário
-                try:
-                    from routes.referrals import convert_referral_on_first_donation
-                    paid_count = await db.pledges.count_documents(
-                        {"user_id": pledge["user_id"], "status": "PAID"}
-                    )
-                    if paid_count == 1:
-                        await convert_referral_on_first_donation(
-                            donor_user_id=pledge["user_id"],
-                            pledge_id=pledge["id"],
-                            amount_brl=pledge["valor_brl"],
-                        )
-                except Exception as e:
-                    logger.warning(f"Failed to convert referral: {e}")
-    
+    if event_type != "checkout.session.completed":
+        return {"ok": True}
+
+    metadata = payload.get("data", {}).get("object", {}).get("metadata", {}) or {}
+    if "pledge_id" in metadata:
+        await _handle_pledge_paid(metadata["pledge_id"])
+
     return {"ok": True}
 
 

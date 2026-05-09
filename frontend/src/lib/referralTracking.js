@@ -17,8 +17,9 @@ export const captureReferralFromUrl = () => {
         localStorage.setItem(REFERRAL_SOURCE_KEY, match[1]);
       }
     }
-  } catch {
-    // localStorage indisponível — ignora silenciosamente
+  } catch (err) {
+    // localStorage indisponível (modo privado, quota cheia, etc) — segue sem capturar
+    console.warn('Referral capture: localStorage unavailable', err);
   }
 };
 
@@ -27,7 +28,8 @@ export const getStoredReferral = () => {
     const code = localStorage.getItem(REFERRAL_STORAGE_KEY);
     const source = localStorage.getItem(REFERRAL_SOURCE_KEY);
     return code ? { code, source } : null;
-  } catch {
+  } catch (err) {
+    console.warn('Referral read: localStorage unavailable', err);
     return null;
   }
 };
@@ -36,7 +38,7 @@ export const clearStoredReferral = () => {
   try {
     localStorage.removeItem(REFERRAL_STORAGE_KEY);
     localStorage.removeItem(REFERRAL_SOURCE_KEY);
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn('Referral clear: localStorage unavailable', err);
   }
 };

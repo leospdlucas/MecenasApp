@@ -12,11 +12,11 @@ BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
 # Test credentials from review request
 TEST_AUTHOR_EMAIL = "author2@test.com"
-TEST_AUTHOR_PASSWORD = "Test1234!"
+TEST_AUTHOR_PASSWORD = os.getenv("TEST_PASSWORD", "Test1234!")
 TEST_READER_EMAIL = "reader@test.com"
-TEST_READER_PASSWORD = "Test1234!"
+TEST_READER_PASSWORD = os.getenv("TEST_PASSWORD", "Test1234!")
 TEST_ADMIN_EMAIL = "admin2@test.com"
-TEST_ADMIN_PASSWORD = "Test1234!"
+TEST_ADMIN_PASSWORD = os.getenv("TEST_PASSWORD", "Test1234!")
 TEST_WORK_ID = "fa97dc0c-8009-4346-b710-872600c2a6aa"
 TEST_FEATURED_ID = "5fa8d130-5764-4ac3-8099-26ba2be5372c"
 

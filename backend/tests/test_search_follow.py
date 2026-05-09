@@ -248,7 +248,7 @@ class TestAuthenticatedFollow:
         session = requests.Session()
         # Register a test user
         test_email = f"test_follow_{uuid.uuid4().hex[:8]}@test.com"
-        test_password = "testpass123"
+        test_password = os.getenv("TEST_PASSWORD", "testpass123")
         
         # Try to register
         register_response = session.post(f"{BASE_URL}/api/auth/register", json={

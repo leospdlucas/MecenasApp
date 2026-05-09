@@ -31,7 +31,7 @@ const WorkDetail = () => {
   const [campaign, setCampaign] = useState(null);
   const [loadingWork, setLoadingWork] = useState(true);
 
-  const loadWork = async (workId) => {
+  const loadWork = useCallback(async (workId) => {
     try {
       const response = await axios.get(
         `${process.env.REACT_APP_BACKEND_URL}/api/works/${workId}`
@@ -73,9 +73,9 @@ const WorkDetail = () => {
     } finally {
       setLoadingWork(false);
     }
-  };
+  }, []);
 
-  const loadDemos = async (workId) => {
+  const loadDemos = useCallback(async (workId) => {
     try {
       const response = await axios.get(
         `${process.env.REACT_APP_BACKEND_URL}/api/works/${workId}/demos`
@@ -86,12 +86,12 @@ const WorkDetail = () => {
     } finally {
       setLoadingDemos(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadWork(id);
     loadDemos(id);
-  }, [id]);
+  }, [id, loadWork, loadDemos]);
 
   // Calcular valores da campanha
   const raisedAmount = campaign?.raised_brl || 0;

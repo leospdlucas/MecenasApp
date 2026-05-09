@@ -111,24 +111,10 @@ async def auto_generate_handle(user: Optional[User] = Depends(get_current_user))
 
 
 # ============== PUBLIC PROFILE ==============
-@router.get(
-    "/profiles/by-handle/{handle}",
-    tags=["Perfil"],
-    summary="Perfil Público do Autor",
-)
-async def get_public_profile(handle: str):
-    """Landing page pública: dados do autor + obras + tiers + estatísticas."""
-    handle = handle.lower().strip()
-    user = await db.users.find_one({"handle": handle}, {"_id": 0})
-    if not user:
-        raise HTTPException(status_code=404, detail="Perfil não encontrado")
-
-    user_id = user["id"]
-    is_author = "AUTHOR" in (user.get("roles") or [])
-
-    # Dados públicos básicos
-    public_user = {
-        "id": user_id,
+async def _build_public_user_dict(user: dict) -> dict:
+    """Extrai dados públicos do user (nunca expõe email/senha/cpf/cnpj)."""
+    return {
+        "id": user["id"],
         "handle": user["handle"],
         "name": user.get("full_name") or user.get("name") or user["email"].split("@")[0],
         "bio": user.get("bio"),
@@ -141,65 +127,106 @@ async def get_public_profile(handle: str):
         "roles": user.get("roles") or [],
         "created_at": user.get("created_at"),
     }
-    if isinstance(public_user["created_at"], str):
-        pass
 
-    # Obras públicas (status ACTIVE)
-    works = []
-    if is_author:
-        works_docs = await db.works.find(
-            {"author_id": user_id, "status": "ACTIVE"}, {"_id": 0}
-        ).sort("created_at", -1).limit(50).to_list(50)
-        for w in works_docs:
-            campaign = await db.campaigns.find_one(
-                {"work_id": w["id"], "status": "ACTIVE"}, {"_id": 0}
-            )
-            w = deserialize_datetime(w, ["created_at"])
-            if campaign:
-                campaign = deserialize_datetime(campaign, ["created_at"])
-            works.append({**w, "campaign": campaign})
 
-    # Tiers de patronagem ativos
-    tiers = []
-    if is_author:
-        tier_docs = await db.sponsorship_tiers.find(
-            {"author_id": user_id, "is_active": True}, {"_id": 0}
-        ).sort([("sort_order", 1), ("price_brl_monthly", 1)]).to_list(100)
-        tiers = [deserialize_datetime(t, ["created_at"]) for t in tier_docs]
+async def _load_author_works(user_id: str) -> list:
+    """Obras ACTIVE do autor com campanhas embutidas."""
+    works_docs = await db.works.find(
+        {"author_id": user_id, "status": "ACTIVE"}, {"_id": 0}
+    ).sort("created_at", -1).limit(50).to_list(50)
 
-    # Estatísticas
+    if not works_docs:
+        return []
+    work_ids = [w["id"] for w in works_docs]
+    campaigns = await db.campaigns.find(
+        {"work_id": {"$in": work_ids}, "status": "ACTIVE"}, {"_id": 0}
+    ).to_list(len(work_ids))
+    campaigns_by_work = {c["work_id"]: c for c in campaigns}
+
+    result = []
+    for w in works_docs:
+        w = deserialize_datetime(w, ["created_at"])
+        c = campaigns_by_work.get(w["id"])
+        if c:
+            c = deserialize_datetime(c, ["created_at"])
+        result.append({**w, "campaign": c})
+    return result
+
+
+async def _load_author_tiers(user_id: str) -> list:
+    """Tiers de patronagem ativos do autor."""
+    tier_docs = await db.sponsorship_tiers.find(
+        {"author_id": user_id, "is_active": True}, {"_id": 0}
+    ).sort([("sort_order", 1), ("price_brl_monthly", 1)]).to_list(100)
+    return [deserialize_datetime(t, ["created_at"]) for t in tier_docs]
+
+
+async def _calculate_profile_stats(user_id: str, works: list, is_author: bool) -> dict:
+    """Estatísticas agregadas do perfil."""
     followers_count = await db.follows.count_documents({"author_id": user_id})
-    works_count = len(works) if is_author else 0
+    if not is_author:
+        return {
+            "works_count": 0,
+            "followers_count": followers_count,
+            "total_raised_brl": 0,
+            "active_patrons": 0,
+        }
+
+    work_ids = [w["id"] for w in works]
     total_raised = 0
-    if is_author:
+    if work_ids:
         campaigns = await db.campaigns.find(
-            {"work_id": {"$in": [w["id"] for w in works]}}, {"_id": 0, "raised_brl": 1}
-        ).to_list(1000) if works else []
+            {"work_id": {"$in": work_ids}}, {"_id": 0, "raised_brl": 1}
+        ).to_list(1000)
         total_raised = sum(c.get("raised_brl", 0) for c in campaigns)
 
     active_patrons = await db.sponsorships.count_documents(
         {"author_id": user_id, "status": "ACTIVE"}
-    ) if is_author else 0
+    )
+    return {
+        "works_count": len(works),
+        "followers_count": followers_count,
+        "total_raised_brl": total_raised,
+        "active_patrons": active_patrons,
+    }
 
-    # Updates recentes (timeline)
-    recent_updates = []
-    if is_author and works:
-        work_ids = [w["id"] for w in works]
-        updates_docs = await db.campaign_updates.find(
-            {"work_id": {"$in": work_ids}}, {"_id": 0}
-        ).sort("created_at", -1).limit(10).to_list(10)
-        recent_updates = [deserialize_datetime(u, ["created_at"]) for u in updates_docs]
+
+async def _load_recent_updates(works: list, limit: int = 10) -> list:
+    """Updates de campanha das obras do autor (timeline pública)."""
+    if not works:
+        return []
+    work_ids = [w["id"] for w in works]
+    docs = await db.campaign_updates.find(
+        {"work_id": {"$in": work_ids}}, {"_id": 0}
+    ).sort("created_at", -1).limit(limit).to_list(limit)
+    return [deserialize_datetime(u, ["created_at"]) for u in docs]
+
+
+@router.get(
+    "/profiles/by-handle/{handle}",
+    tags=["Perfil"],
+    summary="Perfil Público do Autor",
+)
+async def get_public_profile(handle: str):
+    """Landing page pública: dados do autor + obras + tiers + estatísticas + timeline."""
+    handle = handle.lower().strip()
+    user = await db.users.find_one({"handle": handle}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Perfil não encontrado")
+
+    is_author = "AUTHOR" in (user.get("roles") or [])
+
+    public_user = await _build_public_user_dict(user)
+    works = await _load_author_works(user["id"]) if is_author else []
+    tiers = await _load_author_tiers(user["id"]) if is_author else []
+    stats = await _calculate_profile_stats(user["id"], works, is_author)
+    recent_updates = await _load_recent_updates(works) if is_author else []
 
     return {
         "user": public_user,
         "works": works,
         "tiers": tiers,
-        "stats": {
-            "works_count": works_count,
-            "followers_count": followers_count,
-            "total_raised_brl": total_raised,
-            "active_patrons": active_patrons,
-        },
+        "stats": stats,
         "recent_updates": recent_updates,
     }
 

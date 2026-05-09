@@ -65,7 +65,8 @@ const InvitesPage = () => {
       setCopied(true);
       toast.success('Link copiado!');
       setTimeout(() => setCopied(false), 2500);
-    } catch {
+    } catch (err) {
+      console.error('Clipboard write failed:', err);
       toast.error('Falha ao copiar');
     }
   };

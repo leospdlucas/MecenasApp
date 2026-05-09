@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
@@ -101,11 +101,14 @@ const SearchPage = () => {
   }, [loadCategories]);
 
   // Initial search if URL has filters (only on mount)
+  const didInitialSearch = useRef(false);
   useEffect(() => {
+    if (didInitialSearch.current) return;
     if (filters.q || filters.categoria || filters.has_campaign) {
+      didInitialSearch.current = true;
       handleSearch();
     }
-  }, []);
+  }, [filters, handleSearch]);
 
   useEffect(() => {
     if (filters.categoria) {

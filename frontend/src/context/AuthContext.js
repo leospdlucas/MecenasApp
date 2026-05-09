@@ -93,8 +93,9 @@ export const AuthProvider = ({ children }) => {
         const { getStoredReferral, clearStoredReferral } = await import('../lib/referralTracking');
         referral = getStoredReferral();
         if (referral) clearStoredReferral();
-      } catch {
-        // módulo opcional
+      } catch (err) {
+        // Módulo opcional — não bloqueia registro se falhar
+        console.warn('Referral tracking module load failed:', err?.message);
       }
 
       const payload = { email, password, role };

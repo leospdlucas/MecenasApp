@@ -188,19 +188,8 @@ async def _get_or_create_stripe_customer(user: User) -> str:
     return customer_id
 
 
-@router.post(
-    "/sponsorships/checkout",
-    tags=["Patronagem"],
-    summary="Iniciar Checkout de Patronagem",
-    description="Sponsor seleciona um tier e inicia checkout Stripe (mode=subscription)"
-)
-async def create_sponsorship_checkout(
-    payload: SponsorshipCheckoutRequest,
-    user: Optional[User] = Depends(get_current_user)
-):
-    if not user:
-        raise HTTPException(status_code=401, detail="Login necessário")
-
+async def _validate_checkout_payload(payload: SponsorshipCheckoutRequest, user: User) -> dict:
+    """Valida payload e retorna o tier."""
     tier = await db.sponsorship_tiers.find_one(
         {"id": payload.tier_id, "is_active": True}, {"_id": 0}
     )
@@ -218,11 +207,112 @@ async def create_sponsorship_checkout(
         work = await db.works.find_one({"id": campaign["work_id"]}, {"_id": 0, "author_id": 1})
         if not work or work.get("author_id") != tier["author_id"]:
             raise HTTPException(status_code=400, detail="Campanha não pertence a este autor")
+    return tier
 
-    # Customer Stripe lazy
+
+async def _activate_sponsorship_dev_mode(sponsorship: Sponsorship, tier: dict, user: User, success_url: str) -> dict:
+    """Em STRIPE_DEV_MODE: ativa imediatamente, notifica autor, converte referral."""
+    fake_sub_id = f"sub_dev_{sponsorship.id[:12]}"
+    from datetime import timedelta
+    period_end = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    await db.sponsorships.update_one(
+        {"id": sponsorship.id},
+        {"$set": {
+            "stripe_subscription_id": fake_sub_id,
+            "status": SponsorshipStatus.ACTIVE.value,
+            "current_period_end": period_end,
+        }}
+    )
+
+    sponsor_doc = await db.users.find_one({"id": user.id}, {"_id": 0, "name": 1, "full_name": 1})
+    sponsor_name = (
+        sponsor_doc.get("full_name") or sponsor_doc.get("name") or user.email.split("@")[0]
+    ) if sponsor_doc else "Um apoiador"
+
+    await create_notification(
+        user_id=tier["author_id"],
+        notification_type="new_sponsor",
+        title="Novo padrinho! 🎉",
+        message=f"{sponsor_name} começou a apoiar você mensalmente",
+        link="/dashboard/my-patrons",
+        data={"sponsorship_id": sponsorship.id},
+    )
+
+    await _try_convert_referral_on_sponsorship(user.id, sponsorship.id, tier["price_brl_monthly"])
+
+    return {
+        "url": f"{success_url}&dev=1",
+        "session_id": fake_sub_id,
+        "sponsorship_id": sponsorship.id,
+        "dev_mode": True,
+    }
+
+
+async def _try_convert_referral_on_sponsorship(user_id: str, sponsorship_id: str, amount: int) -> None:
+    """Converte referral se for 1ª 'doação' do sponsor (nenhum pledge prévio + esta primeira sponsorship)."""
+    try:
+        from routes.referrals import convert_referral_on_first_donation
+        prior_paid = await db.pledges.count_documents({"user_id": user_id, "status": "PAID"})
+        prior_sponsor = await db.sponsorships.count_documents(
+            {"sponsor_id": user_id, "status": SponsorshipStatus.ACTIVE.value}
+        )
+        if prior_paid == 0 and prior_sponsor == 1:
+            await convert_referral_on_first_donation(
+                donor_user_id=user_id,
+                pledge_id=f"sponsorship:{sponsorship_id}",
+                amount_brl=amount,
+            )
+    except Exception as e:
+        logger.warning(f"Failed to convert referral on sponsorship: {e}")
+
+
+async def _create_stripe_checkout_session(
+    sponsorship: Sponsorship, tier: dict, customer_id: str, payload: SponsorshipCheckoutRequest,
+    success_url: str, cancel_url: str, user_id: str
+) -> dict:
+    """Cria Checkout Session real no Stripe."""
+    try:
+        session = stripe.checkout.Session.create(
+            mode="subscription",
+            customer=customer_id,
+            line_items=[{"price": tier["stripe_price_id"], "quantity": 1}],
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "sponsorship_id": sponsorship.id,
+                "sponsor_id": user_id,
+                "author_id": tier["author_id"],
+                "tier_id": tier["id"],
+                "campaign_id": payload.campaign_id or "",
+            },
+        )
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe checkout failed: {e}")
+        raise HTTPException(status_code=502, detail="Erro ao criar checkout no Stripe")
+
+    await db.sponsorships.update_one(
+        {"id": sponsorship.id},
+        {"$set": {"stripe_checkout_session_id": session.id}}
+    )
+    return {"url": session.url, "session_id": session.id, "sponsorship_id": sponsorship.id}
+
+
+@router.post(
+    "/sponsorships/checkout",
+    tags=["Patronagem"],
+    summary="Iniciar Checkout de Patronagem",
+    description="Sponsor seleciona um tier e inicia checkout Stripe (mode=subscription)"
+)
+async def create_sponsorship_checkout(
+    payload: SponsorshipCheckoutRequest,
+    user: Optional[User] = Depends(get_current_user)
+):
+    if not user:
+        raise HTTPException(status_code=401, detail="Login necessário")
+
+    tier = await _validate_checkout_payload(payload, user)
     customer_id = await _get_or_create_stripe_customer(user)
 
-    # Cria registro de sponsorship pendente ANTES do redirect (security: amount vem do tier)
     sponsorship = Sponsorship(
         sponsor_id=user.id,
         author_id=tier["author_id"],
@@ -239,76 +329,11 @@ async def create_sponsorship_checkout(
     cancel_url = f"{origin}/dashboard/sponsorships?status=cancel"
 
     if STRIPE_DEV_MODE:
-        # Em DEV simulamos sucesso imediato (sem redirect Stripe) e ativamos
-        fake_sub_id = f"sub_dev_{sponsorship.id[:12]}"
-        from datetime import timedelta
-        period_end = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-        await db.sponsorships.update_one(
-            {"id": sponsorship.id},
-            {"$set": {
-                "stripe_subscription_id": fake_sub_id,
-                "status": SponsorshipStatus.ACTIVE.value,
-                "current_period_end": period_end,
-            }}
-        )
-        # Notificar autor
-        sponsor_doc = await db.users.find_one({"id": user.id}, {"_id": 0, "name": 1, "full_name": 1})
-        sponsor_name = (sponsor_doc.get("full_name") or sponsor_doc.get("name") or user.email.split("@")[0]) if sponsor_doc else "Um apoiador"
-        await create_notification(
-            user_id=tier["author_id"],
-            notification_type="new_sponsor",
-            title="Novo padrinho! 🎉",
-            message=f"{sponsor_name} começou a apoiar você mensalmente",
-            link="/dashboard/my-patrons",
-            data={"sponsorship_id": sponsorship.id},
-        )
-        # Converte referral se for 1ª "doação" do sponsor
-        try:
-            from routes.referrals import convert_referral_on_first_donation
-            prior_paid = await db.pledges.count_documents({"user_id": user.id, "status": "PAID"})
-            prior_sponsor = await db.sponsorships.count_documents(
-                {"sponsor_id": user.id, "status": SponsorshipStatus.ACTIVE.value}
-            )
-            if prior_paid == 0 and prior_sponsor == 1:
-                await convert_referral_on_first_donation(
-                    donor_user_id=user.id,
-                    pledge_id=f"sponsorship:{sponsorship.id}",
-                    amount_brl=tier["price_brl_monthly"],
-                )
-        except Exception as e:
-            logger.warning(f"Failed to convert referral on sponsorship: {e}")
-        return {
-            "url": f"{success_url}&dev=1",
-            "session_id": fake_sub_id,
-            "sponsorship_id": sponsorship.id,
-            "dev_mode": True,
-        }
+        return await _activate_sponsorship_dev_mode(sponsorship, tier, user, success_url)
 
-    try:
-        session = stripe.checkout.Session.create(
-            mode="subscription",
-            customer=customer_id,
-            line_items=[{"price": tier["stripe_price_id"], "quantity": 1}],
-            success_url=success_url,
-            cancel_url=cancel_url,
-            metadata={
-                "sponsorship_id": sponsorship.id,
-                "sponsor_id": user.id,
-                "author_id": tier["author_id"],
-                "tier_id": tier["id"],
-                "campaign_id": payload.campaign_id or "",
-            },
-        )
-    except stripe.error.StripeError as e:
-        logger.error(f"Stripe checkout failed: {e}")
-        raise HTTPException(status_code=502, detail="Erro ao criar checkout no Stripe")
-
-    await db.sponsorships.update_one(
-        {"id": sponsorship.id},
-        {"$set": {"stripe_checkout_session_id": session.id}}
+    return await _create_stripe_checkout_session(
+        sponsorship, tier, customer_id, payload, success_url, cancel_url, user.id
     )
-
-    return {"url": session.url, "session_id": session.id, "sponsorship_id": sponsorship.id}
 
 
 # ============== SPONSORSHIP MANAGEMENT ==============

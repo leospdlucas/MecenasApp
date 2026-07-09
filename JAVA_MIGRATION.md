@@ -1,0 +1,172 @@
+# Migração do backend Python (FastAPI) para Java (Spring Boot)
+
+## ⚠️ AÇÕES NECESSÁRIAS DO LEO (pendências que dependem de você)
+- [ ] **Criar conta na Asaas e pegar a API key** (sandbox primeiro): painel Asaas → API key → definir a env `ASAAS_API_KEY`. **Sem isso o PIX não funciona** (retorna 503). Depois, repetir com a chave de produção quando for ao ar.
+- [ ] **Definir `ASAAS_WEBHOOK_TOKEN`** (um segredo qualquer) e cadastrar no painel Asaas o webhook apontando para `https://SEU_DOMINIO/api/webhooks/asaas` com esse token.
+- [ ] Definir `STRIPE_WEBHOOK_SECRET` (via `stripe listen` em dev, ou painel Stripe em prod) — os webhooks de cartão/assinatura são fail-closed sem ele.
+- [ ] Decisão jurídica: enquadramento na **Resolução CVM 88/2022** caso haja retorno financeiro aos apoiadores (é a decisão mais importante antes de escalar).
+
+
+## FASE ATUAL: Mongo → PostgreSQL (iniciada 2026-07-07)
+Decisão aprovada pelo Leo: trocar MongoDB por PostgreSQL pela integridade transacional
+(plataforma lida com dinheiro). Checklist desta fase:
+
+- [x] 1. Postgres 16 via Docker (container `mecenas-postgres`, porta 5432, user/db `mecenas`, senha dev `mecenas_dev`)
+- [x] 2. pom.xml: `spring-boot-starter-data-jpa` + driver `postgresql` (+ H2 nos testes) no lugar do starter Mongo
+- [x] 3. `application.properties`: datasource Postgres (`POSTGRES_URL/USER/PASSWORD`), `ddl-auto=update` em dev
+- [x] 4. `BaseEntity` (@MappedSuperclass, Persistable) — id String UUID, evita select-antes-de-insert
+- [x] 5. 23 entidades convertidas: `@Document`→`@Entity`; listas consultadas = `@ElementCollection` (roles, tags, perks, attendees...); mapas livres = JSONB (`@JdbcTypeCode(SqlTypes.JSON)`); enums `@Enumerated(STRING)`; `order`→coluna `sort_order` (palavra reservada)
+- [x] 6. Repositórios: `MongoRepository`→`JpaRepository`; incrementos atômicos em `@Modifying` JPQL (`raised_brl`, `likes`, `followers/following_count`, `total_paid_brl`, conversão de referral)
+- [x] 7. Services: `MongoTemplate` eliminado (Specifications p/ filtros dinâmicos; JPQL/native p/ agregações — faceta de tags é query nativa em `work_tags`); `@Transactional` em todos os services (webhook de pagamento agora é atômico: pledge PAID + soma na campanha + referral na mesma transação)
+- [x] 8. Build verde + teste de contexto (H2 em modo Postgres, `create-drop`)
+- [x] 9. Smoke test real contra o Postgres do Docker (2026-07-08): health OK, register→login→/auth/me OK, 31 tabelas criadas pelo Hibernate, usuário e role AUTHOR conferidos via psql
+- [x] 10. Instruções de execução atualizadas abaixo
+
+Como rodar agora (Postgres):
+```
+docker start mecenas-postgres   # ou o docker run da nota abaixo, na 1ª vez
+cd backend-java
+$env:JWT_SECRET_KEY='sua-chave-com-no-minimo-32-caracteres'
+.\mvnw.cmd spring-boot:run
+```
+Primeira vez (cria o container):
+`docker run -d --name mecenas-postgres -e POSTGRES_USER=mecenas -e POSTGRES_PASSWORD=mecenas_dev -e POSTGRES_DB=mecenas -p 5432:5432 postgres:16`
+
+Notas de conversão:
+- Campo legado `followers` (lista no user) foi removido — a fonte de verdade é a tabela `follows`.
+- Matching por `partner_interests.categories` (JSONB) é filtrado em Java (volume pequeno); otimizar com query nativa se crescer.
+
+
+> **Arquivo de progresso.** Se a sessão do Claude for interrompida, retome a partir daqui.
+> Última atualização: 2026-07-07 — **CONVERSÃO CONCLUÍDA** (todos os módulos portados, build verde,
+> app sobe e responde /api/health e /api/categories idêntico ao Python). Restam os itens de "Depois da migração".
+
+## Remoção do Emergent + correções de segurança (2026-07-08)
+O protótipo veio da plataforma Emergent; toda referência foi removida do código vivo.
+- **Backend**: excluídos `GoogleAuthService`, `UserSession`, `UserSessionRepository` e os endpoints `/auth/google/*` (o login Google apontava para `emergentagent.com` — serviço demo, também um risco de segurança). Campos `picture`/`googleId`/`lastLoginAt` removidos de `User`. Stripe "dev mode" agora é a flag `mecenas.stripe.dev-mode` (era detecção da chave `sk_test_emergent`). Gap tapado: e-mail de boas-vindas agora é enviado no cadastro e-mail/senha (antes só no login Google).
+- **Frontend**: `index.html` limpo (removidos o script `assets.emergent.sh`, o PostHog que mandava dados dos usuários para o projeto Emergent, e o badge "Made with Emergent"). Login Google e o backdoor `X-Dev-Email` (que o backend já não aceita) removidos de `AuthContext`, `LoginDialog`, `Navbar`, `mecenas.js`, `DemoUpload`, `DemoViewer`; página `AuthCallback` e rota removidas. `craco.config.js` limpo e pastas `plugins/visual-edits` + `plugins/health-check` excluídas.
+- **Repo**: removidos `.emergent/` (metadata da plataforma) e `.gitconfig` (fixava o autor git como `emergent-agent-e1`).
+- **Auth resultante**: só e-mail/senha (JWT). "Sign in with Google" de verdade fica como tarefa futura (OAuth Google real).
+
+### Correções de segurança da revisão (as 3 de alta gravidade — feitas e verificadas)
+1. **Webhooks Stripe fail-closed**: `/webhooks/stripe` e `/webhooks/stripe-subscriptions` agora **rejeitam (503)** se `STRIPE_WEBHOOK_SECRET` não estiver definido (antes processavam sem verificar). Smoke test confirmou o 503.
+2. **Idempotência da doação**: `handlePledgePaid` sai cedo se o pledge já está `PAID` (reentrega do Stripe não soma em dobro).
+3. **Path traversal no upload**: extensão sanitizada para `[a-z0-9]` + verificação de que o destino fica dentro de `uploads/demos`.
+
+### Correções de média gravidade (feitas 2026-07-08)
+4. **KYC** grava `pending_review` no envio (antes `pending` — submissão nunca aparecia na fila do admin; destravou os upgrades de conta).
+5. **`/users/{id}/reputation`** não expõe mais `user_email` (era vazamento de PII em rota pública).
+6. **Chat**: `getConversationMessages` marca como lido ANTES de carregar → resposta reflete `read=true`.
+7. **`skip/limit` negativos**: helper `page()` clampeia os índices nas 4 buscas (antes → HTTP 500).
+
+### Correções de baixa gravidade / performance (feitas 2026-07-08)
+8. **Idempotência de invoice**: `handleInvoicePaid` recusa evento sem `invoice.id` (não dá para deduplicar → evitaria duplicar pagamento).
+9. **Coleções `User` LAZY**: `achievements` e `unlockedAchievements` viraram LAZY (só `roles` fica EAGER, necessária p/ authz) — cada request autenticado deixa de disparar selects extras. Verificado que `/auth/me` ainda serializa as coleções (open-in-view).
+10. **N+1 reduzidos**: `AdminService.listWorks` e `FollowService.listFollowers/listFollowing` carregam usuários em lote (`findAllById`); `listFollowing` conta obras por autor com um `group by`; `SponsorshipService.myStats` soma via agregado JPQL (`sumPaidByAuthor`) em vez de carregar todo o histórico.
+
+Verificado em runtime (smoke test contra Postgres, 2026-07-08): register/login/me OK com coleções LAZY; `/users/{id}/reputation` sem e-mail; `/search/works?limit=-5` → HTTP 200 (era 500); webhook sem secret → HTTP 503.
+
+Restam apenas (opcionais, não bloqueantes): N+1 em `searchAuthors` e o full-scan de campanhas em `facetedSearch` (limitados pelo tamanho do resultado; precisam de queries agregadas dedicadas), o helper `toMap` duplicado em 4 services (cosmético — DTOs no lugar de `Map`), e um "Sign in with Google" real (OAuth Google) se desejado.
+
+**Base considerada completa, coesa e funcional.**
+
+## FASE: Novas funcionalidades
+
+### PIX de entrada via Asaas (feito 2026-07-08)
+Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfunding BR).
+- **Abstração**: `com.mecenas.payments.PixGateway` (port) + records `PixChargeRequest`/`PixCharge`/`PixWebhookEvent`. Trocar de PSP mexe só no adapter.
+- **Adapter**: `AsaasPixGateway` — cria customer + payment (billingType PIX) + busca QR code. **Valor em reais decimal** na Asaas (converte de centavos). Sandbox por padrão.
+- **Endpoints**: `POST /campaigns/{id}/pledges/pix` (gera QR + copia-e-cola; pledge PENDING) e `POST /webhooks/asaas` (fail-closed por token `asaas-access-token`; ao confirmar chama `handlePledgePaid`, que já é idempotente).
+- **Pledge**: novos campos `paymentMethod` (STRIPE_CARD/PIX) e `asaasPaymentId`.
+- **Config**: `ASAAS_API_KEY`, `ASAAS_BASE_URL` (default sandbox), `ASAAS_WEBHOOK_TOKEN`.
+- Verificado: fluxo autor→obra→campanha→PIX chega no gateway e retorna 503 gracioso sem key; webhook sem token → 503. `@Transactional` faz rollback do pledge se a cobrança falhar (sem pledge órfão).
+- **Para ativar**: definir `ASAAS_API_KEY` (chave sandbox do painel Asaas), definir `ASAAS_WEBHOOK_TOKEN` e cadastrar o webhook no painel Asaas apontando para `/api/webhooks/asaas` com esse token.
+- **UI no frontend** (feito 2026-07-08): `WorkDetail` tem botão "Pagar com PIX" ao lado de "Apoiar com Cartão"; componente `PixPaymentDialog` mostra QR code (base64) + copia-e-cola (com botão copiar) e faz **polling** de `GET /pledges/{id}` a cada 4s até `status=PAID`, então atualiza a campanha. Endpoint de status adicionado no backend (dono/admin only). Frontend builda com sucesso.
+- **Pendências do PIX** (próximos passos): (b) cachear `asaasCustomerId` no User (hoje cria customer por doação); (c) coletar CPF do doador no checkout (obrigatório em prod); (d) **repasse/split automático aos autores** (feature maior, exige conta/KYC dos criadores na Asaas). E, claro, a conta Asaas + chaves (ver "AÇÕES NECESSÁRIAS DO LEO" no topo).
+
+### Próximas funcionalidades (ordem sugerida)
+Reembolso p/ campanhas FAILED, verificação de e-mail + reset de senha + rate limiting, busca full-text, LGPD, atenção à Resolução CVM 88/2022. UI de PIX no frontend.
+
+## Observabilidade / Logs (para sustentação) — feito 2026-07-09
+- **Correlação por requisição**: `RequestLoggingFilter` gera um `requestId` curto (MDC) e loga UMA linha por request ao final: `MÉTODO /rota -> status (Xms) user=email`. TODO log de serviço disparado durante a requisição sai com o mesmo `requestId` — dá pra seguir um fluxo de ponta a ponta grepando `req:<id>`. O e-mail do usuário entra no MDC quando o token JWT é válido (`JwtAuthenticationFilter`).
+- **Padrão de log** (application.properties): `%5p [req:%X{requestId}, user:%X{user}] ...`.
+- **Erros centralizados** (`GlobalExceptionHandler`): rejeições 4xx de negócio -> WARN (`Requisição rejeitada 403 -> ...`); 5xx/erro inesperado -> ERROR com stack trace. Não precisa logar antes de cada `throw` no serviço.
+- **Logs de negócio** (INFO) nos serviços, nos eventos que sustentação rastreia, sempre com os IDs relevantes: pledge criado/pago (cartão e PIX), milestone de campanha, idempotência de webhook, patronagem criada/ativada/cancelada, pagamento mensal, KYC submetido/revisado, moderação de obra/usuário, upgrade de papel/plano, obra/demo/comentário criados, acesso a demo concedido, oferta de contrato, indicação registrada/convertida, follow, conquista/level up, mensagem/live, galeria/exposição, handle definido.
+- **Níveis ajustáveis por env**: `LOG_LEVEL_MECENAS` (default INFO), `LOG_LEVEL_SQL` (default WARN; suba p/ DEBUG para ver o SQL do Hibernate numa investigação).
+- Verificado em runtime: register/login/obra saem correlacionados por `requestId` + `user`.
+- PII: CPF/CNPJ nunca são logados (só a presença); e-mail aparece nos eventos de auth (necessário para sustentação localizar a conta).
+
+## Objetivo
+Converter `backend/` (Python/FastAPI/MongoDB) para `backend-java/` (Java 21 + Spring Boot 3.5 + **PostgreSQL/JPA**), mantendo o contrato da API com o frontend React (`frontend/`) **sem alterações no frontend**. Correções de segurança e arquitetura são aplicadas durante a conversão (não no Python).
+
+## Decisões de arquitetura
+- **Spring Boot 3.5.3** (LTS; o Initializr gerou 4.1, foi rebaixado de propósito para estabilidade).
+- JSON em **snake_case** (`spring.jackson.property-naming-strategy=SNAKE_CASE`) — mesmo contrato do Python.
+- **PostgreSQL 16 + Spring Data JPA/Hibernate** (colunas em snake_case pelo naming strategy padrão do Boot; H2 modo Postgres nos testes).
+- Entidades estendem `BaseEntity` (`@Id String id` UUID gerado na app + `Persistable`). Listas consultadas = `@ElementCollection`; estruturas livres (preferências, termos, endereço, perks de campanha) = **JSONB**.
+- Datas como `Instant` (timestamptz).
+- Dinheiro sempre em **centavos** (`long`).
+- Erros no formato FastAPI: `{"detail": "..."}` via `ApiException` + `GlobalExceptionHandler`.
+- Autorização fina nos services (como no Python, que tinha auth opcional em várias rotas); o `JwtAuthenticationFilter` só popula o contexto. `CurrentUserService.optional()/required()/requireRole()`.
+- Entidades com campos públicos (sem getters/setters) + DTOs como records.
+- Porta 8001, prefixo `/api` (context-path) — compatível com o frontend.
+
+## Correções de segurança aplicadas (não existiam no Python)
+1. Backdoor `X-Dev-Email` **removido** (autenticava qualquer um sem senha).
+2. `JWT_SECRET_KEY` **obrigatória** (mín. 32 chars); app não sobe sem ela.
+3. CORS restrito a `CORS_ORIGINS` (padrão localhost:3000); nunca `*` com credenciais.
+4. Refresh token não pode ser usado como access token (claim `type` validada).
+
+## Variáveis de ambiente
+`POSTGRES_URL` (padrão jdbc:postgresql://localhost:5432/mecenas), `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DDL_AUTO` (padrão update; produção = validate + Flyway), `JWT_SECRET_KEY` (obrigatória), `CORS_ORIGINS`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `UPLOADS_DIR`, `PORT`.
+(As antigas `MONGO_URL`/`DB_NAME` não são mais usadas.)
+
+## Progresso por módulo (fonte Python → destino Java)
+
+| Módulo Python | Status | Observações |
+|---|---|---|
+| Fundação (pom, config, security, exceptions) | ✅ feito | |
+| `models.py` (entidades, enums, categorias, conquistas, planos) | ✅ feito | `domain/` |
+| `helpers.py` (notificações, reputação, gamificação, CPF/CNPJ) | ✅ feito | `NotificationService`, `ReputationService`, `GamificationService`, `DocumentValidators` |
+| `auth.py` + `routes/auth.py` (JWT, login, registro, Google OAuth) | ✅ feito | `AuthService`, `GoogleAuthService`, `AuthController`, `HealthController` |
+| `email_service.py` (359 linhas, templates Resend) | ✅ feito | `EmailService` com todos os 7 templates (welcome, mensagem, doação, milestone, live, oferta, atualização) |
+| `routes/referrals.py` (convites) | ✅ feito | `ReferralService`, `ReferralController`, entidade `Referral`; conversão na 1ª doação incluída |
+| `routes/works.py` (obras, demos, categorias — 47KB) | ✅ feito | `WorkService`, `SearchService`, controllers Category/Work/Demo/Search; buscas com fetch em lote (N+1 reduzido); uploads em `UPLOADS_DIR/demos` |
+| `routes/campaigns.py` (campanhas, pledges, checkout Stripe — 24KB) | ✅ feito | `CampaignService/Controller`, `OfferService/Controller`, `StripeWebhookController`, `EmailPreferencesController`; N+1 corrigido; **webhook agora verifica assinatura Stripe** |
+| `routes/users.py` (KYC, roles, admin, follows, métricas — 50KB) | ✅ feito | `UserService`, `AdminService`, `FollowService`, `AuthorMetricsService` + controllers; **/users/promote agora exige ADMIN** (era público!) |
+| `routes/social.py` (gamificação, chat, notificações, matching, lives — 26KB) | ✅ feito | `SocialService/Controller` |
+| `routes/sponsorships.py` (patronagem Stripe subscriptions — 22KB) | ✅ feito | `SponsorshipService/Controller`; webhook fail-closed; modo dev via flag `mecenas.stripe.dev-mode` |
+| `routes/profiles.py` (perfil público, handle — 9KB) | ✅ feito | `ProfileService/Controller`; corrigido bug do followers_count (consultava campo inexistente) |
+| `routes/galleries.py` (galerias — 4KB) | ✅ feito | `GalleryService/Controller` + entidades Gallery/GalleryExhibition |
+| `routes/subgoals.py` (sub-metas — 5KB) | ✅ feito | `SubgoalService/Controller` + entidade CampaignGoal |
+| `routes/campaign_updates.py` (atualizações — 7KB) | ✅ feito | `CampaignUpdateService/Controller` + e-mail de atualização |
+| Coleções extras | ✅ feito | Todas modeladas como entidades (`subscriptions` só é lida por count no relatório financeiro, sem entidade) |
+| Testes (portar suíte de `backend/tests/`) | ❌ pendente | por último; hoje só existe o teste de contexto (`MecenasApiApplicationTests`), que valida a injeção de todos os beans |
+
+## Correções extras aplicadas durante o porte
+5. Webhooks Stripe (`/webhooks/stripe` e `/webhooks/stripe-subscriptions`) **verificam a assinatura** quando `STRIPE_WEBHOOK_SECRET` está definida (no Python qualquer um podia marcar doações como pagas).
+6. `POST /users/promote` agora **exige role ADMIN** (no Python era público — qualquer um virava ADMIN). Para criar o primeiro admin, insira direto no Postgres: `INSERT INTO user_roles (user_id, role) VALUES ('<id do usuário>', 'ADMIN');`
+7. Bug corrigido: contagem de seguidores do perfil público consultava campo inexistente (`author_id` em `follows`); agora usa `followed_id`.
+8. N+1 corrigidos nas listagens principais (campanhas, buscas, perfis) com busca em lote (`$in`).
+
+## Convenções (seguir ao portar os módulos restantes)
+- Controller fino em `web/` → lógica em `service/` → dados em `repository/`.
+- Entidades em `domain/` com **campos públicos**, `@Id String id = UUID...`, `Instant` para datas, `long` para centavos.
+- DTOs como records em `web/dto/` (ou records aninhados no controller se pequenos); JSON é snake_case global — usar `@JsonProperty` só quando o frontend manda camelCase (ex.: `amountBrl`, `workId`, `expiraEm`).
+- Respostas com campos extras (ex.: campanha + obra embutida): `objectMapper.convertValue(entity, Map.class)` e `put(...)` — chaves extras sempre snake_case manual.
+- Erros: `ApiException.notFound/badRequest/unauthorized/forbidden("mesma mensagem PT do Python")`.
+- Auth: `currentUser.required()` (401), `currentUser.requireRole(Role.X)` (403), `currentUser.optional()`.
+- Incrementos/updates atômicos: métodos `@Modifying @Query` JPQL nos repositórios (ex.: `incrementRaised`); filtros dinâmicos com `Specification` + `OffsetPageRequest` (paginação skip/limit herdada do Python).
+- Services anotados com `@Transactional` (fluxos multi-tabela são atômicos).
+- Compilar após cada módulo: `.\mvnw.cmd -q compile` (cwd já costuma estar em backend-java).
+
+## Como buildar / rodar
+```
+cd backend-java
+.\mvnw.cmd compile          # compilar
+.\mvnw.cmd test             # testes (H2, não precisa de Postgres)
+.\mvnw.cmd spring-boot:run  # rodar (exige JWT_SECRET_KEY e o Postgres do Docker)
+```
+
+## Depois da migração (melhorias de produto, em ordem combinada com o Leo)
+PIX (Mercado Pago/Pagar.me/Asaas), fluxo de reembolso p/ campanhas FAILED, verificação de e-mail + reset de senha + rate limiting, busca full-text, LGPD (exportação/exclusão de dados), atenção à Resolução CVM 88/2022 se houver retorno financeiro a apoiadores.

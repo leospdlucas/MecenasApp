@@ -1,0 +1,6 @@
+package com.mecenas.domain;
+
+public enum CategoryType {
+    ARTES_VISUAIS, ARTES_CENICAS, MUSICA, AUDIOVISUAL,
+    LITERATURA, ARTESANATO, ARTE_DIGITAL, PATRIMONIO
+}

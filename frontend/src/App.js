@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
@@ -15,7 +15,6 @@ import Lives from './pages/Lives';
 import Notifications from './pages/Notifications';
 import Matching from './pages/Matching';
 import SearchPage from './pages/SearchPage';
-import AuthCallback from './pages/AuthCallback';
 import KYCVerification from './pages/KYCVerification';
 import ReputationPage from './pages/ReputationPage';
 import GamificationPage from './pages/GamificationPage';
@@ -34,13 +33,6 @@ import './App.css';
 captureReferralFromUrl();
 
 function AppRouter() {
-  const location = useLocation();
-
-  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-  if (location.hash?.includes('session_id=')) {
-    return <AuthCallback />;
-  }
-
   return (
     <>
       <Navbar />

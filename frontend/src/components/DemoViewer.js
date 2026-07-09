@@ -14,12 +14,9 @@ const DemoViewer = ({ demoId, demo }) => {
   // Get auth headers
   const getAuthHeaders = () => {
     const token = localStorage.getItem('mecenas_access_token');
-    const devEmail = localStorage.getItem('mecenas_user_email');
     const headers = {};
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
-    } else if (devEmail) {
-      headers['X-Dev-Email'] = devEmail;
     }
     return headers;
   };

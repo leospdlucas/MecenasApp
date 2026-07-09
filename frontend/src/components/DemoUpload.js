@@ -44,14 +44,11 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
 
     // Get auth headers
     const token = localStorage.getItem('mecenas_access_token');
-    const devEmail = localStorage.getItem('mecenas_user_email');
     const headers = {
       'Content-Type': 'multipart/form-data',
     };
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
-    } else if (devEmail) {
-      headers['X-Dev-Email'] = devEmail;
     }
 
     try {

@@ -9,15 +9,11 @@ const api = axios.create({
   },
 });
 
-// Interceptor to add auth headers
+// Interceptor to add auth header
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('mecenas_access_token');
-  const devEmail = localStorage.getItem('mecenas_user_email');
-  
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-  } else if (devEmail) {
-    config.headers['X-Dev-Email'] = devEmail;
   }
   return config;
 });
@@ -33,6 +29,11 @@ export const campaignsAPI = {
   getById: (id) => api.get(`/campaigns/${id}`),
   create: (data) => api.post('/campaigns', data),
   createCheckout: (id, amountBrl) => api.post(`/campaigns/${id}/pledges/checkout`, { amountBrl }),
+  createPix: (id, amountBrl) => api.post(`/campaigns/${id}/pledges/pix`, { amountBrl }),
+};
+
+export const pledgesAPI = {
+  getStatus: (id) => api.get(`/pledges/${id}`),
 };
 
 export const offersAPI = {

@@ -11,7 +11,7 @@ import { UserMenu } from './navbar/UserMenu';
 
 const Navbar = () => {
   const {
-    user, loginDev, loginOAuth, registerOAuth, loginWithGoogle,
+    user, loginOAuth, registerOAuth,
     logout, isAuthor, isPartner, isAdmin
   } = useAuth();
   const navigate = useNavigate();
@@ -88,10 +88,8 @@ const Navbar = () => {
       <LoginDialog
         open={showLoginDialog}
         onOpenChange={setShowLoginDialog}
-        loginDev={loginDev}
         loginOAuth={loginOAuth}
         registerOAuth={registerOAuth}
-        loginWithGoogle={loginWithGoogle}
       />
     </>
   );

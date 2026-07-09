@@ -17,6 +17,7 @@ import CommentsSection from '../components/CommentsSection';
 import ShareButton from '../components/ShareButton';
 import CampaignGoals from '../components/CampaignGoals';
 import CampaignUpdates from '../components/CampaignUpdates';
+import PixPaymentDialog from '../components/PixPaymentDialog';
 import axios from 'axios';
 
 const WorkDetail = () => {
@@ -25,6 +26,8 @@ const WorkDetail = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [donationAmount, setDonationAmount] = useState('');
+  const [showPix, setShowPix] = useState(false);
+  const [pixData, setPixData] = useState(null);
   const [demos, setDemos] = useState([]);
   const [loadingDemos, setLoadingDemos] = useState(true);
   const [work, setWork] = useState(null);
@@ -111,22 +114,27 @@ const WorkDetail = () => {
     }).format(value / 100);
   };
 
-  const handleDonate = async () => {
+  // Valida e devolve o valor em centavos, ou null se inválido (com toast).
+  const validateDonation = () => {
     if (!user) {
       toast.error('Faça login para apoiar este projeto');
-      return;
+      return null;
     }
-
     if (!campaign) {
       toast.error('Esta obra não possui campanha ativa');
-      return;
+      return null;
     }
-
     const amount = parseInt(donationAmount) * 100;
     if (!amount || amount < minPledge) {
       toast.error(`O valor mínimo de doação é ${formatCurrency(minPledge)}`);
-      return;
+      return null;
     }
+    return amount;
+  };
+
+  const handleDonate = async () => {
+    const amount = validateDonation();
+    if (amount == null) return;
 
     setLoading(true);
     try {
@@ -138,6 +146,23 @@ const WorkDetail = () => {
     } catch (error) {
       console.error('Erro ao criar checkout:', error);
       toast.error('Erro ao processar doação. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDonatePix = async () => {
+    const amount = validateDonation();
+    if (amount == null) return;
+
+    setLoading(true);
+    try {
+      const response = await campaignsAPI.createPix(campaign.id, amount);
+      setPixData(response.data);
+      setShowPix(true);
+    } catch (error) {
+      console.error('Erro ao gerar PIX:', error);
+      toast.error(error.response?.data?.detail || 'Erro ao gerar cobrança PIX. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -338,11 +363,26 @@ const WorkDetail = () => {
                       className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                       data-testid="donate-btn"
                     >
-                      {loading ? 'Processando...' : 'Apoiar Agora'}
+                      {loading ? 'Processando...' : 'Apoiar com Cartão'}
+                    </Button>
+                    <Button
+                      onClick={handleDonatePix}
+                      disabled={loading}
+                      variant="outline"
+                      className="w-full border-purple-300 text-purple-700 hover:bg-purple-50"
+                      data-testid="donate-pix-btn"
+                    >
+                      {loading ? 'Processando...' : 'Pagar com PIX'}
                     </Button>
                     <p className="text-xs text-gray-500 text-center">
-                      Pagamento seguro via Stripe
+                      Cartão via Stripe · PIX via Asaas
                     </p>
+                    <PixPaymentDialog
+                      open={showPix}
+                      onOpenChange={setShowPix}
+                      pixData={pixData}
+                      onPaid={() => loadWork(id)}
+                    />
                   </div>
                 </>
               ) : (

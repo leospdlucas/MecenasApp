@@ -1,0 +1,468 @@
+package com.mecenas.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mecenas.common.ApiException;
+import com.mecenas.domain.Campaign;
+import com.mecenas.domain.CampaignStatus;
+import com.mecenas.domain.PerkTier;
+import com.mecenas.domain.PlatformPlans;
+import com.mecenas.domain.Pledge;
+import com.mecenas.domain.Role;
+import com.mecenas.domain.User;
+import com.mecenas.domain.Work;
+import com.mecenas.payments.PixCharge;
+import com.mecenas.payments.PixChargeRequest;
+import com.mecenas.payments.PixGateway;
+import com.mecenas.repository.CampaignRepository;
+import com.mecenas.repository.PledgeRepository;
+import com.mecenas.repository.UserRepository;
+import com.mecenas.repository.WorkRepository;
+import com.stripe.exception.SignatureVerificationException;
+import com.stripe.exception.StripeException;
+import com.stripe.model.checkout.Session;
+import com.stripe.net.Webhook;
+import com.stripe.param.checkout.SessionCreateParams;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Porte de routes/campaigns.py: campanhas, doacoes (pledges), perks e webhook Stripe. */
+@Service
+@Transactional
+public class CampaignService {
+
+    private static final Logger log = LoggerFactory.getLogger(CampaignService.class);
+
+    private final CampaignRepository campaignRepository;
+    private final WorkRepository workRepository;
+    private final PledgeRepository pledgeRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final ReferralService referralService;
+    private final PixGateway pixGateway;
+    private final ObjectMapper objectMapper;
+    private final String appBaseUrl;
+    private final String webhookSecret;
+    private final String asaasWebhookToken;
+
+    public CampaignService(CampaignRepository campaignRepository,
+                           WorkRepository workRepository,
+                           PledgeRepository pledgeRepository,
+                           UserRepository userRepository,
+                           NotificationService notificationService,
+                           ReferralService referralService,
+                           PixGateway pixGateway,
+                           ObjectMapper objectMapper,
+                           @Value("${mecenas.app-base-url}") String appBaseUrl,
+                           @Value("${mecenas.stripe.webhook-secret}") String webhookSecret,
+                           @Value("${mecenas.asaas.webhook-token:}") String asaasWebhookToken) {
+        this.campaignRepository = campaignRepository;
+        this.workRepository = workRepository;
+        this.pledgeRepository = pledgeRepository;
+        this.userRepository = userRepository;
+        this.notificationService = notificationService;
+        this.referralService = referralService;
+        this.pixGateway = pixGateway;
+        this.objectMapper = objectMapper;
+        this.appBaseUrl = appBaseUrl;
+        this.webhookSecret = webhookSecret;
+        this.asaasWebhookToken = asaasWebhookToken;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> toMap(Object entity) {
+        return objectMapper.convertValue(entity, Map.class);
+    }
+
+    /** Lista campanhas com a obra embutida (busca em lote — corrige o N+1 do Python). */
+    public List<Map<String, Object>> listCampaigns(String status) {
+        CampaignStatus filter = CampaignStatus.ACTIVE;
+        if (status != null) {
+            try {
+                filter = CampaignStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                return List.of();
+            }
+        }
+        List<Campaign> campaigns = campaignRepository.findByStatus(filter);
+
+        Set<String> workIds = campaigns.stream().map(c -> c.workId).collect(Collectors.toSet());
+        Map<String, Work> worksById = workRepository.findAllById(workIds).stream()
+                .collect(Collectors.toMap(w -> w.id, Function.identity()));
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Campaign campaign : campaigns) {
+            Map<String, Object> doc = toMap(campaign);
+            Work work = worksById.get(campaign.workId);
+            if (work != null) {
+                doc.put("work", toMap(work));
+            }
+            result.add(doc);
+        }
+        return result;
+    }
+
+    public Map<String, Object> getCampaign(String campaignId) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        Map<String, Object> doc = toMap(campaign);
+        workRepository.findById(campaign.workId).ifPresent(work -> doc.put("work", toMap(work)));
+        return doc;
+    }
+
+    public Map<String, Object> createCampaign(User user, String workId, long metaBrl,
+                                              long minPledgeBrl, int deadlineDays) {
+        Work work = workRepository.findById(workId)
+                .orElseThrow(() -> ApiException.notFound("Obra não encontrada"));
+        if (!work.authorId.equals(user.id)) {
+            throw ApiException.forbidden("Esta não é a sua obra");
+        }
+        if (!campaignRepository.findByWorkId(workId).isEmpty()) {
+            throw ApiException.badRequest("Já existe uma campanha para esta obra");
+        }
+        // Regra de negócio: uma campanha por obra; só o autor da obra pode abri-la.
+        Campaign campaign = new Campaign();
+        campaign.workId = workId;
+        campaign.metaBrl = metaBrl;
+        campaign.minPledgeBrl = minPledgeBrl;
+        campaign.deadlineAt = Instant.now().plus(Duration.ofDays(deadlineDays));
+        campaignRepository.save(campaign);
+        log.info("Campanha criada id={} obra={} autor={} meta={}c prazo={}d",
+                campaign.id, workId, user.id, metaBrl, deadlineDays);
+
+        notificationService.notifyFollowersNewCampaign(user.id, work.titulo, work.id);
+
+        return Map.of("id", campaign.id, "message", "Campaign created successfully");
+    }
+
+    public Map<String, Object> createPledgeCheckout(User user, String campaignId, long amountBrl) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        if (amountBrl < campaign.minPledgeBrl) {
+            throw ApiException.badRequest(String.format(Locale.US,
+                    "Minimum pledge is R$ %.2f", campaign.minPledgeBrl / 100.0));
+        }
+
+        Work work = workRepository.findById(campaign.workId).orElse(null);
+        String workTitle = work != null ? work.titulo : "Projeto Cultural";
+        User author = work != null ? userRepository.findById(work.authorId).orElse(null) : null;
+        String authorPlan = author != null ? author.planType : "free";
+
+        int platformFeePercent = "premium".equals(authorPlan)
+                ? PlatformPlans.PLATFORM_FEE_PREMIUM_PLAN
+                : PlatformPlans.PLATFORM_FEE_FREE_PLAN;
+        long platformFeeBrl = amountBrl * platformFeePercent / 100;
+        long authorReceivesBrl = amountBrl - platformFeeBrl;
+
+        // Pledge nasce PENDING; só vira PAID quando o webhook do Stripe confirmar.
+        // Taxa da plataforma: 10% no plano free do autor, 0% no premium.
+        Pledge pledge = new Pledge();
+        pledge.campaignId = campaignId;
+        pledge.userId = user.id;
+        pledge.valorBrl = amountBrl;
+        pledge.platformFeeBrl = platformFeeBrl;
+        pledge.authorReceivesBrl = authorReceivesBrl;
+        pledgeRepository.save(pledge);
+        log.info("Pledge CARTÃO criado id={} campanha={} apoiador={} valor={}c taxa={}c ({}%)",
+                pledge.id, campaignId, user.id, amountBrl, platformFeeBrl, platformFeePercent);
+
+        try {
+            SessionCreateParams params = SessionCreateParams.builder()
+                    .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
+                    .addLineItem(SessionCreateParams.LineItem.builder()
+                            .setQuantity(1L)
+                            .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                                    .setCurrency("brl")
+                                    .setUnitAmount(amountBrl)
+                                    .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                            .setName("Doação: " + workTitle)
+                                            .setDescription(platformFeePercent > 0
+                                                    ? "Taxa da plataforma: " + platformFeePercent + "%"
+                                                    : "Sem taxa da plataforma")
+                                            .build())
+                                    .build())
+                            .build())
+                    .setMode(SessionCreateParams.Mode.PAYMENT)
+                    .setSuccessUrl(appBaseUrl + "/works/" + campaign.workId + "?paid=1")
+                    .setCancelUrl(appBaseUrl + "/works/" + campaign.workId + "?canceled=1")
+                    .putMetadata("pledge_id", pledge.id)
+                    .putMetadata("platform_fee_brl", String.valueOf(platformFeeBrl))
+                    .putMetadata("author_receives_brl", String.valueOf(authorReceivesBrl))
+                    .build();
+            Session session = Session.create(params);
+
+            pledge.stripeSessionId = session.getId();
+            pledgeRepository.save(pledge);
+            log.info("Checkout Stripe criado pledge={} session={}", pledge.id, session.getId());
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("url", session.getUrl());
+            response.put("platform_fee_percent", platformFeePercent);
+            response.put("platform_fee_brl", platformFeeBrl);
+            response.put("author_receives_brl", authorReceivesBrl);
+            return response;
+        } catch (StripeException e) {
+            log.error("Falha ao criar checkout Stripe pledge={}: {}", pledge.id, e.getMessage());
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Erro ao processar pagamento");
+        }
+    }
+
+    // ===== PIX (Asaas) =====
+
+    /**
+     * Cria uma doacao paga via PIX: gera o pledge PENDING e devolve o QR code /
+     * copia-e-cola. O pledge so vira PAID quando o webhook da Asaas confirmar.
+     */
+    public Map<String, Object> createPixPledge(User user, String campaignId, long amountBrl) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        if (amountBrl < campaign.minPledgeBrl) {
+            throw ApiException.badRequest(String.format(Locale.US,
+                    "Minimum pledge is R$ %.2f", campaign.minPledgeBrl / 100.0));
+        }
+
+        Work work = workRepository.findById(campaign.workId).orElse(null);
+        String workTitle = work != null ? work.titulo : "Projeto Cultural";
+        User author = work != null ? userRepository.findById(work.authorId).orElse(null) : null;
+        String authorPlan = author != null ? author.planType : "free";
+
+        int platformFeePercent = "premium".equals(authorPlan)
+                ? PlatformPlans.PLATFORM_FEE_PREMIUM_PLAN
+                : PlatformPlans.PLATFORM_FEE_FREE_PLAN;
+        long platformFeeBrl = amountBrl * platformFeePercent / 100;
+        long authorReceivesBrl = amountBrl - platformFeeBrl;
+
+        Pledge pledge = new Pledge();
+        pledge.campaignId = campaignId;
+        pledge.userId = user.id;
+        pledge.valorBrl = amountBrl;
+        pledge.platformFeeBrl = platformFeeBrl;
+        pledge.authorReceivesBrl = authorReceivesBrl;
+        pledge.paymentMethod = "PIX";
+        pledgeRepository.save(pledge);
+        log.info("Pledge PIX criado id={} campanha={} apoiador={} valor={}c taxa={}c ({}%)",
+                pledge.id, campaignId, user.id, amountBrl, platformFeeBrl, platformFeePercent);
+
+        // Chamada externa à Asaas. Se falhar (ApiException), o @Transactional
+        // do serviço faz rollback do pledge — não fica doação órfã PENDING.
+        PixCharge charge = pixGateway.createPixCharge(new PixChargeRequest(
+                amountBrl, "Doação: " + workTitle, pledge.id,
+                user.displayName(), user.cpf, user.email));
+        pledge.asaasPaymentId = charge.providerPaymentId();
+        pledgeRepository.save(pledge);
+        log.info("Cobrança PIX gerada pledge={} asaasPayment={}", pledge.id, charge.providerPaymentId());
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("pledge_id", pledge.id);
+        response.put("pix_qr_code_base64", charge.qrCodeBase64());
+        response.put("pix_copia_e_cola", charge.copiaECola());
+        response.put("expires_at", charge.expiresAt() == null ? null : charge.expiresAt().toString());
+        response.put("amount_brl", amountBrl);
+        response.put("platform_fee_brl", platformFeeBrl);
+        response.put("author_receives_brl", authorReceivesBrl);
+        return response;
+    }
+
+    /**
+     * Webhook da Asaas. Autenticado por token estatico (fail-closed, como o
+     * Stripe). Ao confirmar o pagamento, reaproveita handlePledgePaid — que ja
+     * e idempotente (sai cedo se o pledge ja esta PAID).
+     */
+    public Map<String, Object> handleAsaasWebhook(String payload, String tokenHeader) {
+        if (asaasWebhookToken == null || asaasWebhookToken.isBlank()) {
+            log.error("ASAAS_WEBHOOK_TOKEN não configurado; webhook PIX rejeitado");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Webhook não configurado");
+        }
+        if (!asaasWebhookToken.equals(tokenHeader)) {
+            throw ApiException.badRequest("Token do webhook inválido");
+        }
+        pixGateway.parseWebhook(payload).ifPresent(event -> {
+            log.info("Webhook Asaas recebido pledge={} pago={}",
+                    event.externalReference(), event.paid());
+            if (event.paid()) {
+                handlePledgePaid(event.externalReference());
+            }
+        });
+        return Map.of("ok", true);
+    }
+
+    /** Status de um pledge (para o frontend fazer polling do PIX). Só o dono ou admin. */
+    public Map<String, Object> getPledgeStatus(User user, String pledgeId) {
+        Pledge pledge = pledgeRepository.findById(pledgeId)
+                .orElseThrow(() -> ApiException.notFound("Doação não encontrada"));
+        if (!pledge.userId.equals(user.id) && !user.hasRole(Role.ADMIN)) {
+            throw ApiException.forbidden("Acesso negado");
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", pledge.id);
+        response.put("status", pledge.status);
+        response.put("valor_brl", pledge.valorBrl);
+        response.put("payment_method", pledge.paymentMethod);
+        return response;
+    }
+
+    // ===== Perks =====
+
+    public Map<String, Object> getCampaignPerks(String campaignId) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        return Map.of("campaign_id", campaignId,
+                "perks", campaign.perks == null ? List.of() : campaign.perks);
+    }
+
+    public Map<String, Object> setCampaignPerks(User user, String campaignId, List<PerkTier> perks) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        Work work = workRepository.findById(campaign.workId).orElse(null);
+        if (work == null || !work.authorId.equals(user.id)) {
+            throw ApiException.forbidden("Apenas o autor pode editar recompensas");
+        }
+        List<PerkTier> sorted = perks.stream()
+                .sorted(Comparator.comparingLong(p -> p.minAmountBrl))
+                .toList();
+        campaign.perks = new ArrayList<>(sorted);
+        campaignRepository.save(campaign);
+        return Map.of("ok", true, "perks", sorted);
+    }
+
+    /** Tier mais alto que o doador alcancou + uniao das recompensas dos tiers abaixo. */
+    public Map<String, Object> getPledgePerks(String pledgeId) {
+        Pledge pledge = pledgeRepository.findById(pledgeId)
+                .orElseThrow(() -> ApiException.notFound("Doação não encontrada"));
+        Campaign campaign = campaignRepository.findById(pledge.campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+
+        List<PerkTier> perks = campaign.perks == null ? List.of() : campaign.perks;
+        long amount = pledge.valorBrl;
+
+        PerkTier earnedTier = perks.stream()
+                .filter(p -> amount >= p.minAmountBrl)
+                .max(Comparator.comparingLong(p -> p.minAmountBrl))
+                .orElse(null);
+        Set<String> earnedRewards = new LinkedHashSet<>();
+        if (earnedTier != null) {
+            for (PerkTier perk : perks) {
+                if (perk.minAmountBrl <= amount && perk.rewards != null) {
+                    earnedRewards.addAll(perk.rewards);
+                }
+            }
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("pledge_id", pledgeId);
+        response.put("amount_brl", amount);
+        response.put("earned_tier", earnedTier);
+        response.put("all_rewards", new ArrayList<>(earnedRewards));
+        return response;
+    }
+
+    // ===== Webhook Stripe =====
+
+    /**
+     * Processa o webhook de checkout do Stripe. A assinatura Stripe-Signature
+     * e SEMPRE verificada; sem STRIPE_WEBHOOK_SECRET o webhook e rejeitado
+     * (fail-closed) — nunca se confia num payload nao assinado numa rota que
+     * movimenta dinheiro. Em dev, defina o secret com `stripe listen`.
+     */
+    public Map<String, Object> handleStripeWebhook(String payload, String signatureHeader) {
+        if (webhookSecret == null || webhookSecret.isBlank()) {
+            log.error("STRIPE_WEBHOOK_SECRET não configurada; webhook de doação rejeitado");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Webhook não configurado");
+        }
+        try {
+            Webhook.constructEvent(payload, signatureHeader, webhookSecret);
+        } catch (SignatureVerificationException e) {
+            throw ApiException.badRequest("Assinatura do webhook inválida");
+        }
+
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(payload);
+        } catch (Exception e) {
+            throw ApiException.badRequest("Payload inválido");
+        }
+        String eventType = root.path("type").asText();
+        // Só nos interessa o checkout concluído; demais eventos são ignorados (200).
+        if (!"checkout.session.completed".equals(eventType)) {
+            log.debug("Webhook Stripe ignorado (evento={})", eventType);
+            return Map.of("ok", true);
+        }
+        String pledgeId = root.path("data").path("object").path("metadata").path("pledge_id").asText(null);
+        log.info("Webhook Stripe checkout.completed pledge={}", pledgeId);
+        if (pledgeId != null) {
+            handlePledgePaid(pledgeId);
+        }
+        return Map.of("ok", true);
+    }
+
+    /** Marca o pledge como pago e reflete o valor na campanha. Idempotente. */
+    private void handlePledgePaid(String pledgeId) {
+        Pledge pledge = pledgeRepository.findById(pledgeId).orElse(null);
+        if (pledge == null) {
+            log.warn("Confirmação de pagamento para pledge inexistente id={}", pledgeId);
+            return;
+        }
+        // Idempotencia: o Stripe/Asaas reentregam eventos (garantia "pelo menos
+        // uma vez"). Sem esta guarda, uma reentrega somaria a doacao de novo no
+        // total da campanha e poderia re-disparar notificacoes de milestone.
+        if ("PAID".equals(pledge.status)) {
+            log.info("Pledge {} já estava PAID; reentrega ignorada (idempotência)", pledgeId);
+            return;
+        }
+        pledge.status = "PAID";
+        pledgeRepository.save(pledge);
+
+        // Incremento atômico do arrecadado (UPDATE no banco, sem corrida).
+        campaignRepository.incrementRaised(pledge.campaignId, pledge.valorBrl);
+        log.info("Pledge PAGO id={} campanha={} valor={}c via {}",
+                pledgeId, pledge.campaignId, pledge.valorBrl, pledge.paymentMethod);
+
+        campaignRepository.findById(pledge.campaignId)
+                .ifPresent(campaign -> checkMilestoneNotifications(campaign, pledge.valorBrl));
+
+        tryConvertReferral(pledge);
+    }
+
+    /** Dispara notificacoes dos milestones (25/50/75/100%) cruzados pela doacao. */
+    private void checkMilestoneNotifications(Campaign campaign, long pledgeValue) {
+        if (campaign.metaBrl <= 0) {
+            return;
+        }
+        double progress = campaign.raisedBrl * 100.0 / campaign.metaBrl;
+        double prevProgress = (campaign.raisedBrl - pledgeValue) * 100.0 / campaign.metaBrl;
+        for (int milestone : new int[]{25, 50, 75, 100}) {
+            if (prevProgress < milestone && milestone <= progress) {
+                log.info("Campanha {} cruzou milestone {}% (arrecadado={}c meta={}c)",
+                        campaign.id, milestone, campaign.raisedBrl, campaign.metaBrl);
+                notificationService.notifyCampaignMilestone(campaign.id, milestone);
+            }
+        }
+    }
+
+    /** Converte referral se este for o 1o pledge PAID do usuario. */
+    private void tryConvertReferral(Pledge pledge) {
+        try {
+            long paidCount = pledgeRepository.findByUserIdAndStatus(pledge.userId, "PAID").size();
+            if (paidCount == 1) {
+                referralService.convertReferralOnFirstDonation(pledge.userId, pledge.id, pledge.valorBrl);
+            }
+        } catch (Exception e) {
+            log.warn("Falha ao converter referral: {}", e.getMessage());
+        }
+    }
+}

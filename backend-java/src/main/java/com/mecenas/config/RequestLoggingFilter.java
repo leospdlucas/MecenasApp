@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Log de ponta a ponta de TODA requisição HTTP — uma linha por request com
+ * Log de ponta a ponta de TODA requisição HTTP, uma linha por request com
  * método, rota, status, duração e usuário. Para sustentação: gera um
  * {@code requestId} curto e o coloca no MDC, de modo que TODOS os logs de
  * serviço disparados durante a requisição saem correlacionados pelo mesmo id

@@ -34,7 +34,7 @@ public class CampaignUpdateController {
                                               String imageUrl) {
     }
 
-    /** Corpo do PATCH — todos opcionais. */
+    /** Corpo do PATCH, todos opcionais. */
     public record CampaignUpdateEditRequest(String title, String content, String imageUrl) {
     }
 

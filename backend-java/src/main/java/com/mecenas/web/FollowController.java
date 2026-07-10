@@ -21,7 +21,7 @@ public class FollowController {
         this.currentUser = currentUser;
     }
 
-    /** Rota fixa antes de /users/{authorId}/... — precisa vir mapeada explicitamente. */
+    /** Rota fixa antes de /users/{authorId}/..., precisa vir mapeada explicitamente. */
     @GetMapping("/users/me/following")
     public Map<String, Object> listFollowing(
             @RequestParam(defaultValue = "0") int skip,

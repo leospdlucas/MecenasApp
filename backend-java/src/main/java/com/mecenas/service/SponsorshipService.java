@@ -213,7 +213,7 @@ public class SponsorshipService {
             sponsorshipRepository.save(sub);
             canceled++;
         }
-        // Regra: desativar o tier cancela as patronagens ativas que dependem dele.
+        // Desativar o tier cancela as patronagens ativas que dependem dele.
         log.info("Tier {} desativado por autor={}; {} patronagem(ns) cancelada(s)",
                 tierId, user.id, canceled);
         return Map.of("ok", true, "canceled_sponsorships", canceled);

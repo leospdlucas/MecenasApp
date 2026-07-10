@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * Traduz exceções para o corpo {"detail": ...} (mesmo contrato do FastAPI) e
  * centraliza o log de erros para sustentação:
  *  - 4xx de negócio (ApiException/validação) -> WARN (rejeição esperada, ex.:
- *    saldo insuficiente, sem permissão) — visível sem poluir como erro.
+ *    saldo insuficiente, sem permissão), visível sem poluir como erro.
  *  - 5xx de ApiException (ex.: falha em PSP) -> ERROR.
  *  - Exceções não tratadas -> ERROR com stack trace.
  * Todos saem correlacionados pelo requestId/user do MDC (ver RequestLoggingFilter).

@@ -177,7 +177,7 @@ public class ProfileService {
         return response;
     }
 
-    /** Dados publicos do usuario — nunca expoe email/senha/CPF/CNPJ. */
+    /** Dados publicos do usuario, nunca expoe email/senha/CPF/CNPJ. */
     private Map<String, Object> buildPublicUser(User user) {
         Map<String, Object> publicUser = new LinkedHashMap<>();
         publicUser.put("id", user.id);
@@ -220,8 +220,8 @@ public class ProfileService {
 
     private Map<String, Object> calculateStats(String userId, List<Map<String, Object>> works,
                                                boolean isAuthor) {
-        // O Python consultava follows por "author_id" (campo inexistente) — bug
-        // corrigido aqui usando followed_id.
+        // O Python contava follows por "author_id", campo que nem existe na
+        // tabela (sempre dava zero). Aqui usamos followed_id, que é o correto.
         long followersCount = followRepository.countByFollowedId(userId);
         Map<String, Object> stats = new LinkedHashMap<>();
         if (!isAuthor) {

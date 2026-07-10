@@ -18,7 +18,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Popula o SecurityContext a partir do header "Authorization: Bearer <jwt>".
- * Token ausente ou invalido segue anonimo — endpoints protegidos exigem o
+ * Token ausente ou invalido segue anonimo, endpoints protegidos exigem o
  * usuario via CurrentUserService (mesma semantica do backend Python, que
  * tinha autenticacao opcional em varias rotas).
  *

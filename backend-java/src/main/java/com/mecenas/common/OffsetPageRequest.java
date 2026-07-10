@@ -5,7 +5,7 @@ import org.springframework.data.domain.Sort;
 
 /**
  * Pageable por offset/limit (a API herdou skip/limit do Python, que nem sempre
- * cai em paginas alinhadas — PageRequest padrao nao serve).
+ * cai em paginas alinhadas, PageRequest padrao nao serve).
  */
 public class OffsetPageRequest implements Pageable {
 

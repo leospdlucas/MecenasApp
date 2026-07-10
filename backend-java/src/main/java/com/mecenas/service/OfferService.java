@@ -53,7 +53,7 @@ public class OfferService {
         offer.status = OfferStatus.SENT;
         offer.expiraEm = expiration;
         offerRepository.save(offer);
-        // Regra: só PARTNER (editora/produtor) cria oferta; segue como SENT ao autor.
+        // Só PARTNER (editora/produtor) cria oferta. Ela vai como SENT ao autor.
         log.info("Oferta de contrato criada id={} obra={} parceiro={} autor={} expira={}",
                 offer.id, workId, user.id, work.authorId, expiration);
         return Map.of("id", offer.id, "status", offer.status);
@@ -76,7 +76,7 @@ public class OfferService {
         }
         offer.status = status;
         offerRepository.save(offer);
-        // Regra: só o autor da obra pode aceitar/recusar a oferta recebida.
+        // Só o autor da obra aceita ou recusa a oferta recebida.
         log.info("Oferta {} {} pelo autor {}", offerId, status, user.id);
         return Map.of("ok", true, "message", message);
     }

@@ -90,7 +90,7 @@ public class CampaignService {
         return objectMapper.convertValue(entity, Map.class);
     }
 
-    /** Lista campanhas com a obra embutida (busca em lote — corrige o N+1 do Python). */
+    /** Lista campanhas com a obra embutida (busca em lote, corrige o N+1 do Python). */
     public List<Map<String, Object>> listCampaigns(String status) {
         CampaignStatus filter = CampaignStatus.ACTIVE;
         if (status != null) {
@@ -136,7 +136,7 @@ public class CampaignService {
         if (!campaignRepository.findByWorkId(workId).isEmpty()) {
             throw ApiException.badRequest("Já existe uma campanha para esta obra");
         }
-        // Regra de negócio: uma campanha por obra; só o autor da obra pode abri-la.
+        // Uma campanha por obra, e só o autor da obra pode abri-la.
         Campaign campaign = new Campaign();
         campaign.workId = workId;
         campaign.metaBrl = metaBrl;
@@ -260,7 +260,7 @@ public class CampaignService {
                 pledge.id, campaignId, user.id, amountBrl, platformFeeBrl, platformFeePercent);
 
         // Chamada externa à Asaas. Se falhar (ApiException), o @Transactional
-        // do serviço faz rollback do pledge — não fica doação órfã PENDING.
+        // do serviço faz rollback do pledge. Sem doação órfã PENDING no banco.
         PixCharge charge = pixGateway.createPixCharge(new PixChargeRequest(
                 amountBrl, "Doação: " + workTitle, pledge.id,
                 user.displayName(), user.cpf, user.email));
@@ -281,7 +281,7 @@ public class CampaignService {
 
     /**
      * Webhook da Asaas. Autenticado por token estatico (fail-closed, como o
-     * Stripe). Ao confirmar o pagamento, reaproveita handlePledgePaid — que ja
+     * Stripe). Ao confirmar o pagamento, reaproveita handlePledgePaid, que ja
      * e idempotente (sai cedo se o pledge ja esta PAID).
      */
     public Map<String, Object> handleAsaasWebhook(String payload, String tokenHeader) {
@@ -376,7 +376,7 @@ public class CampaignService {
     /**
      * Processa o webhook de checkout do Stripe. A assinatura Stripe-Signature
      * e SEMPRE verificada; sem STRIPE_WEBHOOK_SECRET o webhook e rejeitado
-     * (fail-closed) — nunca se confia num payload nao assinado numa rota que
+     * (fail-closed), nunca se confia num payload nao assinado numa rota que
      * movimenta dinheiro. Em dev, defina o secret com `stripe listen`.
      */
     public Map<String, Object> handleStripeWebhook(String payload, String signatureHeader) {

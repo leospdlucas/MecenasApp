@@ -92,13 +92,13 @@ public class UserService {
         user.termsAcceptedAt = now;
         user.privacyAccepted = true;
         user.privacyAcceptedAt = now;
-        // "pending_review" = enviado, aguardando admin. O default "pending" do
-        // User significa "ainda nao enviou". O admin (listPendingKyc/dashboard)
-        // filtra por "pending_review" — antes gravavamos "pending" e a submissao
-        // nunca aparecia na fila, travando os upgrades de conta.
+        // "pending_review" = enviado, aguardando o admin. O default "pending" do
+        // User quer dizer "ainda nao enviou". O admin filtra a fila por
+        // "pending_review"; enquanto gravávamos "pending" a submissão nunca
+        // aparecia lá e o upgrade de conta ficava travado.
         user.kycStatus = "pending_review";
         userRepository.save(user);
-        // Não logamos CPF/CNPJ (PII) — só a presença, suficiente para sustentação.
+        // CPF/CNPJ não vão pro log (PII). Só registramos se foram informados.
         log.info("KYC submetido id={} temCpf={} temCnpj={} -> pending_review",
                 user.id, hasCpf, hasCnpj);
 

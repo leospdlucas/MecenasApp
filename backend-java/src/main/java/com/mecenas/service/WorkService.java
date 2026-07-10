@@ -196,9 +196,9 @@ public class WorkService {
 
         Demo demo = new Demo();
         String originalName = file.getOriginalFilename() == null ? "demo" : file.getOriginalFilename();
-        // Extensao sanitizada: so [a-z0-9], sem separadores nem "." — impede
-        // path traversal via nome de arquivo (ex.: "a../../../evil"). O nome de
-        // arquivo em disco e sempre <uuid>.<ext-limpa>.
+        // Extensão sanitizada para [a-z0-9], sem separadores nem ".". Isso barra
+        // path traversal via nome de arquivo (ex.: "a../../../evil"). O nome em
+        // disco é sempre <uuid>.<ext-limpa>.
         String rawExt = originalName.contains(".")
                 ? originalName.substring(originalName.lastIndexOf('.') + 1)
                 : "";

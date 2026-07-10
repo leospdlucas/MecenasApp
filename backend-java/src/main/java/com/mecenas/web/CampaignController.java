@@ -61,7 +61,7 @@ public class CampaignController {
         return campaignService.createPixPledge(user, campaignId, request.amountBrl());
     }
 
-    /** Status de um pledge — o frontend faz polling após gerar o PIX. */
+    /** Status de um pledge, o frontend faz polling após gerar o PIX. */
     @GetMapping("/pledges/{pledgeId}")
     public Map<String, Object> getPledge(@PathVariable String pledgeId) {
         return campaignService.getPledgeStatus(currentUser.required(), pledgeId);

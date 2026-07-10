@@ -169,7 +169,7 @@ public class SocialService {
     }
 
     public Map<String, Object> getUserReputation(String userId) {
-        // Endpoint publico: NAO expor e-mail (era um vazamento de PII — qualquer
+        // Endpoint publico: NAO expor e-mail (era um vazamento de PII, qualquer
         // um enumerava IDs e coletava e-mails + total doado).
         if (!userRepository.existsById(userId)) {
             throw ApiException.notFound("Usuário não encontrado");

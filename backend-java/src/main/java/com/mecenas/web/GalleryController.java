@@ -31,7 +31,7 @@ public class GalleryController {
         return galleryService.listGalleries(city, state, category, limit);
     }
 
-    /** Deve vir antes de /galleries/{id} na resolucao — rota fixa tem prioridade no Spring. */
+    /** Deve vir antes de /galleries/{id} na resolucao, rota fixa tem prioridade no Spring. */
     @GetMapping("/galleries/states/list")
     public List<String> listStates() {
         return galleryService.listStates();

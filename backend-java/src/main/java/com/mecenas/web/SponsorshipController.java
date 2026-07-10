@@ -39,7 +39,7 @@ public class SponsorshipController {
                                     Integer sortOrder) {
     }
 
-    /** Corpo do PATCH /me/tiers/{id} — todos opcionais. */
+    /** Corpo do PATCH /me/tiers/{id}, todos opcionais. */
     public record TierEditRequest(String name, String description, List<String> perks,
                                   Boolean isActive, Integer sortOrder) {
     }

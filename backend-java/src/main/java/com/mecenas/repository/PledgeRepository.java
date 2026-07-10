@@ -33,6 +33,8 @@ public interface PledgeRepository extends JpaRepository<Pledge, String> {
 
     List<Pledge> findByCampaignIdAndStatus(String campaignId, String status);
 
+    List<Pledge> findByCampaignIdAndStatusIn(String campaignId, Collection<String> statuses);
+
     List<Pledge> findByUserId(String userId);
 
     Optional<Pledge> findByStripeSessionId(String stripeSessionId);

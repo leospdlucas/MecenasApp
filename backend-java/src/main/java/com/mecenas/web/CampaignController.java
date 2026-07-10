@@ -67,6 +67,15 @@ public class CampaignController {
         return campaignService.getPledgeStatus(currentUser.required(), pledgeId);
     }
 
+    /**
+     * Admin: fecha uma campanha agora (fora do prazo) ou reprocessa os estornos
+     * de uma campanha FAILED. O fechamento normal é automático (job agendado).
+     */
+    @PostMapping("/campaigns/{campaignId}/close")
+    public Map<String, Object> closeCampaign(@PathVariable String campaignId) {
+        return campaignService.forceCloseCampaign(currentUser.required(), campaignId);
+    }
+
     // ===== Perks =====
 
     /** Corpo do POST /campaigns/{id}/perks. */

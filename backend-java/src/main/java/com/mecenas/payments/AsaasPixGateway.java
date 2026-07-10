@@ -116,6 +116,23 @@ public class AsaasPixGateway implements PixGateway {
     }
 
     @Override
+    public void refund(String providerPaymentId) {
+        if (!configured) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Estorno PIX indisponível: ASAAS_API_KEY não configurada");
+        }
+        try {
+            // Estorno total: Asaas devolve o valor da cobrança ao pagador.
+            http.post().uri("/payments/{id}/refund", providerPaymentId)
+                    .retrieve().toBodilessEntity();
+            log.info("Estorno PIX solicitado à Asaas payment={}", providerPaymentId);
+        } catch (Exception e) {
+            log.error("Falha ao estornar PIX payment={}: {}", providerPaymentId, e.getMessage());
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Erro ao estornar cobrança PIX");
+        }
+    }
+
+    @Override
     public Optional<PixWebhookEvent> parseWebhook(String payload) {
         try {
             JsonNode root = objectMapper.readTree(payload);

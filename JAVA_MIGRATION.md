@@ -84,8 +84,17 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - **UI no frontend** (feito 2026-07-08): `WorkDetail` tem botão "Pagar com PIX" ao lado de "Apoiar com Cartão"; componente `PixPaymentDialog` mostra QR code (base64) + copia-e-cola (com botão copiar) e faz **polling** de `GET /pledges/{id}` a cada 4s até `status=PAID`, então atualiza a campanha. Endpoint de status adicionado no backend (dono/admin only). Frontend builda com sucesso.
 - **Pendências do PIX** (próximos passos): (b) cachear `asaasCustomerId` no User (hoje cria customer por doação); (c) coletar CPF do doador no checkout (obrigatório em prod); (d) **repasse/split automático aos autores** (feature maior, exige conta/KYC dos criadores na Asaas). E, claro, a conta Asaas + chaves (ver "AÇÕES NECESSÁRIAS DO LEO" no topo).
 
+### Reembolso / fechamento de campanha (tudo-ou-nada) — feito 2026-07-10
+- **Job agendado** `CampaignClosingScheduler` (cron `mecenas.campaign-closing.cron`, padrão de hora em hora): pega as campanhas ACTIVE vencidas e fecha cada uma. Roda pelo proxy do `CampaignService`, então cada campanha fecha na sua própria transação (falha de uma não afeta as outras).
+- **Regra**: no prazo, se `raised >= meta` a campanha vira **FUNDED** (notifica o autor); senão vira **FAILED** e cada doação PAID é **estornada** ao apoiador (pledge -> REFUNDED, notifica). `closeCampaign` é idempotente (só age em ACTIVE).
+- **Estorno por provedor**: Stripe (retrieve do Session -> PaymentIntent -> `Refund.create`) e PIX/Asaas (`refund()` no `PixGateway`, `POST /payments/{id}/refund`). Falha de um estorno isola: pledge fica **REFUND_FAILED** e sai como ERROR no log para a sustentação tratar.
+- **Endpoint admin** `POST /campaigns/{id}/close`: força o fechamento agora (fora do prazo) OU reprocessa os estornos de uma campanha já FAILED (retry dos REFUND_FAILED). Exige ADMIN.
+- **Correção de segurança**: `/auth/register` agora **rejeita papel ADMIN** (era possível se auto-registrar como admin). ADMIN só via `/users/promote` (por outro admin).
+- Verificado em runtime: força-fechamento -> FAILED (meta não batida) e -> FUNDED (meta batida via `raised` simulado); register ADMIN -> 403.
+- **Pendências**: coletar `payment_intent` no webhook do Stripe evitaria o retrieve extra no estorno; UI/aviso ao apoiador sobre o estorno no frontend.
+
 ### Próximas funcionalidades (ordem sugerida)
-Reembolso p/ campanhas FAILED, verificação de e-mail + reset de senha + rate limiting, busca full-text, LGPD, atenção à Resolução CVM 88/2022. UI de PIX no frontend.
+Verificação de e-mail + reset de senha + rate limiting, busca full-text, LGPD, atenção à Resolução CVM 88/2022. Repasse/split automático aos autores (PIX/Asaas).
 
 ## Observabilidade / Logs (para sustentação) — feito 2026-07-09
 - **Correlação por requisição**: `RequestLoggingFilter` gera um `requestId` curto (MDC) e loga UMA linha por request ao final: `MÉTODO /rota -> status (Xms) user=email`. TODO log de serviço disparado durante a requisição sai com o mesmo `requestId` — dá pra seguir um fluxo de ponta a ponta grepando `req:<id>`. O e-mail do usuário entra no MDC quando o token JWT é válido (`JwtAuthenticationFilter`).

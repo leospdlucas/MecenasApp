@@ -20,8 +20,10 @@ import com.mecenas.repository.UserRepository;
 import com.mecenas.repository.WorkRepository;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Refund;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
+import com.stripe.param.RefundCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import java.time.Duration;
 import java.time.Instant;
@@ -315,6 +317,121 @@ public class CampaignService {
         response.put("valor_brl", pledge.valorBrl);
         response.put("payment_method", pledge.paymentMethod);
         return response;
+    }
+
+    // ===== Fechamento de campanha (tudo-ou-nada) + reembolso =====
+
+    /** IDs de campanhas ACTIVE cujo prazo já venceu (o scheduler fecha cada uma). */
+    public List<String> findExpiredActiveCampaignIds() {
+        return campaignRepository
+                .findByStatusAndDeadlineAtBefore(CampaignStatus.ACTIVE, Instant.now())
+                .stream().map(c -> c.id).toList();
+    }
+
+    /**
+     * Fecha a campanha no fim do prazo (modelo tudo-ou-nada): se bateu a meta
+     * vira FUNDED; se não bateu vira FAILED e cada doação paga é estornada ao
+     * apoiador. Idempotente: só age em campanha ACTIVE.
+     */
+    public void closeCampaign(String campaignId) {
+        Campaign campaign = campaignRepository.findById(campaignId).orElse(null);
+        if (campaign == null || campaign.status != CampaignStatus.ACTIVE) {
+            return;
+        }
+        if (campaign.raisedBrl >= campaign.metaBrl) {
+            campaign.status = CampaignStatus.FUNDED;
+            campaignRepository.save(campaign);
+            log.info("Campanha FUNDED id={} arrecadado={}c meta={}c",
+                    campaign.id, campaign.raisedBrl, campaign.metaBrl);
+            notifyCampaignAuthor(campaign, "campaign_success", "Campanha financiada! 🎉",
+                    "Sua campanha atingiu a meta.");
+        } else {
+            campaign.status = CampaignStatus.FAILED;
+            campaignRepository.save(campaign);
+            log.info("Campanha FAILED id={} arrecadado={}c meta={}c; iniciando estornos",
+                    campaign.id, campaign.raisedBrl, campaign.metaBrl);
+            refundAllBackers(campaign);
+        }
+    }
+
+    /**
+     * Ação de admin: fecha uma campanha ACTIVE agora (fora do prazo) ou, se ela
+     * já está FAILED, reprocessa os estornos que ficaram pendentes.
+     */
+    public Map<String, Object> forceCloseCampaign(User admin, String campaignId) {
+        if (!admin.hasRole(Role.ADMIN)) {
+            throw ApiException.forbidden("Acesso de administrador necessário");
+        }
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        if (campaign.status == CampaignStatus.ACTIVE) {
+            log.info("Admin {} forçou fechamento da campanha {}", admin.id, campaignId);
+            closeCampaign(campaignId);
+        } else if (campaign.status == CampaignStatus.FAILED) {
+            log.info("Admin {} reprocessou estornos da campanha FAILED {}", admin.id, campaignId);
+            refundAllBackers(campaign);
+        } else {
+            throw ApiException.badRequest("Campanha não está ACTIVE nem FAILED (status="
+                    + campaign.status + ")");
+        }
+        return Map.of("ok", true, "campaign_id", campaignId,
+                "status", campaignRepository.findById(campaignId)
+                        .map(c -> c.status.name()).orElse("UNKNOWN"));
+    }
+
+    /** Estorna cada doação ainda paga (ou que falhou antes) da campanha. */
+    private void refundAllBackers(Campaign campaign) {
+        List<Pledge> toRefund = pledgeRepository.findByCampaignIdAndStatusIn(
+                campaign.id, List.of("PAID", "REFUND_FAILED"));
+        for (Pledge pledge : toRefund) {
+            refundPledge(campaign, pledge);
+        }
+    }
+
+    /**
+     * Estorna uma doação pelo provedor de origem. A falha de um estorno é
+     * isolada (não derruba os demais nem o status FAILED da campanha): o pledge
+     * fica REFUND_FAILED e é logado como ERROR para a sustentação tratar (ou o
+     * admin reprocessar via forceCloseCampaign).
+     */
+    private void refundPledge(Campaign campaign, Pledge pledge) {
+        try {
+            if ("PIX".equals(pledge.paymentMethod)) {
+                if (pledge.asaasPaymentId == null) {
+                    throw ApiException.badRequest("Doação PIX sem id de cobrança");
+                }
+                pixGateway.refund(pledge.asaasPaymentId);
+            } else {
+                refundStripe(pledge);
+            }
+            pledge.status = "REFUNDED";
+            pledgeRepository.save(pledge);
+            log.info("Doação estornada pledge={} valor={}c via {}",
+                    pledge.id, pledge.valorBrl, pledge.paymentMethod);
+            notificationService.createNotification(pledge.userId, "campaign_refund",
+                    "Doação devolvida",
+                    "A campanha não atingiu a meta e sua doação foi estornada.",
+                    "/works/" + campaign.workId,
+                    Map.of("pledge_id", pledge.id, "amount_brl", pledge.valorBrl));
+        } catch (Exception e) {
+            pledge.status = "REFUND_FAILED";
+            pledgeRepository.save(pledge);
+            log.error("ESTORNO FALHOU pledge={} valor={}c via {}: {} (requer ação manual)",
+                    pledge.id, pledge.valorBrl, pledge.paymentMethod, e.getMessage());
+        }
+    }
+
+    private void refundStripe(Pledge pledge) throws StripeException {
+        // Guardamos o Checkout Session; o estorno é sobre o PaymentIntent dele.
+        Session session = Session.retrieve(pledge.stripeSessionId);
+        String paymentIntentId = session.getPaymentIntent();
+        Refund.create(RefundCreateParams.builder().setPaymentIntent(paymentIntentId).build());
+    }
+
+    private void notifyCampaignAuthor(Campaign campaign, String type, String title, String message) {
+        workRepository.findById(campaign.workId).ifPresent(work ->
+                notificationService.createNotification(work.authorId, type, title, message,
+                        "/works/" + campaign.workId, Map.of("campaign_id", campaign.id)));
     }
 
     // ===== Perks =====

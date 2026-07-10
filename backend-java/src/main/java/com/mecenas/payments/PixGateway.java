@@ -17,4 +17,10 @@ public interface PixGateway {
      * o evento nao interessa (nao e pagamento) ou nao tem referencia.
      */
     Optional<PixWebhookEvent> parseWebhook(String payload);
+
+    /**
+     * Estorna uma cobranca PIX (usado quando a campanha nao bate a meta e o
+     * dinheiro volta ao apoiador). Lanca ApiException se o provedor recusar.
+     */
+    void refund(String providerPaymentId);
 }

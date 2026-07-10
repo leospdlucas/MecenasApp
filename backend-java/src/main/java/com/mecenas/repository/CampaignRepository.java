@@ -2,6 +2,7 @@ package com.mecenas.repository;
 
 import com.mecenas.domain.Campaign;
 import com.mecenas.domain.CampaignStatus;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +18,9 @@ public interface CampaignRepository extends JpaRepository<Campaign, String> {
     List<Campaign> findByStatus(CampaignStatus status, Pageable pageable);
 
     long countByStatus(CampaignStatus status);
+
+    /** Campanhas vencidas ainda abertas (o job de fechamento processa estas). */
+    List<Campaign> findByStatusAndDeadlineAtBefore(CampaignStatus status, Instant deadline);
 
     /** Incremento atomico do arrecadado (chamado pelo webhook de pagamento). */
     @Modifying

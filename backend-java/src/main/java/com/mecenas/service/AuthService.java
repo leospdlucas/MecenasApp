@@ -48,6 +48,11 @@ public class AuthService {
         } catch (IllegalArgumentException e) {
             throw ApiException.badRequest("Papel inválido: " + request.role());
         }
+        // ADMIN nunca é auto-atribuído no cadastro; só outro admin concede
+        // (via /users/promote). Sem esta trava, qualquer um viraria admin.
+        if (role == Role.ADMIN) {
+            throw ApiException.forbidden("Não é possível registrar como ADMIN");
+        }
 
         User user = new User();
         user.email = request.email();

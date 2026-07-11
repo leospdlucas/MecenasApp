@@ -334,10 +334,13 @@ public class DevDataSeeder implements CommandLineRunner {
         c.status = status;
         c.createdAt = daysAgo(idadeDias);
         c.perks = perksPara(categoria, metaBrl);
-        campaignRepository.save(c);
-
         long alvo = metaBrl * pct / 100;
         boolean estornada = status == CampaignStatus.FAILED;
+        // Arrecadado gravado já no INSERT: em produção um UPDATE posterior
+        // chegou a se perder (autocommit sobre conexão remota).
+        c.raisedBrl = alvo;
+        if (!estornada) c.platformFeeCollectedBrl = alvo / 10;
+        campaignRepository.save(c);
         // Divide o arrecadado em até 4 doações (50/25/15/10%), giradas entre os doadores.
         long[] fatias = alvo >= 200_000L ? new long[]{50, 25, 15, 10}
                 : alvo >= 50_000L ? new long[]{60, 40} : new long[]{100};
@@ -357,9 +360,6 @@ public class DevDataSeeder implements CommandLineRunner {
                 userRepository.save(doador);
             }
         }
-        c.raisedBrl = alvo;
-        if (!estornada) c.platformFeeCollectedBrl = alvo / 10;
-        campaignRepository.save(c);
         return w;
     }
 

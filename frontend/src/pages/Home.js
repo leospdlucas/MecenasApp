@@ -166,10 +166,10 @@ const Home = () => {
       ) : filteredCampaigns.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="campaigns-grid">
           {filteredCampaigns.map((item) => (
-            <CampaignCard 
-              key={item.id} 
-              work={item.work || {}} 
-              campaign={item} 
+            <CampaignCard
+              key={item.id}
+              work={item.work || {}}
+              campaign={item.campaign || {}}
             />
           ))}
         </div>

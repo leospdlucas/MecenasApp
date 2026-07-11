@@ -31,7 +31,7 @@ const WorkResultCard = ({ work, viewMode, facets, onClick }) => (
           <div className="space-y-2">
             <Progress value={work.campaign.progress} className="h-2" />
             <div className="flex justify-between text-sm">
-              <span className="font-semibold text-purple-600">{formatCurrency(work.campaign.raised_brl)}</span>
+              <span className="font-semibold text-verde-600">{formatCurrency(work.campaign.raised_brl)}</span>
               <span className="text-gray-500">de {formatCurrency(work.campaign.meta_brl)}</span>
             </div>
             <div className="flex justify-between text-xs text-gray-500">
@@ -100,7 +100,7 @@ export const FacetedResults = ({
 
       {loading ? (
         <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
         </div>
       ) : works.length === 0 ? (
         <Card>

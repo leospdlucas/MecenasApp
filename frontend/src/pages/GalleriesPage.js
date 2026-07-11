@@ -129,7 +129,7 @@ const GalleriesPage = () => {
                     </span>
                   )}
                   {g.website && (
-                    <a href={g.website} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-purple-500 hover:underline">
+                    <a href={g.website} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-verde-500 hover:underline">
                       <Globe className="w-3 h-3" />
                       Site
                     </a>

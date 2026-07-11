@@ -96,7 +96,7 @@ const MyTiersPage = () => {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto py-20 flex justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -119,7 +119,7 @@ const MyTiersPage = () => {
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <StatCard icon={Users} label="Padrinhos ativos" value={stats.active_patrons} accent="bg-pink-500" />
-          <StatCard icon={TrendingUp} label="Receita mensal (MRR)" value={formatBRL(stats.mrr_brl)} accent="bg-purple-500" />
+          <StatCard icon={TrendingUp} label="Receita mensal (MRR)" value={formatBRL(stats.mrr_brl)} accent="bg-verde-500" />
           <StatCard icon={TrendingUp} label="Receita anual estimada" value={formatBRL(stats.annual_run_rate_brl)} accent="bg-blue-500" />
           <StatCard icon={Heart} label="Total recebido" value={formatBRL(stats.total_received_brl)} accent="bg-green-500" />
         </div>
@@ -176,7 +176,7 @@ const MyTiersPage = () => {
                     <p className="text-xs text-gray-500">{p.tier?.name}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-purple-600">{formatBRL(p.amount_brl_monthly)}/mês</p>
+                    <p className="font-bold text-verde-600">{formatBRL(p.amount_brl_monthly)}/mês</p>
                     <p className="text-xs text-gray-500">desde {new Date(p.started_at).toLocaleDateString('pt-BR')}</p>
                   </div>
                 </CardContent>

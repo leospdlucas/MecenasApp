@@ -142,7 +142,7 @@ const Lives = () => {
         {isAuthor && isAuthor() && (
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger asChild>
-              <Button className="bg-gradient-to-r from-purple-600 to-blue-600">
+              <Button className="bg-gradient-to-r from-verde-700 to-verde-600">
                 <Plus className="w-4 h-4 mr-2" />
                 Criar Live
               </Button>
@@ -225,13 +225,13 @@ const Lives = () => {
         <TabsContent value="upcoming" className="space-y-4">
           {loading ? (
             <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
             </div>
           ) : upcomingLives.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {upcomingLives.map((live) => (
                 <Card key={live.id} className="overflow-hidden">
-                  <div className="h-32 bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center">
+                  <div className="h-32 bg-gradient-to-br from-verde-600 to-verde-500 flex items-center justify-center">
                     <span className="text-6xl">{getPlatformIcon(live.platform)}</span>
                   </div>
                   <CardHeader>
@@ -265,7 +265,7 @@ const Lives = () => {
                       </Button>
                       <Button
                         onClick={() => window.open(live.link, '_blank')}
-                        className="flex-1 bg-purple-600 hover:bg-purple-700"
+                        className="flex-1 bg-verde-600 hover:bg-verde-700"
                       >
                         <ExternalLink className="w-4 h-4 mr-2" />
                         Acessar

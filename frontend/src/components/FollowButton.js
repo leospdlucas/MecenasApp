@@ -61,7 +61,7 @@ const FollowButton = ({ authorId, authorName, initialFollowing = false, onFollow
         size="sm"
         onClick={handleToggleFollow}
         disabled={loading}
-        className={following ? "border-purple-600 text-purple-600 hover:bg-purple-50" : "bg-purple-600 hover:bg-purple-700"}
+        className={following ? "border-verde-600 text-verde-600 hover:bg-verde-50" : "bg-verde-600 hover:bg-verde-700"}
       >
         {loading ? (
           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>

@@ -88,7 +88,7 @@ const AuthorPublicProfile = () => {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto py-20 flex justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -96,7 +96,7 @@ const AuthorPublicProfile = () => {
     return (
       <div className="max-w-4xl mx-auto py-20 text-center" data-testid="profile-not-found">
         <p className="text-gray-500">Perfil não encontrado.</p>
-        <Link to="/" className="text-purple-600 underline mt-4 inline-block">Voltar para o início</Link>
+        <Link to="/" className="text-verde-600 underline mt-4 inline-block">Voltar para o início</Link>
       </div>
     );
   }
@@ -109,14 +109,14 @@ const AuthorPublicProfile = () => {
     <div className="max-w-5xl mx-auto pb-12" data-testid="author-public-profile">
       {/* Cover */}
       <div
-        className="h-48 md:h-64 rounded-b-2xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400"
+        className="h-48 md:h-64 rounded-b-2xl bg-gradient-to-br from-verde-700 via-verde-500 to-ouro-400"
         style={u.cover_url ? { backgroundImage: `url(${u.cover_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
       />
 
       {/* Header */}
       <div className="px-4 -mt-16 relative">
         <div className="flex items-end gap-4 flex-wrap">
-          <div className="w-32 h-32 rounded-full border-4 border-white bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center shadow-lg overflow-hidden">
+          <div className="w-32 h-32 rounded-full border-4 border-white bg-gradient-to-br from-verde-700 to-verde-600 flex items-center justify-center shadow-lg overflow-hidden">
             {u.avatar_url ? (
               <img src={u.avatar_url} alt={u.name} className="w-full h-full object-cover" />
             ) : (
@@ -157,7 +157,7 @@ const AuthorPublicProfile = () => {
           <div className="flex gap-3 mt-3">
             {Object.entries(u.social_links).map(([platform, url]) => (
               <a key={platform} href={url} target="_blank" rel="noopener noreferrer"
-                className="text-sm text-purple-600 hover:underline flex items-center gap-1">
+                className="text-sm text-verde-600 hover:underline flex items-center gap-1">
                 {platform} <ExternalLink className="w-3 h-3" />
               </a>
             ))}
@@ -166,7 +166,7 @@ const AuthorPublicProfile = () => {
 
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          <StatBox icon={Megaphone} label="obras" value={stats.works_count} accent="text-purple-600" />
+          <StatBox icon={Megaphone} label="obras" value={stats.works_count} accent="text-verde-600" />
           <StatBox icon={Users} label="seguidores" value={stats.followers_count} accent="text-blue-600" />
           <StatBox icon={DollarSign} label="arrecadado" value={formatBRL(stats.total_raised_brl)} accent="text-green-600" />
           <StatBox icon={Trophy} label="padrinhos ativos" value={stats.active_patrons} accent="text-pink-600" />
@@ -216,7 +216,7 @@ const AuthorPublicProfile = () => {
                           <span className="text-gray-500">de {formatBRL(work.campaign.meta_brl)}</span>
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                          <div className="bg-purple-600 h-2 rounded-full"
+                          <div className="bg-verde-600 h-2 rounded-full"
                             style={{ width: `${Math.min(100, (work.campaign.raised_brl / work.campaign.meta_brl) * 100)}%` }} />
                         </div>
                       </div>
@@ -240,7 +240,7 @@ const AuthorPublicProfile = () => {
                   <p className="text-xs text-gray-500">{formatDate(u.created_at)}</p>
                   <h3 className="font-semibold">{u.title}</h3>
                   <p className="text-sm text-gray-700 line-clamp-2">{u.content}</p>
-                  <Link to={`/works/${u.work_id}?tab=updates`} className="text-xs text-purple-600 hover:underline mt-1 inline-block">
+                  <Link to={`/works/${u.work_id}?tab=updates`} className="text-xs text-verde-600 hover:underline mt-1 inline-block">
                     Ler mais →
                   </Link>
                 </CardContent>

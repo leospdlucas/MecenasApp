@@ -177,7 +177,7 @@ const WorkDetail = () => {
           Voltar
         </Button>
         <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
         </div>
       </div>
     );
@@ -211,7 +211,7 @@ const WorkDetail = () => {
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              <div className="w-full h-96 bg-gradient-to-br from-purple-400 to-blue-500 rounded-lg flex items-center justify-center mb-4">
+              <div className="w-full h-96 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg flex items-center justify-center mb-4">
                 <span className="text-white text-9xl">🎭</span>
               </div>
               <div className="flex items-start justify-between">
@@ -269,7 +269,7 @@ const WorkDetail = () => {
                 <TabsContent value="demos" className="space-y-4">
                   {loadingDemos ? (
                     <div className="text-center py-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-verde-600 mx-auto"></div>
                     </div>
                   ) : demos.length > 0 ? (
                     <div className="space-y-4">
@@ -317,7 +317,7 @@ const WorkDetail = () => {
                 <>
                   <div>
                     <div className="flex justify-between items-baseline mb-2">
-                      <span className="text-3xl font-bold text-purple-600">
+                      <span className="text-3xl font-bold text-verde-600">
                         {formatCurrency(raisedAmount)}
                       </span>
                       <span className="text-sm text-gray-500">
@@ -360,7 +360,7 @@ const WorkDetail = () => {
                     <Button
                       onClick={handleDonate}
                       disabled={loading}
-                      className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                      className="w-full bg-gradient-to-r from-verde-700 to-verde-600 hover:from-verde-700 hover:to-blue-700"
                       data-testid="donate-btn"
                     >
                       {loading ? 'Processando...' : 'Apoiar com Cartão'}
@@ -369,7 +369,7 @@ const WorkDetail = () => {
                       onClick={handleDonatePix}
                       disabled={loading}
                       variant="outline"
-                      className="w-full border-purple-300 text-purple-700 hover:bg-purple-50"
+                      className="w-full border-verde-300 text-verde-700 hover:bg-verde-50"
                       data-testid="donate-pix-btn"
                     >
                       {loading ? 'Processando...' : 'Pagar com PIX'}

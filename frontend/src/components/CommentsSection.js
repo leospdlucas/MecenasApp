@@ -88,7 +88,7 @@ const CommentsSection = ({ workId }) => {
       {user && (
         <div className="flex gap-3" data-testid="comment-form">
           <Avatar className="w-8 h-8 shrink-0 mt-1">
-            <AvatarFallback className="text-xs bg-purple-100 text-purple-700">
+            <AvatarFallback className="text-xs bg-verde-100 text-verde-700">
               {(user.email || '?')[0].toUpperCase()}
             </AvatarFallback>
           </Avatar>

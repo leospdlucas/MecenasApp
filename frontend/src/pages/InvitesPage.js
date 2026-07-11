@@ -74,7 +74,7 @@ const InvitesPage = () => {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto py-20 flex justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -83,7 +83,7 @@ const InvitesPage = () => {
     <div className="max-w-4xl mx-auto space-y-6 px-4 py-6" data-testid="invites-page">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Share2 className="w-7 h-7 text-purple-600" /> Convide um amigo
+          <Share2 className="w-7 h-7 text-verde-600" /> Convide um amigo
         </h1>
         <p className="text-gray-600">
           Compartilhe seu link pessoal. Quando alguém apoiar um projeto via ele, você ganha a conquista "Embaixador" 🎉
@@ -91,11 +91,11 @@ const InvitesPage = () => {
       </div>
 
       {/* Link pessoal */}
-      <Card className="border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-pink-50">
+      <Card className="border-2 border-verde-200 bg-gradient-to-br from-verde-50 to-ouro-50">
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Gift className="w-5 h-5 text-purple-600" />
-            <span className="font-semibold text-purple-900">Seu link pessoal</span>
+            <Gift className="w-5 h-5 text-verde-600" />
+            <span className="font-semibold text-verde-900">Seu link pessoal</span>
           </div>
           <div className="flex gap-2">
             <Input value={inviteLinkRoot} readOnly className="font-mono text-sm" data-testid="invite-link-input" />
@@ -108,8 +108,8 @@ const InvitesPage = () => {
           {inviteLinkProfile && (
             <>
               <div className="flex items-center gap-2 pt-3 border-t">
-                <Share2 className="w-5 h-5 text-purple-600" />
-                <span className="font-semibold text-purple-900">Link do seu perfil público</span>
+                <Share2 className="w-5 h-5 text-verde-600" />
+                <span className="font-semibold text-verde-900">Link do seu perfil público</span>
               </div>
               <div className="flex gap-2">
                 <Input value={inviteLinkProfile} readOnly className="font-mono text-sm" data-testid="invite-profile-link-input" />
@@ -133,7 +133,7 @@ const InvitesPage = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard icon={Users} label="Convidados" value={stats.total_invited} accent="bg-blue-500" />
           <StatCard icon={Check} label="Converteram" value={stats.total_converted} accent="bg-green-500" />
-          <StatCard icon={TrendingUp} label="Taxa de conversão" value={`${stats.conversion_rate}%`} accent="bg-purple-500" />
+          <StatCard icon={TrendingUp} label="Taxa de conversão" value={`${stats.conversion_rate}%`} accent="bg-verde-500" />
           <StatCard icon={DollarSign} label="R$ gerados" value={formatBRL(stats.total_generated_brl)} accent="bg-pink-500" />
         </div>
       )}
@@ -157,7 +157,7 @@ const InvitesPage = () => {
                 <Card key={r.id}>
                   <CardContent className="py-3 flex justify-between items-center flex-wrap gap-2">
                     <div className="flex items-center gap-3 flex-1 min-w-[200px]">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-bold">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-verde-500 to-verde-300 flex items-center justify-center text-white font-bold">
                         {name[0].toUpperCase()}
                       </div>
                       <div>

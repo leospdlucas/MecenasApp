@@ -66,7 +66,7 @@ const Notifications = () => {
       case 'campaign_success':
         return <DollarSign className="w-5 h-5 text-green-500" />;
       case 'new_offer':
-        return <FileText className="w-5 h-5 text-purple-500" />;
+        return <FileText className="w-5 h-5 text-verde-500" />;
       case 'access_granted':
         return <Check className="w-5 h-5 text-teal-500" />;
       default:
@@ -99,7 +99,7 @@ const Notifications = () => {
   if (authLoading) {
     return (
       <div className="max-w-4xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -133,7 +133,7 @@ const Notifications = () => {
         <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
             </div>
           ) : notifications.length > 0 ? (
             <div className="divide-y">
@@ -142,7 +142,7 @@ const Notifications = () => {
                   key={notif.id}
                   onClick={() => handleClick(notif)}
                   className={`flex items-start space-x-4 p-4 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    !notif.read ? 'bg-purple-50 border-l-4 border-purple-600' : ''
+                    !notif.read ? 'bg-verde-50 border-l-4 border-verde-600' : ''
                   }`}
                 >
                   <div className="flex-shrink-0 p-2 bg-white rounded-full shadow-sm">
@@ -154,7 +154,7 @@ const Notifications = () => {
                         {notif.title}
                       </p>
                       {!notif.read && (
-                        <Badge className="bg-purple-600 text-xs">Nova</Badge>
+                        <Badge className="bg-verde-600 text-xs">Nova</Badge>
                       )}
                     </div>
                     <p className="text-sm text-gray-500 mt-1">{notif.message}</p>

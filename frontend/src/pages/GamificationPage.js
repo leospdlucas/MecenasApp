@@ -109,7 +109,7 @@ const GamificationPage = () => {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -123,7 +123,7 @@ const GamificationPage = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Trophy className="w-8 h-8 mr-2 text-purple-600" />
+            <Trophy className="w-8 h-8 mr-2 text-verde-600" />
             Conquistas & Ranking
           </h1>
           <p className="text-gray-600">Desbloqueie conquistas e suba no ranking!</p>
@@ -133,11 +133,11 @@ const GamificationPage = () => {
       {/* User Stats */}
       {userAchievements && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+          <Card className="bg-gradient-to-br from-verde-500 to-verde-600 text-white">
             <CardContent className="pt-6">
               <div className="text-center">
                 <p className="text-4xl font-bold">{userAchievements.total_points}</p>
-                <p className="text-purple-100">Pontos Totais</p>
+                <p className="text-verde-100">Pontos Totais</p>
               </div>
             </CardContent>
           </Card>
@@ -274,7 +274,7 @@ const GamificationPage = () => {
                       key={entry.user_id}
                       className={`flex items-center justify-between p-4 rounded-lg transition-all ${
                         isCurrentUser 
-                          ? 'bg-purple-50 border-2 border-purple-300' 
+                          ? 'bg-verde-50 border-2 border-verde-300' 
                           : 'bg-gray-50 hover:bg-gray-100'
                       }`}
                     >
@@ -288,7 +288,7 @@ const GamificationPage = () => {
                         </div>
                         
                         <Avatar>
-                          <AvatarFallback className="bg-purple-100 text-purple-600">
+                          <AvatarFallback className="bg-verde-100 text-verde-600">
                             {entry.name?.substring(0, 2).toUpperCase() || 'U'}
                           </AvatarFallback>
                         </Avatar>
@@ -297,7 +297,7 @@ const GamificationPage = () => {
                           <p className="font-medium flex items-center">
                             {entry.name}
                             {isCurrentUser && (
-                              <Badge className="ml-2 bg-purple-100 text-purple-700">Você</Badge>
+                              <Badge className="ml-2 bg-verde-100 text-verde-700">Você</Badge>
                             )}
                           </p>
                           <div className="flex items-center space-x-2 text-sm text-gray-500">
@@ -311,7 +311,7 @@ const GamificationPage = () => {
                       </div>
                       
                       <div className="text-right">
-                        <p className="text-2xl font-bold text-purple-600">{entry.points}</p>
+                        <p className="text-2xl font-bold text-verde-600">{entry.points}</p>
                         <p className="text-xs text-gray-500">pontos</p>
                       </div>
                     </div>
@@ -349,7 +349,7 @@ const GamificationPage = () => {
                   <span>Converse com artistas</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <Video className="w-5 h-5 text-purple-500" />
+                  <Video className="w-5 h-5 text-verde-500" />
                   <span>Participe de lives</span>
                 </div>
                 <div className="flex items-center space-x-3">

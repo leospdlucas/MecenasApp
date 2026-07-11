@@ -30,15 +30,15 @@ const CampaignCard = ({ work, campaign }) => {
   return (
     <Card className="hover:shadow-xl transition-shadow duration-300 cursor-pointer group" data-testid="campaign-card">
       <CardHeader onClick={() => navigate(`/works/${work.id}`)}>
-        <div className="w-full h-48 bg-gradient-to-br from-purple-400 to-blue-500 rounded-lg mb-4 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
+        <div className="w-full h-48 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg mb-4 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
           <span className="text-white text-6xl">🎭</span>
         </div>
-        <CardTitle className="text-xl group-hover:text-purple-600 transition-colors">
+        <CardTitle className="text-xl group-hover:text-verde-600 transition-colors">
           {work.titulo}
         </CardTitle>
         <CardDescription className="line-clamp-2">{work.descricao}</CardDescription>
         <div className="flex items-center space-x-2 text-sm text-gray-500 mt-2">
-          <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+          <span className="px-2 py-1 bg-verde-100 text-verde-700 rounded-full text-xs font-medium">
             {work.categoria}
           </span>
         </div>
@@ -47,7 +47,7 @@ const CampaignCard = ({ work, campaign }) => {
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-2xl font-bold text-purple-600">
+              <p className="text-2xl font-bold text-verde-600">
                 {formatCurrency(raisedAmount)}
               </p>
               <p className="text-sm text-gray-500">de {formatCurrency(metaBrl)}</p>
@@ -75,7 +75,7 @@ const CampaignCard = ({ work, campaign }) => {
       <CardFooter>
         <Button
           onClick={() => navigate(`/works/${work.id}`)}
-          className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+          className="w-full bg-gradient-to-r from-verde-700 to-verde-600 hover:from-verde-700 hover:to-blue-700"
           data-testid="view-campaign-btn"
         >
           Ver Campanha

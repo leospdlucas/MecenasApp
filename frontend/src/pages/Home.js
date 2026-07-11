@@ -113,12 +113,12 @@ const Home = () => {
       {/* Hero Section */}
       <div className="text-center space-y-4 py-12">
         <div className="flex justify-center mb-4">
-          <div className="inline-flex items-center space-x-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-full">
+          <div className="inline-flex items-center space-x-2 px-4 py-2 bg-verde-100 text-verde-700 rounded-full">
             <Sparkles className="w-4 h-4" />
             <span className="text-sm font-medium">Financiamento Coletivo Cultural</span>
           </div>
         </div>
-        <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-purple-600 bg-clip-text text-transparent">
+        <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-verde-700 via-verde-600 to-verde-800 bg-clip-text text-transparent">
           Apoie a Cultura Brasileira
         </h1>
         <p className="text-xl text-gray-600 max-w-2xl mx-auto">
@@ -180,19 +180,19 @@ const Home = () => {
       )}
 
       {/* Stats Section */}
-      <div className="mt-16 bg-gradient-to-r from-purple-600 to-blue-600 rounded-2xl p-8 text-white">
+      <div className="mt-16 bg-gradient-to-r from-verde-700 to-verde-600 rounded-2xl p-8 text-white">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
           <div>
             <p className="text-4xl font-bold">150+</p>
-            <p className="text-purple-100 mt-2">Projetos Financiados</p>
+            <p className="text-verde-100 mt-2">Projetos Financiados</p>
           </div>
           <div>
             <p className="text-4xl font-bold">R$ 2.5M+</p>
-            <p className="text-purple-100 mt-2">Arrecadado</p>
+            <p className="text-verde-100 mt-2">Arrecadado</p>
           </div>
           <div>
             <p className="text-4xl font-bold">5000+</p>
-            <p className="text-purple-100 mt-2">Apoiadores</p>
+            <p className="text-verde-100 mt-2">Apoiadores</p>
           </div>
         </div>
       </div>

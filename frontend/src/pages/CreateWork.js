@@ -206,7 +206,7 @@ const CreateWork = () => {
               <Button
                 type="submit"
                 disabled={loading}
-                className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                className="flex-1 bg-gradient-to-r from-verde-700 to-verde-600 hover:from-verde-700 hover:to-blue-700"
                 data-testid="create-work-submit-btn"
               >
                 {loading ? 'Criando...' : 'Publicar Obra'}

@@ -12,7 +12,7 @@ const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', {
 
 const Spinner = () => (
   <div className="flex justify-center py-12">
-    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
   </div>
 );
 
@@ -47,7 +47,7 @@ const WorkCard = ({ work, onClick }) => (
               <span className="text-gray-500">{work.progress}% da meta</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
-              <div className="bg-gradient-to-r from-purple-600 to-blue-600 h-2 rounded-full"
+              <div className="bg-gradient-to-r from-verde-700 to-verde-600 h-2 rounded-full"
                 style={{ width: `${Math.min(work.progress, 100)}%` }} />
             </div>
             <div className="flex justify-between text-xs text-gray-500">
@@ -95,7 +95,7 @@ export const SearchAuthorsResults = ({ authors, total, loading, query }) => {
               <CardContent className="py-4">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white font-bold text-xl">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-verde-600 to-verde-400 flex items-center justify-center text-white font-bold text-xl">
                       {(author.name || author.email || 'A')[0].toUpperCase()}
                     </div>
                     <div>

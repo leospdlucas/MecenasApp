@@ -147,7 +147,7 @@ const AdminDashboard = () => {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-verde-600"></div>
       </div>
     );
   }

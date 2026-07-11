@@ -25,7 +25,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
     min_amount_brl: '',
     rewards: [''],
     badge_emoji: '🎁',
-    color: '#7C3AED'
+    color: '#0A5C33'
   });
 
   const formatCurrency = (value) => {
@@ -74,7 +74,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
       min_amount_brl: '',
       rewards: [''],
       badge_emoji: '🎁',
-      color: '#7C3AED'
+      color: '#0A5C33'
     });
     setShowDialog(false);
   };
@@ -108,7 +108,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
         <div className="flex justify-between items-center">
           <div>
             <CardTitle className="flex items-center">
-              <Gift className="w-5 h-5 mr-2 text-purple-600" />
+              <Gift className="w-5 h-5 mr-2 text-verde-600" />
               Recompensas por Tier
             </CardTitle>
             <CardDescription>
@@ -123,7 +123,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
             )}
             <Dialog open={showDialog} onOpenChange={setShowDialog}>
               <DialogTrigger asChild>
-                <Button size="sm" className="bg-purple-600">
+                <Button size="sm" className="bg-verde-600">
                   <Plus className="w-4 h-4 mr-2" />
                   Adicionar Tier
                 </Button>
@@ -243,7 +243,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
             <Button
               onClick={handleSavePerks}
               disabled={saving}
-              className="w-full bg-gradient-to-r from-purple-600 to-blue-600"
+              className="w-full bg-gradient-to-r from-verde-700 to-verde-600"
             >
               <Save className="w-4 h-4 mr-2" />
               {saving ? 'Salvando...' : 'Salvar Recompensas'}

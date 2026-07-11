@@ -64,7 +64,7 @@ const FeaturedSection = () => {
               onClick={() => navigate(`/works/${work.id}`)}
               data-testid="featured-card"
             >
-              <div className="h-24 bg-gradient-to-br from-amber-400 via-purple-500 to-blue-500 flex items-center justify-center relative">
+              <div className="h-24 bg-gradient-to-br from-ouro-400 via-verde-500 to-blue-700 flex items-center justify-center relative">
                 <span className="text-white text-4xl">
                   {work.categoria === 'Música' ? '🎵' : work.categoria === 'Literatura' ? '📚' : '🎭'}
                 </span>
@@ -73,7 +73,7 @@ const FeaturedSection = () => {
                 </Badge>
               </div>
               <CardContent className="p-3 space-y-1.5">
-                <h3 className="font-semibold text-sm group-hover:text-purple-600 transition-colors truncate">
+                <h3 className="font-semibold text-sm group-hover:text-verde-600 transition-colors truncate">
                   {work.titulo || 'Projeto'}
                 </h3>
                 <p className="text-xs text-gray-500">por {f.author?.name || 'Autor'}</p>
@@ -86,7 +86,7 @@ const FeaturedSection = () => {
                     <span className="text-gray-400">{progress}% de {formatCurrency(campaign.meta_brl)}</span>
                   </div>
                 )}
-                <div className="flex items-center text-purple-500 text-xs font-medium gap-1 pt-1">
+                <div className="flex items-center text-verde-500 text-xs font-medium gap-1 pt-1">
                   <span>Ver projeto</span>
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                 </div>

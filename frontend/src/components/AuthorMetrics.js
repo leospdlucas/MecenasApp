@@ -45,7 +45,7 @@ const AuthorMetrics = () => {
   if (loading) {
     return (
       <div className="flex justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -71,7 +71,7 @@ const AuthorMetrics = () => {
       {/* Period Selector */}
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-bold flex items-center">
-          <BarChart3 className="w-6 h-6 mr-2 text-purple-600" />
+          <BarChart3 className="w-6 h-6 mr-2 text-verde-600" />
           Métricas e Analytics
         </h2>
         <div className="flex space-x-2">
@@ -116,14 +116,14 @@ const AuthorMetrics = () => {
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+        <Card className="bg-gradient-to-br from-verde-50 to-verde-100 border-verde-200">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-purple-600 font-medium">Campanhas Ativas</p>
-                <p className="text-2xl font-bold text-purple-700">{summary.active_campaigns}</p>
+                <p className="text-sm text-verde-600 font-medium">Campanhas Ativas</p>
+                <p className="text-2xl font-bold text-verde-700">{summary.active_campaigns}</p>
               </div>
-              <Target className="w-8 h-8 text-purple-500" />
+              <Target className="w-8 h-8 text-verde-500" />
             </div>
           </CardContent>
         </Card>
@@ -162,7 +162,7 @@ const AuthorMetrics = () => {
                       className="flex-1 flex flex-col items-center"
                     >
                       <div
-                        className="w-full bg-gradient-to-t from-purple-600 to-purple-400 rounded-t"
+                        className="w-full bg-gradient-to-t from-verde-600 to-verde-400 rounded-t"
                         style={{
                           height: `${(day.amount_brl / maxAmount) * 100}%`,
                           minHeight: day.amount_brl > 0 ? '4px' : '0'
@@ -216,7 +216,7 @@ const AuthorMetrics = () => {
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-white ${
                         index === 0 ? 'bg-yellow-500' :
                         index === 1 ? 'bg-gray-400' :
-                        index === 2 ? 'bg-amber-600' : 'bg-purple-500'
+                        index === 2 ? 'bg-amber-600' : 'bg-verde-500'
                       }`}>
                         {index + 1}
                       </div>
@@ -273,7 +273,7 @@ const AuthorMetrics = () => {
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2.5">
                       <div
-                        className="bg-gradient-to-r from-purple-600 to-blue-600 h-2.5 rounded-full transition-all"
+                        className="bg-gradient-to-r from-verde-700 to-verde-600 h-2.5 rounded-full transition-all"
                         style={{ width: `${Math.min(campaign.progress_percent, 100)}%` }}
                       />
                     </div>
@@ -295,7 +295,7 @@ const AuthorMetrics = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center">
-              <PieChart className="w-5 h-5 mr-2 text-purple-600" />
+              <PieChart className="w-5 h-5 mr-2 text-verde-600" />
               Por Categoria
             </CardTitle>
           </CardHeader>
@@ -304,7 +304,7 @@ const AuthorMetrics = () => {
               {by_category.map((cat) => (
                 <div key={cat.category} className="text-center p-4 bg-gray-50 rounded-lg">
                   <p className="font-medium">{cat.category}</p>
-                  <p className="text-2xl font-bold text-purple-600">{cat.works_count}</p>
+                  <p className="text-2xl font-bold text-verde-600">{cat.works_count}</p>
                   <p className="text-sm text-gray-500">obras</p>
                   <p className="text-sm font-medium text-green-600 mt-2">
                     {formatCurrency(cat.raised_brl)}

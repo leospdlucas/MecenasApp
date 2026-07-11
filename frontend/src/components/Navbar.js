@@ -25,14 +25,14 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="bg-white shadow-md border-b border-purple-100" data-testid="navbar">
+      <nav className="bg-white shadow-md border-b border-verde-100" data-testid="navbar">
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center h-16">
             <Link to="/" className="flex items-center space-x-2" data-testid="navbar-logo">
-              <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-blue-600 rounded-full flex items-center justify-center">
-                <span className="text-white font-bold text-xl">M</span>
+              <div className="w-10 h-10 bg-gradient-to-br from-verde-700 to-verde-600 rounded-full flex items-center justify-center">
+                <span className="text-ouro-400 font-bold text-xl">M</span>
               </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+              <span className="text-2xl font-bold bg-gradient-to-r from-verde-700 to-verde-600 bg-clip-text text-transparent">
                 Mecenas
               </span>
             </Link>
@@ -76,12 +76,21 @@ const Navbar = () => {
                   />
                 </>
               ) : (
-                <Button onClick={() => setShowLoginDialog(true)} data-testid="navbar-login-btn">
+                <Button
+                  onClick={() => setShowLoginDialog(true)}
+                  className="bg-ouro-400 text-ouro-950 hover:bg-ouro-300"
+                  data-testid="navbar-login-btn"
+                >
                   Entrar
                 </Button>
               )}
             </div>
           </div>
+        </div>
+        <div className="flex h-0.5" aria-hidden="true">
+          <span className="flex-[2] bg-verde-700"></span>
+          <span className="flex-1 bg-ouro-400"></span>
+          <span className="flex-1 bg-blue-800"></span>
         </div>
       </nav>
 

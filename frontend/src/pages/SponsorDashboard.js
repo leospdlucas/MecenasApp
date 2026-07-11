@@ -131,7 +131,7 @@ const SponsorDashboard = () => {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -147,7 +147,7 @@ const SponsorDashboard = () => {
 
         <Card className="text-center py-12">
           <CardContent className="space-y-6">
-            <div className="w-20 h-20 mx-auto bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+            <div className="w-20 h-20 mx-auto bg-gradient-to-br from-verde-600 to-verde-400 rounded-full flex items-center justify-center">
               <Heart className="w-10 h-10 text-white" />
             </div>
             <div>
@@ -167,14 +167,14 @@ const SponsorDashboard = () => {
                 <span>Dashboard com histórico de doações</span>
               </div>
               <div className="flex items-center space-x-3 text-left">
-                <Sparkles className="w-5 h-5 text-purple-500" />
+                <Sparkles className="w-5 h-5 text-verde-500" />
                 <span>Recomendações personalizadas</span>
               </div>
             </div>
             <Button 
               onClick={handleUpgradeToSponsor}
               disabled={saving}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              className="bg-gradient-to-r from-verde-700 to-verde-500 hover:from-verde-700 hover:to-pink-700"
               size="lg"
             >
               {saving ? 'Processando...' : 'Tornar-me Patrocinador'}
@@ -269,8 +269,8 @@ const SponsorDashboard = () => {
                   <CardContent className="py-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-4">
-                        <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                          <Heart className="w-6 h-6 text-purple-600" />
+                        <div className="w-12 h-12 bg-verde-100 rounded-full flex items-center justify-center">
+                          <Heart className="w-6 h-6 text-verde-600" />
                         </div>
                         <div>
                           <p className="font-semibold">
@@ -333,8 +333,8 @@ const SponsorDashboard = () => {
                       onClick={() => toggleCategory(key)}
                       className={`p-4 rounded-lg border-2 transition-all text-center ${
                         isSelected
-                          ? 'border-purple-600 bg-purple-50 text-purple-600'
-                          : 'border-gray-200 hover:border-purple-300'
+                          ? 'border-verde-600 bg-verde-50 text-verde-600'
+                          : 'border-gray-200 hover:border-verde-300'
                       }`}
                     >
                       <Icon className="w-8 h-8 mx-auto mb-2" />

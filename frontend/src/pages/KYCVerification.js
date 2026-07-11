@@ -148,7 +148,7 @@ const KYCVerification = () => {
   if (authLoading || loading) {
     return (
       <div className="max-w-2xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -267,7 +267,7 @@ const KYCVerification = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Shield className="w-8 h-8 mr-2 text-purple-600" />
+            <Shield className="w-8 h-8 mr-2 text-verde-600" />
             Verificação de Identidade
           </h1>
           <p className="text-gray-600">Complete seu cadastro para desbloquear recursos</p>
@@ -460,7 +460,7 @@ const KYCVerification = () => {
             <Button 
               type="submit" 
               disabled={submitting}
-              className="w-full bg-gradient-to-r from-purple-600 to-blue-600"
+              className="w-full bg-gradient-to-r from-verde-700 to-verde-600"
             >
               {submitting ? 'Enviando...' : 'Enviar para Verificação'}
             </Button>

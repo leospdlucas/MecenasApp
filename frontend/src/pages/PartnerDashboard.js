@@ -92,7 +92,7 @@ const PartnerDashboard = () => {
         </div>
         <Dialog open={showOfferDialog} onOpenChange={setShowOfferDialog}>
           <DialogTrigger asChild>
-            <Button className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700" data-testid="create-offer-btn">
+            <Button className="bg-gradient-to-r from-verde-700 to-verde-600 hover:from-verde-700 hover:to-blue-700" data-testid="create-offer-btn">
               <Send className="w-4 h-4 mr-2" />
               Nova Oferta
             </Button>
@@ -204,7 +204,7 @@ const PartnerDashboard = () => {
                 <div className="space-y-2">
                   <div>
                     <p className="text-sm text-gray-500">Valor da Oferta</p>
-                    <p className="text-2xl font-bold text-purple-600">{formatCurrency(offer.amount)}</p>
+                    <p className="text-2xl font-bold text-verde-600">{formatCurrency(offer.amount)}</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Data de Envio</p>
@@ -276,14 +276,14 @@ const PartnerDashboard = () => {
                         </Button>
                       </CardContent>
                     </Card>
-                    <Card className="border-2 border-purple-500">
+                    <Card className="border-2 border-verde-500">
                       <CardHeader>
                         <CardTitle className="text-lg">Mensal</CardTitle>
                         <CardDescription>R$ 99,00/mês</CardDescription>
                         <Badge className="w-fit">Mais Popular</Badge>
                       </CardHeader>
                       <CardContent>
-                        <Button onClick={() => handleSubscribe('monthly')} className="w-full bg-purple-600 hover:bg-purple-700" data-testid="subscribe-monthly-btn">
+                        <Button onClick={() => handleSubscribe('monthly')} className="w-full bg-verde-600 hover:bg-verde-700" data-testid="subscribe-monthly-btn">
                           Assinar
                         </Button>
                       </CardContent>

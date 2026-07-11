@@ -82,9 +82,9 @@ const NotificationBell = () => {
       case 'campaign_ending':
         return <DollarSign className="w-4 h-4 text-yellow-500" />;
       case 'new_campaign':
-        return <Sparkles className="w-4 h-4 text-purple-500" />;
+        return <Sparkles className="w-4 h-4 text-verde-500" />;
       case 'new_offer':
-        return <FileText className="w-4 h-4 text-purple-500" />;
+        return <FileText className="w-4 h-4 text-verde-500" />;
       case 'access_granted':
         return <Check className="w-4 h-4 text-teal-500" />;
       case 'new_follower':
@@ -92,7 +92,7 @@ const NotificationBell = () => {
       case 'achievement_unlocked':
         return <Trophy className="w-4 h-4 text-yellow-500" />;
       case 'level_up':
-        return <Star className="w-4 h-4 text-purple-500" />;
+        return <Star className="w-4 h-4 text-verde-500" />;
       case 'kyc_approved':
         return <Check className="w-4 h-4 text-green-500" />;
       case 'kyc_rejected':
@@ -144,7 +144,7 @@ const NotificationBell = () => {
         
         {loading ? (
           <div className="p-4 text-center">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600 mx-auto"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-verde-600 mx-auto"></div>
           </div>
         ) : notifications.length > 0 ? (
           <div className="max-h-80 overflow-y-auto">
@@ -153,7 +153,7 @@ const NotificationBell = () => {
                 key={notif.id}
                 onClick={() => handleMarkAsRead(notif.id, notif.link)}
                 className={`flex items-start space-x-3 p-3 cursor-pointer ${
-                  !notif.read ? 'bg-purple-50' : ''
+                  !notif.read ? 'bg-verde-50' : ''
                 }`}
               >
                 <div className="flex-shrink-0 mt-1">
@@ -182,7 +182,7 @@ const NotificationBell = () => {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => navigate('/notifications')}
-          className="text-center text-purple-600 cursor-pointer"
+          className="text-center text-verde-600 cursor-pointer"
         >
           Ver todas as notificações
         </DropdownMenuItem>

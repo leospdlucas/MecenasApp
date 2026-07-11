@@ -131,7 +131,7 @@ const ReputationPage = () => {
   if (authLoading || loading) {
     return (
       <div className="max-w-4xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -167,7 +167,7 @@ const ReputationPage = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Trophy className="w-8 h-8 mr-2 text-purple-600" />
+            <Trophy className="w-8 h-8 mr-2 text-verde-600" />
             Sistema de Reputação
           </h1>
           <p className="text-gray-600">
@@ -192,7 +192,7 @@ const ReputationPage = () => {
         <CardContent>
           <div className="grid grid-cols-2 gap-6 text-center">
             <div className="space-y-2">
-              <p className="text-3xl font-bold text-purple-600">
+              <p className="text-3xl font-bold text-verde-600">
                 {formatCurrency(reputation.total_donated_brl)}
               </p>
               <p className="text-sm text-gray-500">Total Doado</p>
@@ -291,7 +291,7 @@ const ReputationPage = () => {
                         <p className="font-medium flex items-center">
                           {level.name}
                           {isCurrentLevel && (
-                            <Badge className="ml-2 bg-purple-100 text-purple-700">Atual</Badge>
+                            <Badge className="ml-2 bg-verde-100 text-verde-700">Atual</Badge>
                           )}
                         </p>
                         <p className="text-xs text-gray-500">
@@ -356,10 +356,10 @@ const ReputationPage = () => {
 
       {/* Call to Action */}
       {!userId && (
-        <Card className="bg-gradient-to-r from-purple-600 to-blue-600 text-white">
+        <Card className="bg-gradient-to-r from-verde-700 to-verde-600 text-white">
           <CardContent className="py-8 text-center">
             <h3 className="text-xl font-bold mb-2">Suba de Nível!</h3>
-            <p className="text-purple-100 mb-4">
+            <p className="text-verde-100 mb-4">
               Apoie artistas e projetos culturais para aumentar sua reputação
             </p>
             <Button 

@@ -102,7 +102,7 @@ const AuthorDashboard = () => {
   if (authLoading || loading) {
     return (
       <div className="max-w-7xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -125,7 +125,7 @@ const AuthorDashboard = () => {
           </Button>
           <Button
             onClick={() => navigate('/create-work')}
-            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+            className="bg-gradient-to-r from-verde-700 to-verde-600 hover:from-verde-700 hover:to-blue-700"
             data-testid="create-work-btn"
           >
             <PlusCircle className="w-4 h-4 mr-2" />

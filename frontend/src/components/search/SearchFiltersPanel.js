@@ -15,7 +15,7 @@ const SORT_OPTIONS = [
 ];
 
 export const SearchFiltersPanel = ({ filters, setFilters, subcategories, onClear }) => (
-  <Card className="border-purple-200 bg-purple-50/50" data-testid="search-filters-panel">
+  <Card className="border-verde-200 bg-verde-50/50" data-testid="search-filters-panel">
     <CardHeader className="pb-2">
       <div className="flex justify-between items-center">
         <CardTitle className="text-lg">Filtros Avançados</CardTitle>

@@ -9,7 +9,7 @@ const formatBRL = (cents) =>
 
 export const TierCard = ({ tier, onSponsor, isAuthor, onEdit, onDeactivate }) => (
   <Card
-    className="relative border-2 border-transparent hover:border-purple-300 transition-all"
+    className="relative border-2 border-transparent hover:border-verde-300 transition-all"
     data-testid={`tier-card-${tier.id}`}
   >
     <CardHeader className="pb-3">
@@ -18,7 +18,7 @@ export const TierCard = ({ tier, onSponsor, isAuthor, onEdit, onDeactivate }) =>
         {!tier.is_active && <Badge variant="secondary">Inativo</Badge>}
       </div>
       <div className="flex items-baseline gap-1 pt-2">
-        <span className="text-3xl font-bold text-purple-600">
+        <span className="text-3xl font-bold text-verde-600">
           {formatBRL(tier.price_brl_monthly)}
         </span>
         <span className="text-sm text-gray-500">/mês</span>
@@ -52,7 +52,7 @@ export const TierCard = ({ tier, onSponsor, isAuthor, onEdit, onDeactivate }) =>
       ) : (
         <Button
           onClick={() => onSponsor(tier)}
-          className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+          className="w-full bg-gradient-to-r from-verde-700 to-verde-500 hover:from-verde-700 hover:to-pink-700"
           data-testid={`sponsor-tier-btn-${tier.id}`}
         >
           <Heart className="w-4 h-4 mr-2" />

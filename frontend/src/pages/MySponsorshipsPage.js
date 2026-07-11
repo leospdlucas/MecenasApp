@@ -63,7 +63,7 @@ const MySponsorshipsPage = () => {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto py-20 flex justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -109,7 +109,7 @@ const MySponsorshipsPage = () => {
                     </div>
 
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-purple-600">{formatBRL(s.amount_brl_monthly)}</p>
+                      <p className="text-2xl font-bold text-verde-600">{formatBRL(s.amount_brl_monthly)}</p>
                       <p className="text-xs text-gray-500">/mês</p>
                     </div>
                   </div>

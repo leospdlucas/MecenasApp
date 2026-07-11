@@ -32,7 +32,7 @@ const CampaignGoals = ({ campaignId }) => {
     <Card data-testid="campaign-goals">
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          <Target className="w-4 h-4 text-purple-600" />
+          <Target className="w-4 h-4 text-verde-600" />
           Sub-Metas da Campanha
         </CardTitle>
       </CardHeader>
@@ -54,7 +54,7 @@ const CampaignGoals = ({ campaignId }) => {
                 {g.description && <p className="text-xs text-gray-500 mt-0.5">{g.description}</p>}
                 <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${g.reached ? 'bg-green-500' : 'bg-purple-500'}`}
+                    className={`h-full rounded-full transition-all ${g.reached ? 'bg-green-500' : 'bg-verde-500'}`}
                     style={{ width: `${g.progress}%` }}
                   />
                 </div>

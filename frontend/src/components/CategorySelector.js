@@ -81,7 +81,7 @@ const CategorySelector = ({
   if (loading) {
     return (
       <div className="flex justify-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -102,7 +102,7 @@ const CategorySelector = ({
                 key={key}
                 type="button"
                 variant={isSelected ? 'default' : 'outline'}
-                className={`flex flex-col h-auto py-3 ${isSelected ? 'bg-purple-600' : ''}`}
+                className={`flex flex-col h-auto py-3 ${isSelected ? 'bg-verde-600' : ''}`}
                 onClick={() => handleCategoryChange(key)}
               >
                 <Icon className="w-5 h-5 mb-1" />
@@ -186,8 +186,8 @@ const CategorySelector = ({
                   variant={isSelected ? 'default' : 'outline'}
                   className={`cursor-pointer transition-all ${
                     isSelected 
-                      ? 'bg-purple-600 hover:bg-purple-700' 
-                      : 'hover:bg-purple-50'
+                      ? 'bg-verde-600 hover:bg-verde-700' 
+                      : 'hover:bg-verde-50'
                   }`}
                   onClick={() => toggleTag(tag)}
                 >
@@ -197,7 +197,7 @@ const CategorySelector = ({
             })}
           </div>
           {selectedTags.length > 0 && (
-            <p className="text-xs text-purple-600">{selectedTags.length} tag(s) selecionada(s)</p>
+            <p className="text-xs text-verde-600">{selectedTags.length} tag(s) selecionada(s)</p>
           )}
         </div>
       )}

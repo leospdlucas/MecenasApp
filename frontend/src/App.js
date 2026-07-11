@@ -84,7 +84,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50">
+        <div className="min-h-screen bg-gradient-to-br from-verde-50 via-white to-blue-50">
           <AppRouter />
           <Toaster position="top-right" richColors />
         </div>

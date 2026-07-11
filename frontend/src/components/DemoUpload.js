@@ -96,13 +96,13 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
         <div
           {...getRootProps()}
           className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-            isDragActive ? 'border-purple-500 bg-purple-50' : 'border-gray-300 hover:border-purple-400'
+            isDragActive ? 'border-verde-500 bg-verde-50' : 'border-gray-300 hover:border-verde-400'
           }`}
         >
           <input {...getInputProps()} />
           <Upload className="w-12 h-12 mx-auto text-gray-400 mb-4" />
           {isDragActive ? (
-            <p className="text-purple-600">Solte o arquivo aqui...</p>
+            <p className="text-verde-600">Solte o arquivo aqui...</p>
           ) : (
             <div>
               <p className="text-gray-600 mb-2">Arraste um arquivo ou clique para selecionar</p>
@@ -116,7 +116,7 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
         {selectedFile && (
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center space-x-3">
-              <File className="w-8 h-8 text-purple-600" />
+              <File className="w-8 h-8 text-verde-600" />
               <div>
                 <p className="font-medium">{selectedFile.name}</p>
                 <p className="text-sm text-gray-500">{formatFileSize(selectedFile.size)}</p>
@@ -141,7 +141,7 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
-                className="bg-purple-600 h-2 rounded-full transition-all duration-300"
+                className="bg-verde-600 h-2 rounded-full transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>

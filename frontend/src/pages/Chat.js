@@ -146,7 +146,7 @@ const Chat = () => {
   if (authLoading) {
     return (
       <div className="max-w-6xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -197,7 +197,7 @@ const Chat = () => {
                     
                     {searching ? (
                       <div className="text-center py-4">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-verde-600 mx-auto"></div>
                       </div>
                     ) : searchResults.length > 0 ? (
                       <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -209,7 +209,7 @@ const Chat = () => {
                           >
                             <div className="flex items-center space-x-3">
                               <Avatar>
-                                <AvatarFallback className="bg-purple-100 text-purple-600">
+                                <AvatarFallback className="bg-verde-100 text-verde-600">
                                   {getInitials(result.email || result.name)}
                                 </AvatarFallback>
                               </Avatar>
@@ -235,7 +235,7 @@ const Chat = () => {
           <CardContent className="p-0 overflow-y-auto h-[calc(100%-60px)]">
             {loading ? (
               <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-verde-600"></div>
               </div>
             ) : conversations.length > 0 ? (
               <div className="divide-y">
@@ -244,12 +244,12 @@ const Chat = () => {
                     key={conv.user_id}
                     onClick={() => selectConversation(conv)}
                     className={`p-4 cursor-pointer hover:bg-gray-50 transition-colors ${
-                      selectedUser?.user_id === conv.user_id ? 'bg-purple-50 border-l-4 border-purple-600' : ''
+                      selectedUser?.user_id === conv.user_id ? 'bg-verde-50 border-l-4 border-verde-600' : ''
                     }`}
                   >
                     <div className="flex items-center space-x-3">
                       <Avatar>
-                        <AvatarFallback className="bg-purple-100 text-purple-600">
+                        <AvatarFallback className="bg-verde-100 text-verde-600">
                           {getInitials(conv.user_email)}
                         </AvatarFallback>
                       </Avatar>
@@ -259,7 +259,7 @@ const Chat = () => {
                             {conv.user_name || conv.user_email}
                           </p>
                           {conv.unread_count > 0 && (
-                            <Badge className="bg-purple-600">{conv.unread_count}</Badge>
+                            <Badge className="bg-verde-600">{conv.unread_count}</Badge>
                           )}
                         </div>
                         <p className="text-sm text-gray-500 truncate">{conv.last_message}</p>
@@ -284,7 +284,7 @@ const Chat = () => {
               <CardHeader className="border-b py-3">
                 <div className="flex items-center space-x-3">
                   <Avatar>
-                    <AvatarFallback className="bg-purple-100 text-purple-600">
+                    <AvatarFallback className="bg-verde-100 text-verde-600">
                       {getInitials(selectedUser.user_email)}
                     </AvatarFallback>
                   </Avatar>
@@ -315,12 +315,12 @@ const Chat = () => {
                         <div
                           className={`max-w-[70%] px-4 py-2 rounded-2xl ${
                             isOwn
-                              ? 'bg-purple-600 text-white rounded-br-md'
+                              ? 'bg-verde-600 text-white rounded-br-md'
                               : 'bg-gray-100 text-gray-800 rounded-bl-md'
                           }`}
                         >
                           <p className="whitespace-pre-wrap">{msg.message}</p>
-                          <p className={`text-xs mt-1 ${isOwn ? 'text-purple-200' : 'text-gray-400'}`}>
+                          <p className={`text-xs mt-1 ${isOwn ? 'text-verde-200' : 'text-gray-400'}`}>
                             {formatTime(msg.created_at)}
                           </p>
                         </div>

@@ -10,7 +10,7 @@ const FILE_TYPE_ICONS = {
   pdf: { icon: '📄', class: 'bg-red-100 text-red-600' },
   image: { icon: '🖼️', class: 'bg-blue-100 text-blue-600' },
   audio: { icon: '🎵', class: 'bg-green-100 text-green-600' },
-  video: { icon: '🎬', class: 'bg-purple-100 text-purple-600' },
+  video: { icon: '🎬', class: 'bg-verde-100 text-verde-600' },
 };
 
 const DemoItem = ({ demo, onView }) => {

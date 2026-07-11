@@ -37,7 +37,7 @@ const AuthorReportsPage = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-10 h-10 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-verde-200 border-t-verde-600 rounded-full animate-spin" />
       </div>
     );
   }
@@ -82,7 +82,7 @@ const AuthorReportsPage = () => {
               <Target className="w-4 h-4" />
               <span>Progresso Geral</span>
             </div>
-            <p className="text-xl font-bold text-purple-600">{summary.overall_progress}%</p>
+            <p className="text-xl font-bold text-verde-600">{summary.overall_progress}%</p>
           </CardContent>
         </Card>
         <Card>
@@ -141,7 +141,7 @@ const AuthorReportsPage = () => {
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-[10px] text-gray-500">{formatCurrency(m.amount)}</span>
                   <div
-                    className="w-full bg-gradient-to-t from-purple-600 to-blue-500 rounded-t"
+                    className="w-full bg-gradient-to-t from-verde-700 to-verde-500 rounded-t"
                     style={{ height: `${Math.max((m.amount / maxRevenue) * 100, 4)}%` }}
                   />
                   <span className="text-[10px] text-gray-500">{m.month.slice(5)}</span>
@@ -187,7 +187,7 @@ const AuthorReportsPage = () => {
                       <td className="py-2 pr-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div className="h-full bg-purple-600 rounded-full" style={{ width: `${Math.min(c.progress, 100)}%` }} />
+                            <div className="h-full bg-verde-600 rounded-full" style={{ width: `${Math.min(c.progress, 100)}%` }} />
                           </div>
                           <span className="text-xs">{c.progress}%</span>
                         </div>

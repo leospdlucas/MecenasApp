@@ -11,7 +11,7 @@ const RoleSelect = ({ id, role, setRole }) => (
     id={id}
     value={role}
     onChange={(e) => setRole(e.target.value)}
-    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-verde-500"
     data-testid={id}
   >
     <option value="READER">Leitor (Apoiador)</option>

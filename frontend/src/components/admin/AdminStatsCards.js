@@ -25,7 +25,7 @@ export const AdminStatsCards = ({ stats }) => (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">Obras Cadastradas</CardTitle>
-        <Book className="h-4 w-4 text-purple-600" />
+        <Book className="h-4 w-4 text-verde-600" />
       </CardHeader>
       <CardContent>
         <div className="text-2xl font-bold" data-testid="stat-works-total">{stats.content?.works || 0}</div>

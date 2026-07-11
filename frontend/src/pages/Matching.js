@@ -117,7 +117,7 @@ const Matching = () => {
   if (authLoading) {
     return (
       <div className="max-w-6xl mx-auto flex justify-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
       </div>
     );
   }
@@ -133,7 +133,7 @@ const Matching = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Sparkles className="w-8 h-8 mr-2 text-purple-600" />
+            <Sparkles className="w-8 h-8 mr-2 text-verde-600" />
             Matching
           </h1>
           <p className="text-gray-600">Encontre as melhores conexões para seus projetos</p>
@@ -151,7 +151,7 @@ const Matching = () => {
         <TabsContent value="suggestions" className="space-y-4">
           {loading ? (
             <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-verde-600"></div>
             </div>
           ) : suggestions.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -161,10 +161,10 @@ const Matching = () => {
                     <div className="flex justify-between items-start">
                       <div className="flex items-center space-x-3">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                          suggestion.type === 'work' ? 'bg-purple-100' : 'bg-blue-100'
+                          suggestion.type === 'work' ? 'bg-verde-100' : 'bg-blue-100'
                         }`}>
                           {suggestion.type === 'work' ? (
-                            <Book className="w-6 h-6 text-purple-600" />
+                            <Book className="w-6 h-6 text-verde-600" />
                           ) : (
                             <Building2 className="w-6 h-6 text-blue-600" />
                           )}
@@ -228,7 +228,7 @@ const Matching = () => {
                             Ver Obra
                           </Button>
                           <Button 
-                            className="flex-1 bg-purple-600 hover:bg-purple-700"
+                            className="flex-1 bg-verde-600 hover:bg-verde-700"
                             onClick={() => navigate('/partner/dashboard')}
                           >
                             <Send className="w-4 h-4 mr-2" />
@@ -245,7 +245,7 @@ const Matching = () => {
                             Iniciar Conversa
                           </Button>
                           <Button 
-                            className="flex-1 bg-purple-600 hover:bg-purple-700"
+                            className="flex-1 bg-verde-600 hover:bg-verde-700"
                           >
                             <Heart className="w-4 h-4 mr-2" />
                             Conectar
@@ -294,7 +294,7 @@ const Matching = () => {
                           key={cat.id}
                           variant={isSelected ? 'default' : 'outline'}
                           onClick={() => toggleCategory(cat.id)}
-                          className={isSelected ? 'bg-purple-600 hover:bg-purple-700' : ''}
+                          className={isSelected ? 'bg-verde-600 hover:bg-verde-700' : ''}
                         >
                           <Icon className="w-4 h-4 mr-2" />
                           {cat.label}
@@ -350,7 +350,7 @@ const Matching = () => {
                 <Button 
                   onClick={handleSaveInterests}
                   disabled={saving}
-                  className="w-full bg-gradient-to-r from-purple-600 to-blue-600"
+                  className="w-full bg-gradient-to-r from-verde-700 to-verde-600"
                 >
                   {saving ? 'Salvando...' : 'Salvar Interesses'}
                 </Button>

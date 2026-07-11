@@ -40,7 +40,7 @@ const WorkCard = ({ work, campaign, onView }) => {
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
                   <div
-                    className="bg-gradient-to-r from-purple-600 to-blue-600 h-2 rounded-full transition-all"
+                    className="bg-gradient-to-r from-verde-700 to-verde-600 h-2 rounded-full transition-all"
                     style={{ width: `${progress}%` }}
                   />
                 </div>

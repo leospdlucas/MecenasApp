@@ -29,7 +29,7 @@ export const SearchHeader = ({
   return (
     <div className="space-y-4" data-testid="search-header">
       <h1 className="text-3xl font-bold flex items-center">
-        <Search className="w-8 h-8 mr-3 text-purple-600" />
+        <Search className="w-8 h-8 mr-3 text-verde-600" />
         Explorar
       </h1>
 
@@ -48,14 +48,14 @@ export const SearchHeader = ({
         <Button
           variant="outline"
           onClick={() => setShowFilters(!showFilters)}
-          className={showFilters ? 'bg-purple-50 border-purple-300' : ''}
+          className={showFilters ? 'bg-verde-50 border-verde-300' : ''}
           data-testid="toggle-filters-btn"
         >
           <SlidersHorizontal className="w-5 h-5 mr-2" />
           Filtros
-          {hasActiveFilters && <Badge className="ml-2 bg-purple-600">!</Badge>}
+          {hasActiveFilters && <Badge className="ml-2 bg-verde-600">!</Badge>}
         </Button>
-        <Button onClick={onSearch} className="bg-purple-600 hover:bg-purple-700 px-8" data-testid="search-submit-btn">
+        <Button onClick={onSearch} className="bg-verde-600 hover:bg-verde-700 px-8" data-testid="search-submit-btn">
           Buscar
         </Button>
       </div>
@@ -76,7 +76,7 @@ export const SearchHeader = ({
               variant={filters.categoria === key ? 'default' : 'outline'}
               size="sm"
               onClick={() => setFilters((prev) => ({ ...prev, categoria: key, subcategoria: '' }))}
-              className={filters.categoria === key ? 'bg-purple-600' : ''}
+              className={filters.categoria === key ? 'bg-verde-600' : ''}
             >
               <Icon className="w-4 h-4 mr-2" />
               {cat.name}

@@ -1,5 +1,16 @@
 # Migração do backend Python (FastAPI) para Java (Spring Boot)
 
+## Deploy grátis (pré-produção) — plano a executar numa sessão nova
+Objetivo: colocar no ar de graça para o Leo testar. Recomendação:
+- **Postgres**: **Neon** (free tier serverless, não expira como o do Render). Criar projeto, pegar a connection string.
+- **Backend (Spring Boot)**: **Render** > New > Web Service, deploy por Docker (o `backend-java/` já tem `.gitignore`; falta um `Dockerfile` simples multi-stage com `mvnw package` + `java -jar`). Free tier hiberna após inatividade (cold start ~1min, aceitável em teste). Env vars a setar no Render: `POSTGRES_URL` (jdbc:postgresql://... do Neon, formato JDBC), `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET_KEY` (≥32 chars), `CORS_ORIGINS` (URL do frontend na Vercel), `SEED_ENABLED=true` (popular dados na 1ª subida), `DDL_AUTO=update`. Opcionais: `ASAAS_*`, `STRIPE_*`, `RESEND_API_KEY`.
+- **Frontend (React)**: **Vercel** (ou Netlify), free, sem hibernação. Setar `REACT_APP_BACKEND_URL` = URL do backend no Render. Build: `yarn build` (já verificado).
+- **Ordem**: Neon → Render (backend, pegar URL) → Vercel (frontend, apontar pro backend) → ajustar `CORS_ORIGINS` no Render com a URL da Vercel.
+- **Pendências técnicas p/ deploy**: (a) criar `backend-java/Dockerfile`; (b) a connection string do Neon vem em formato `postgres://`, converter p/ JDBC (`jdbc:postgresql://host/db?user=..&password=..&sslmode=require`); (c) Neon exige SSL.
+
+## Seed de dados de teste (feito 2026-07-10)
+`DevDataSeeder` (`@ConditionalOnProperty mecenas.seed.enabled=true`, env `SEED_ENABLED`). Idempotente (checa admin@mecenas.dev). Cria 4 usuários (senha **senha123**): `admin@mecenas.dev` (ADMIN), `ana@mecenas.dev` e `joao@mecenas.dev` (AUTHOR), `mecenas@mecenas.dev` (SPONSOR); 3 obras com campanhas em estados variados (60% da meta, 0%, e acima da meta) e doações PAID refletidas no arrecadado. Verificado: login e `/api/campaigns`/`/profiles/by-handle/ana` retornam os dados.
+
 ## ⚠️ AÇÕES NECESSÁRIAS DO LEO (pendências que dependem de você)
 - [ ] **Criar conta na Asaas e pegar a API key** (sandbox primeiro): painel Asaas → API key → definir a env `ASAAS_API_KEY`. **Sem isso o PIX não funciona** (retorna 503). Depois, repetir com a chave de produção quando for ao ar.
 - [ ] **Definir `ASAAS_WEBHOOK_TOKEN`** (um segredo qualquer) e cadastrar no painel Asaas o webhook apontando para `https://SEU_DOMINIO/api/webhooks/asaas` com esse token.

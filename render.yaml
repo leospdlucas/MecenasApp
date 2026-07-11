@@ -1,0 +1,31 @@
+# Blueprint do Render (pré-produção): New > Blueprint apontando para este repo.
+# O banco fica no Neon (free tier); preencha POSTGRES_* na criação do blueprint.
+services:
+  - type: web
+    name: mecenas-api
+    runtime: docker
+    plan: free
+    rootDir: backend-java
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      # Gerada pelo Render (256 bits em base64, atende o mínimo de 32 chars do HS256)
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Neon, em formato JDBC: jdbc:postgresql://HOST/neondb?sslmode=require
+      - key: POSTGRES_URL
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      # Trocar pela URL da Vercel assim que o frontend estiver no ar
+      - key: CORS_ORIGINS
+        value: http://localhost:3000
+      - key: APP_BASE_URL
+        value: http://localhost:3000
+      # Popula os dados de teste na 1ª subida (idempotente). Nunca true em produção.
+      - key: SEED_ENABLED
+        value: "true"
+      - key: DDL_AUTO
+        value: update

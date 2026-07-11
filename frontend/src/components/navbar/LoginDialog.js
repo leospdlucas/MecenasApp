@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { toast } from 'sonner';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
 const RoleSelect = ({ id, role, setRole }) => (
   <select
@@ -27,10 +30,29 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
   const [role, setRole] = useState('READER');
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState('login');
+  const [forgotMode, setForgotMode] = useState(false);
 
   const reset = () => {
     setEmail('');
     setPassword('');
+    setForgotMode(false);
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      toast.error('Informe seu e-mail');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await axios.post(`${BACKEND_URL}/api/auth/forgot-password`, { email });
+      toast.success(res.data?.detail || 'Se o e-mail estiver cadastrado, enviamos as instruções');
+      setForgotMode(false);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Não foi possível enviar o e-mail');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleOAuthLogin = async () => {
@@ -65,7 +87,7 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
     if (result.success) {
       onOpenChange(false);
       reset();
-      toast.success('Conta criada com sucesso!');
+      toast.success('Conta criada! Enviamos um link de confirmação para o seu e-mail.');
     } else {
       toast.error(result.error || 'Erro ao criar conta');
     }
@@ -89,13 +111,34 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
               <Label htmlFor="email-oauth">Email</Label>
               <Input id="email-oauth" type="email" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="email-oauth-input" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="password-input" />
-            </div>
-            <Button onClick={handleOAuthLogin} className="w-full" disabled={loading} data-testid="login-submit-btn">
-              {loading ? 'Entrando...' : 'Entrar'}
-            </Button>
+            {!forgotMode && (
+              <div className="space-y-2">
+                <Label htmlFor="password">Senha</Label>
+                <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="password-input" />
+              </div>
+            )}
+            {forgotMode ? (
+              <>
+                <p className="text-sm text-gray-600">
+                  Enviaremos um link de redefinição para o e-mail acima.
+                </p>
+                <Button onClick={handleForgotPassword} className="w-full" disabled={loading} data-testid="forgot-submit-btn">
+                  {loading ? 'Enviando...' : 'Enviar link de redefinição'}
+                </Button>
+                <button type="button" onClick={() => setForgotMode(false)} className="w-full text-sm text-verde-700 hover:underline">
+                  Voltar ao login
+                </button>
+              </>
+            ) : (
+              <>
+                <Button onClick={handleOAuthLogin} className="w-full" disabled={loading} data-testid="login-submit-btn">
+                  {loading ? 'Entrando...' : 'Entrar'}
+                </Button>
+                <button type="button" onClick={() => setForgotMode(true)} className="w-full text-sm text-verde-700 hover:underline" data-testid="forgot-password-link">
+                  Esqueci minha senha
+                </button>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="register" className="space-y-4 pt-4">

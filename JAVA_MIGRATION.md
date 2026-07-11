@@ -32,6 +32,7 @@ Objetivo: colocar no ar de graça para o Leo testar. Recomendação:
 - Lição de produção: um UPDATE de `raised_brl` pós-INSERT se perdeu (autocommit em conexão remota) → seeder agora grava o arrecadado **no INSERT**; dado corrigido via SQL de sincronização com as pledges.
 
 ## ⚠️ AÇÕES NECESSÁRIAS DO LEO (pendências que dependem de você)
+- [ ] **Criar conta na Resend e pegar a API key** (resend.com, free 100 e-mails/dia, login com GitHub): definir a env `RESEND_API_KEY` no Render. **Sem isso os e-mails de verificação/reset não chegam** (novos cadastros não conseguem confirmar a conta; contas do seed já nascem verificadas).
 - [ ] **Criar conta na Asaas e pegar a API key** (sandbox primeiro): painel Asaas → API key → definir a env `ASAAS_API_KEY`. **Sem isso o PIX não funciona** (retorna 503). Depois, repetir com a chave de produção quando for ao ar.
 - [ ] **Definir `ASAAS_WEBHOOK_TOKEN`** (um segredo qualquer) e cadastrar no painel Asaas o webhook apontando para `https://SEU_DOMINIO/api/webhooks/asaas` com esse token.
 - [ ] Definir `STRIPE_WEBHOOK_SECRET` (via `stripe listen` em dev, ou painel Stripe em prod) — os webhooks de cartão/assinatura são fail-closed sem ele.
@@ -124,8 +125,17 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - Verificado em runtime: força-fechamento -> FAILED (meta não batida) e -> FUNDED (meta batida via `raised` simulado); register ADMIN -> 403.
 - **Pendências**: coletar `payment_intent` no webhook do Stripe evitaria o retrieve extra no estorno; UI/aviso ao apoiador sobre o estorno no frontend.
 
+### Verificação de e-mail + reset de senha + rate limiting (feito 2026-07-11)
+- **Tokens de ação** (`AuthActionToken`): banco guarda só o SHA-256, uso único (`usedAt`), validade (verificação 3 dias, reset 1h); emitir um novo invalida os anteriores do mesmo tipo.
+- **Verificação de e-mail**: enviada no cadastro (`/verificar-email?token=` no frontend → `POST /auth/verify-email`); reenvio autenticado em `POST /auth/verify-email/resend`. **Gate**: criar obra/campanha exige `email_verified` (403 "Confirme seu e-mail..."). Usar o link de reset também confirma o e-mail (provou posse da caixa). Coluna nova com `@ColumnDefault("false")` (ddl-auto consegue alterar tabela populada); em produção os usuários pré-existentes foram marcados como verificados via SQL.
+- **Reset de senha**: `POST /auth/forgot-password` (resposta idêntica com ou sem cadastro — não enumera e-mails) → link `/redefinir-senha?token=` → `POST /auth/reset-password` (mín. 6 chars).
+- **Rate limiting** (`RateLimiter`, janela fixa em memória — 1 réplica; trocar por Redis ao escalar): login 8/10min por conta + 30/15min por IP; registro 5/h por IP; forgot 3/15min por e-mail + 10/h por IP; reenvio 3/15min. HTTP 429. `server.forward-headers-strategy=framework` p/ IP real atrás do proxy do Render.
+- **Frontend**: páginas `/verificar-email` e `/redefinir-senha`, "Esqueci minha senha" no LoginDialog, banner sob a navbar com reenvio enquanto não verificado. E-mails com o cabeçalho verde da marca.
+- Verificado em runtime (banco local populado): migração da coluna, 403→verificação→obra criada, token não reutilizável, reset trocando a senha (401 antiga/200 nova), 429 na 9ª tentativa.
+- ⚠️ **Sem `RESEND_API_KEY` os e-mails são apenas logados** — cadastro novo em produção não recebe o link até o Leo configurar o Resend (ver "AÇÕES NECESSÁRIAS DO LEO").
+
 ### Próximas funcionalidades (ordem sugerida)
-Verificação de e-mail + reset de senha + rate limiting, busca full-text, LGPD, atenção à Resolução CVM 88/2022. Repasse/split automático aos autores (PIX/Asaas).
+Busca full-text, LGPD, atenção à Resolução CVM 88/2022. Repasse/split automático aos autores (PIX/Asaas).
 
 ## Observabilidade / Logs (para sustentação) — feito 2026-07-09
 - **Correlação por requisição**: `RequestLoggingFilter` gera um `requestId` curto (MDC) e loga UMA linha por request ao final: `MÉTODO /rota -> status (Xms) user=email`. TODO log de serviço disparado durante a requisição sai com o mesmo `requestId` — dá pra seguir um fluxo de ponta a ponta grepando `req:<id>`. O e-mail do usuário entra no MDC quando o token JWT é válido (`JwtAuthenticationFilter`).

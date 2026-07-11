@@ -50,7 +50,7 @@ public class EmailService {
                             <td align="center">
                                 <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
                                     <tr>
-                                        <td style="background: linear-gradient(135deg, #7c3aed 0%%, #2563eb 100%%); padding: 30px; text-align: center;">
+                                        <td style="background: linear-gradient(135deg, #0a5c33 0%%, #17693d 100%%); padding: 30px; text-align: center;">
                                             <h1 style="color: #ffffff; margin: 0; font-size: 28px;">Mecenas</h1>
                                             <p style="color: #e0e7ff; margin: 5px 0 0 0; font-size: 14px;">Plataforma de Apoio Cultural</p>
                                         </td>
@@ -80,7 +80,7 @@ public class EmailService {
     }
 
     private static final String BUTTON_STYLE =
-            "background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%); color: #ffffff; "
+            "background: linear-gradient(135deg, #0a5c33 0%, #17693d 100%); color: #ffffff; "
             + "padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: 600;";
 
     @Async
@@ -105,6 +105,43 @@ public class EmailService {
                 </div>
                 """.formatted(name, BUTTON_STYLE);
         send(to, "Bem-vindo ao Mecenas! 🎨", baseTemplate(content, "Bem-vindo ao Mecenas"));
+    }
+
+    @Async
+    public void sendEmailVerification(String to, String name, String link) {
+        String content = """
+                <h2 style="color: #1f2937; margin: 0 0 20px 0;">Confirme seu e-mail</h2>
+                <p style="color: #4b5563; line-height: 1.6;">
+                    Olá, %s! Falta só um passo para ativar sua conta no Mecenas:
+                    confirme que este e-mail é seu clicando no botão abaixo.
+                </p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="%s" style="%s">Confirmar e-mail</a>
+                </div>
+                <p style="color: #9ca3af; font-size: 12px; line-height: 1.6;">
+                    O link vale por 3 dias. Se você não criou esta conta, ignore este e-mail.
+                </p>
+                """.formatted(name, link, BUTTON_STYLE);
+        send(to, "Confirme seu e-mail no Mecenas", baseTemplate(content, "Confirme seu e-mail"));
+    }
+
+    @Async
+    public void sendPasswordReset(String to, String name, String link) {
+        String content = """
+                <h2 style="color: #1f2937; margin: 0 0 20px 0;">Redefinição de senha</h2>
+                <p style="color: #4b5563; line-height: 1.6;">
+                    Olá, %s! Recebemos um pedido para redefinir a senha da sua conta.
+                    Clique no botão abaixo para escolher uma senha nova.
+                </p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="%s" style="%s">Redefinir senha</a>
+                </div>
+                <p style="color: #9ca3af; font-size: 12px; line-height: 1.6;">
+                    O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu
+                    a redefinição, ignore este e-mail — sua senha continua a mesma.
+                </p>
+                """.formatted(name, link, BUTTON_STYLE);
+        send(to, "Redefina sua senha no Mecenas", baseTemplate(content, "Redefinição de senha"));
     }
 
     @Async

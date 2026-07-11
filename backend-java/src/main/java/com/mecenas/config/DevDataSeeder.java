@@ -446,6 +446,7 @@ public class DevDataSeeder implements CommandLineRunner {
         u.avatarUrl = "https://api.dicebear.com/9.x/initials/svg?seed=" + handle + "&backgroundColor=0a5c33";
         u.roles = roles;
         u.kycStatus = "approved";
+        u.emailVerified = true;
         u.termsAccepted = true;
         u.privacyAccepted = true;
         u.createdAt = daysAgo(daysAgo);

@@ -132,6 +132,9 @@ public class WorkService {
         if (!user.hasRole(Role.AUTHOR)) {
             throw ApiException.forbidden("Apenas autores podem criar obras");
         }
+        if (!user.emailVerified) {
+            throw ApiException.forbidden("Confirme seu e-mail para criar obras");
+        }
         String categoriaUpper = categoria.toUpperCase();
         Categories.CategoryInfo categoryInfo = Categories.CATEGORIES.get(categoriaUpper);
         if (categoryInfo == null) {

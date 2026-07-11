@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -31,6 +32,15 @@ public class User extends BaseEntity {
 
     @JsonIgnore
     public String passwordHash;
+
+    /**
+     * E-mail confirmado pelo link de verificação. Gate para criar obras e
+     * campanhas. Default no banco p/ o ddl-auto conseguir adicionar a coluna
+     * em tabela já populada.
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    public boolean emailVerified = false;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))

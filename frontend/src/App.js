@@ -25,6 +25,9 @@ import AuthorPublicProfile from './pages/AuthorPublicProfile';
 import MyTiersPage from './pages/MyTiersPage';
 import MySponsorshipsPage from './pages/MySponsorshipsPage';
 import InvitesPage from './pages/InvitesPage';
+import VerifyEmail from './pages/VerifyEmail';
+import ResetPassword from './pages/ResetPassword';
+import VerifyEmailBanner from './components/VerifyEmailBanner';
 import { captureReferralFromUrl } from './lib/referralTracking';
 import { Toaster } from 'sonner';
 import './App.css';
@@ -36,10 +39,13 @@ function AppRouter() {
   return (
     <>
       <Navbar />
+      <VerifyEmailBanner />
       <main className="container mx-auto px-4 py-8">
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<Home />} />
+          <Route path="/verificar-email" element={<VerifyEmail />} />
+          <Route path="/redefinir-senha" element={<ResetPassword />} />
           <Route path="/works/:id" element={<WorkDetail />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/explore" element={<FacetedSearchPage />} />

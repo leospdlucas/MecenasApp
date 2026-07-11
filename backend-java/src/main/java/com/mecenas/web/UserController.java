@@ -2,10 +2,13 @@ package com.mecenas.web;
 
 import com.mecenas.domain.Role;
 import com.mecenas.security.CurrentUserService;
+import com.mecenas.service.LgpdService;
 import com.mecenas.service.UserService;
+import com.mecenas.web.dto.DeleteAccountRequest;
 import com.mecenas.web.dto.KycSubmissionRequest;
 import jakarta.validation.Valid;
 import java.util.Map;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,11 +19,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final LgpdService lgpdService;
     private final CurrentUserService currentUser;
 
-    public UserController(UserService userService, CurrentUserService currentUser) {
+    public UserController(UserService userService, LgpdService lgpdService,
+                          CurrentUserService currentUser) {
         this.userService = userService;
+        this.lgpdService = lgpdService;
         this.currentUser = currentUser;
+    }
+
+    // ===== LGPD =====
+
+    /** Exporta todos os dados do titular (portabilidade, LGPD art. 18). */
+    @GetMapping("/users/me/export")
+    public Map<String, Object> exportMyData() {
+        return lgpdService.exportData(currentUser.required().email);
+    }
+
+    /** Exclui a conta do titular (anonimização; exige a senha no corpo). */
+    @DeleteMapping("/users/me")
+    public Map<String, Object> deleteMyAccount(@Valid @RequestBody DeleteAccountRequest request) {
+        return lgpdService.deleteAccount(currentUser.required().email, request.password());
     }
 
     // ===== KYC =====

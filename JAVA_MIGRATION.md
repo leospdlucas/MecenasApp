@@ -134,8 +134,14 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - Verificado em runtime (banco local populado): migração da coluna, 403→verificação→obra criada, token não reutilizável, reset trocando a senha (401 antiga/200 nova), 429 na 9ª tentativa.
 - ⚠️ **Sem `RESEND_API_KEY` os e-mails são apenas logados** — cadastro novo em produção não recebe o link até o Leo configurar o Resend (ver "AÇÕES NECESSÁRIAS DO LEO").
 
+### LGPD — portabilidade e esquecimento (feito 2026-07-11)
+- `GET /users/me/export`: JSON com tudo do titular (perfil, obras, campanhas, doações, patronagens, follows, notificações).
+- `DELETE /users/me` (exige senha no corpo): **anonimiza** em vez de apagar — doações/pagamentos são retidos por obrigação fiscal, mas o usuário vira "Usuário excluído" (e-mail sintético, sem hash de senha → login impossível, dados pessoais zerados, roles→READER, accountStatus=deleted). Obras→DRAFT, campanhas ativas→DRAFT, follows removidos com contadores corrigidos, tokens invalidados. **Travas**: campanha ativa com arrecadação ou patronagem ativa bloqueiam a exclusão.
+- Verificado em runtime: export completo, senha errada→401, exclusão→login 401 e linha anonimizada no banco. Aprendizado: coleção `@ElementCollection` não aceita `List.of()` imutável no merge (Hibernate chama `clear()`).
+- Pendências LGPD (não bloqueantes): UI no frontend (botões de exportar/excluir no perfil), termos de uso com cláusula "apoio não é investimento" (ver CVM 88).
+
 ### Próximas funcionalidades (ordem sugerida)
-Busca full-text, LGPD, atenção à Resolução CVM 88/2022. Repasse/split automático aos autores (PIX/Asaas).
+Busca full-text, UI da LGPD, atenção à Resolução CVM 88/2022 nos termos de uso. Repasse/split automático aos autores (PIX/Asaas).
 
 ## Observabilidade / Logs (para sustentação) — feito 2026-07-09
 - **Correlação por requisição**: `RequestLoggingFilter` gera um `requestId` curto (MDC) e loga UMA linha por request ao final: `MÉTODO /rota -> status (Xms) user=email`. TODO log de serviço disparado durante a requisição sai com o mesmo `requestId` — dá pra seguir um fluxo de ponta a ponta grepando `req:<id>`. O e-mail do usuário entra no MDC quando o token JWT é válido (`JwtAuthenticationFilter`).

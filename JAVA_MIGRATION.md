@@ -8,6 +8,14 @@ Objetivo: colocar no ar de graça para o Leo testar. Recomendação:
 - **Ordem**: Neon → Render (backend, pegar URL) → Vercel (frontend, apontar pro backend) → ajustar `CORS_ORIGINS` no Render com a URL da Vercel.
 - **Pendências técnicas p/ deploy**: (a) criar `backend-java/Dockerfile`; (b) a connection string do Neon vem em formato `postgres://`, converter p/ JDBC (`jdbc:postgresql://host/db?user=..&password=..&sslmode=require`); (c) Neon exige SSL.
 
+### Preparação do deploy (feita 2026-07-10 — lado repo 100% pronto)
+- [x] `backend-java/Dockerfile` (multi-stage) — **imagem validada localmente**: build ok + smoke test `/api/health` → `{"status":"ok"}` contra o Postgres do Docker.
+- [x] **Bug corrigido**: `mvnw` estava commitado sem bit de execução (100644) — o build no Render falharia com *permission denied*. Agora 100755.
+- [x] `render.yaml` (blueprint na raiz): serviço Docker free, `rootDir: backend-java`, health check `/api/health`, `JWT_SECRET_KEY` gerada pelo Render, `SEED_ENABLED=true`, `DDL_AUTO=update`; só pede `POSTGRES_*` na criação. `CORS_ORIGINS`/`APP_BASE_URL` começam com placeholder localhost — trocar pela URL da Vercel depois.
+- [x] `frontend/vercel.json`: rewrite SPA (react-router). Na Vercel: Root Directory = `frontend`, env `REACT_APP_BACKEND_URL` = URL do Render **sem `/api` e sem barra final** (o código já concatena `/api`).
+- [ ] **Passos do Leo** (contas/OAuth — só ele pode): criar projeto no Neon e copiar a connection string; Render → New → Blueprint (repo é privado, precisa autorizar o GitHub) na branch `feat/backend-java-migration`; Vercel → Import repo (production branch = a mesma, ou mergear em `main` antes); voltar no Render e ajustar `CORS_ORIGINS` + `APP_BASE_URL`.
+- Lembretes: free tier do Render hiberna (1ª request ~1min) e o disco é efêmero (uploads de demos somem em restart — ok p/ teste); PIX continua 503 sem `ASAAS_API_KEY` (ver "AÇÕES NECESSÁRIAS DO LEO").
+
 ## Seed de dados de teste (feito 2026-07-10)
 `DevDataSeeder` (`@ConditionalOnProperty mecenas.seed.enabled=true`, env `SEED_ENABLED`). Idempotente (checa admin@mecenas.dev). Cria 4 usuários (senha **senha123**): `admin@mecenas.dev` (ADMIN), `ana@mecenas.dev` e `joao@mecenas.dev` (AUTHOR), `mecenas@mecenas.dev` (SPONSOR); 3 obras com campanhas em estados variados (60% da meta, 0%, e acima da meta) e doações PAID refletidas no arrecadado. Verificado: login e `/api/campaigns`/`/profiles/by-handle/ana` retornam os dados.
 

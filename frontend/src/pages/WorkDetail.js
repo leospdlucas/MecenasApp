@@ -211,9 +211,17 @@ const WorkDetail = () => {
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              <div className="w-full h-96 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-white text-9xl">🎭</span>
-              </div>
+              {work.cover_url ? (
+                <img
+                  src={work.cover_url}
+                  alt={`Capa de ${work.titulo}`}
+                  className="w-full h-96 object-cover rounded-lg mb-4"
+                />
+              ) : (
+                <div className="w-full h-96 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg flex items-center justify-center mb-4">
+                  <span className="text-white text-9xl">🎭</span>
+                </div>
+              )}
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>

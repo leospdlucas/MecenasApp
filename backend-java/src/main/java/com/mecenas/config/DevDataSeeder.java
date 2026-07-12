@@ -321,6 +321,8 @@ public class DevDataSeeder implements CommandLineRunner {
         w.categoria = categoria;
         w.subcategoria = sub;
         w.descricao = desc;
+        // Capa determinística por título (picsum devolve sempre a mesma foto p/ o mesmo seed)
+        w.coverUrl = "https://picsum.photos/seed/" + slug(titulo) + "/800/450";
         w.status = WorkStatus.ACTIVE;
         w.tags = new ArrayList<>(List.of(tag, Categories.CATEGORIES.get(categoria).name()));
         w.createdAt = daysAgo(idadeDias + 2);
@@ -489,5 +491,12 @@ public class DevDataSeeder implements CommandLineRunner {
 
     private Instant daysAgo(int days) {
         return Instant.now().minus(Duration.ofDays(days));
+    }
+
+    /** "Sarau na Praça" -> "sarau-na-praca" (seed estável para a foto de capa). */
+    private static String slug(String titulo) {
+        String semAcento = java.text.Normalizer.normalize(titulo, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return semAcento.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
     }
 }

@@ -146,6 +146,40 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - **Página "Minha conta" (`/conta`)**: baixar meus dados (JSON via export LGPD) e excluir conta (senha + confirmação, logout automático). Link "Privacidade e dados" no menu do usuário.
 - Verificado: registro sem aceite → 400; com aceite → token + timestamps no banco; build do frontend ok.
 
+## 🗺️ ROADMAP "NÍVEL PROFISSIONAL" (criado 2026-07-12 — fazer item por item, nesta ordem)
+
+**1. Capas de obra + prova social** (a cara do produto)
+- [ ] 1.1 Campo `coverUrl` na Work + exibição em cards/destaques/detalhe + seed com imagens reais
+- [ ] 1.2 Nº de apoiadores por campanha exposto na API e visível nos cards/detalhe
+- [ ] 1.3 Upload real de capa no criar-obra (storage externo Cloudflare R2 — precisa de conta do Leo)
+
+**2. Página de campanha rica**
+- [ ] 2.1 Vídeo-pitch (campo `videoUrl`, embed YouTube no WorkDetail)
+- [ ] 2.2 Descrição longa formatada (markdown renderizado com sanitização)
+- [ ] 2.3 Updates do criador públicos na página da obra + FAQ da campanha
+- [ ] 2.4 Selo "criador verificado" (badge KYC) no perfil e na página da obra
+
+**3. Testes + CI** (seguro de vida)
+- [ ] 3.1 Suíte de integração dos fluxos de dinheiro/conta (auth, doação+webhook, fechamento tudo-ou-nada, LGPD) — H2 já configurado
+- [ ] 3.2 GitHub Actions: build back+front + testes a cada push (gate de deploy)
+
+**4. Descoberta na home**
+- [ ] 4.1 Ordenações: terminando em breve / quase na meta / mais apoiadas / novas
+- [ ] 4.2 Navegação por categoria decente + busca full-text (Postgres tsvector, português)
+
+**5. Split/repasse automático ao criador via Asaas** (⚠️ depende da conta Asaas do Leo)
+- [ ] 5.1 Conta sandbox + `ASAAS_API_KEY`/`ASAAS_WEBHOOK_TOKEN` (Leo)
+- [ ] 5.2 Subconta/KYC do criador na Asaas via API
+- [ ] 5.3 Split na cobrança PIX + repasse no fechamento FUNDED
+
+**6. Robustez**
+- [ ] 6.1 Sentry (free) no frontend e backend — erro de usuário vira alerta
+- [ ] 6.2 Flyway com baseline do schema atual (aposentar `ddl-auto=update` em prod)
+
+**7. Alcance** (decisões maiores)
+- [ ] 7.1 Open Graph/SEO das páginas públicas — avaliar pré-render vs migração Next.js
+- [ ] 7.2 Domínio próprio (site + api + e-mails `@mecenas.com.br`)
+
 ### Próximas funcionalidades (ordem sugerida)
 Busca full-text, portar suíte de testes, repasse/split automático aos autores (PIX/Asaas — depende da conta Asaas). Miúdos: CPF no checkout PIX, aviso de estorno na UI, remover react-day-picker, espaçar polling de notificações.
 

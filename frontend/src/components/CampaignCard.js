@@ -30,9 +30,18 @@ const CampaignCard = ({ work, campaign }) => {
   return (
     <Card className="hover:shadow-xl transition-shadow duration-300 cursor-pointer group" data-testid="campaign-card">
       <CardHeader onClick={() => navigate(`/works/${work.id}`)}>
-        <div className="w-full h-48 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg mb-4 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
-          <span className="text-white text-6xl">🎭</span>
-        </div>
+        {work.cover_url ? (
+          <img
+            src={work.cover_url}
+            alt={`Capa de ${work.titulo}`}
+            loading="lazy"
+            className="w-full h-48 object-cover rounded-lg mb-4 group-hover:scale-105 transition-transform duration-300"
+          />
+        ) : (
+          <div className="w-full h-48 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg mb-4 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
+            <span className="text-white text-6xl">🎭</span>
+          </div>
+        )}
         <CardTitle className="text-xl group-hover:text-verde-600 transition-colors">
           {work.titulo}
         </CardTitle>

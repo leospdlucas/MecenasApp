@@ -64,10 +64,21 @@ const FeaturedSection = () => {
               onClick={() => navigate(`/works/${work.id}`)}
               data-testid="featured-card"
             >
-              <div className="h-24 bg-gradient-to-br from-ouro-400 via-verde-500 to-blue-700 flex items-center justify-center relative">
-                <span className="text-white text-4xl">
-                  {work.categoria === 'Música' ? '🎵' : work.categoria === 'Literatura' ? '📚' : '🎭'}
-                </span>
+              <div className="h-24 relative overflow-hidden">
+                {work.cover_url ? (
+                  <img
+                    src={work.cover_url}
+                    alt={`Capa de ${work.titulo}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-ouro-400 via-verde-500 to-blue-700 flex items-center justify-center">
+                    <span className="text-white text-4xl">
+                      {work.categoria === 'Música' ? '🎵' : work.categoria === 'Literatura' ? '📚' : '🎭'}
+                    </span>
+                  </div>
+                )}
                 <Badge className="absolute top-2 right-2 bg-amber-500 text-white text-[10px]">
                   Destaque
                 </Badge>

@@ -32,6 +32,9 @@ public class Work extends BaseEntity {
     @Column(length = 10000)
     public String descricao;
 
+    /** Imagem de capa da obra (URL; upload direto vem no roadmap 1.3). */
+    public String coverUrl;
+
     @Enumerated(EnumType.STRING)
     public WorkStatus status = WorkStatus.ACTIVE;
 

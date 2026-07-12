@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Download, Trash2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+import { BACKEND_URL } from '../api/mecenas';
 
 /** Privacidade e dados (LGPD): exportação e exclusão de conta. */
 const AccountSettings = () => {

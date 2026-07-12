@@ -225,20 +225,19 @@ public class AuthService {
         return raw;
     }
 
-    /** Valida e queima o token (uso único). */
+    /** Valida e queima o token (uso único, atômico sob concorrência). */
     private AuthActionToken consumeValidToken(String rawToken, String type, String errorDetail) {
         if (rawToken == null || rawToken.isBlank()) {
             throw ApiException.badRequest(errorDetail);
         }
-        AuthActionToken token = tokenRepository
-                .findByTokenHashAndType(sha256Hex(rawToken), type)
-                .orElseThrow(() -> ApiException.badRequest(errorDetail));
-        if (token.usedAt != null || token.expiresAt.isBefore(Instant.now())) {
+        String hash = sha256Hex(rawToken);
+        // UPDATE condicional: dois requests com o mesmo token disputam a linha e
+        // só um consegue marcar usedAt — o outro recebe 0 linhas afetadas.
+        if (tokenRepository.consumeIfValid(hash, type, Instant.now()) != 1) {
             throw ApiException.badRequest(errorDetail);
         }
-        token.usedAt = Instant.now();
-        tokenRepository.save(token);
-        return token;
+        return tokenRepository.findByTokenHashAndType(hash, type)
+                .orElseThrow(() -> ApiException.badRequest(errorDetail));
     }
 
     private static String sha256Hex(String value) {

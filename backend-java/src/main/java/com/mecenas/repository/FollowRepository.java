@@ -22,4 +22,9 @@ public interface FollowRepository extends JpaRepository<Follow, String> {
     long countByFollowedId(String followedId);
 
     long deleteByFollowerIdAndFollowedId(String followerId, String followedId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "delete from Follow f where f.followerId = :userId or f.followedId = :userId")
+    int deleteAllOfUser(String userId);
 }

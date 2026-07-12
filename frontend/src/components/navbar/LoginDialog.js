@@ -7,7 +7,7 @@ import { Input } from '../ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { toast } from 'sonner';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+import { BACKEND_URL } from '../../api/mecenas';
 
 const RoleSelect = ({ id, role, setRole }) => (
   <select

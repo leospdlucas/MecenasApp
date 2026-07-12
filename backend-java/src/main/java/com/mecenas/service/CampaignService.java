@@ -130,9 +130,7 @@ public class CampaignService {
 
     public Map<String, Object> createCampaign(User user, String workId, long metaBrl,
                                               long minPledgeBrl, int deadlineDays) {
-        if (!user.emailVerified) {
-            throw ApiException.forbidden("Confirme seu e-mail para criar campanhas");
-        }
+        com.mecenas.common.Guards.requireVerifiedEmail(user, "criar campanhas");
         Work work = workRepository.findById(workId)
                 .orElseThrow(() -> ApiException.notFound("Obra não encontrada"));
         if (!work.authorId.equals(user.id)) {

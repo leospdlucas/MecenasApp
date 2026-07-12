@@ -4,8 +4,6 @@ import com.mecenas.common.ApiException;
 import com.mecenas.domain.AuthActionToken;
 import com.mecenas.domain.Campaign;
 import com.mecenas.domain.CampaignStatus;
-import com.mecenas.domain.Follow;
-import com.mecenas.domain.Role;
 import com.mecenas.domain.SponsorshipStatus;
 import com.mecenas.domain.User;
 import com.mecenas.domain.Work;
@@ -19,7 +17,6 @@ import com.mecenas.repository.SponsorshipRepository;
 import com.mecenas.repository.UserRepository;
 import com.mecenas.repository.WorkRepository;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,51 +118,19 @@ public class LgpdService {
                 .forEach(c -> c.status = CampaignStatus.DRAFT);
         campaignRepository.saveAll(campaigns);
 
-        // Rede social: remove follows e conserta os contadores dos outros.
-        for (Follow f : followRepository.findByFollowerId(user.id)) {
-            userRepository.findById(f.followedId).ifPresent(u -> {
-                u.followersCount = Math.max(0, u.followersCount - 1);
-                userRepository.save(u);
-            });
-            followRepository.delete(f);
-        }
-        for (Follow f : followRepository.findByFollowedId(user.id)) {
-            userRepository.findById(f.followerId).ifPresent(u -> {
-                u.followingCount = Math.max(0, u.followingCount - 1);
-                userRepository.save(u);
-            });
-            followRepository.delete(f);
-        }
+        // Rede social: conserta os contadores dos outros em 2 UPDATEs agregados
+        // (nada de N+1) e apaga os vínculos — a ordem importa: decrementos leem follows.
+        userRepository.decrementFollowersCountOfFollowedBy(user.id);
+        userRepository.decrementFollowingCountOfFollowersOf(user.id);
+        followRepository.deleteAllOfUser(user.id);
         notificationRepository.deleteAll(notificationRepository.findByUserIdOrderByCreatedAtDesc(user.id));
         tokenRepository.invalidateAllForUser(user.id, AuthActionToken.EMAIL_VERIFY, Instant.now());
         tokenRepository.invalidateAllForUser(user.id, AuthActionToken.PASSWORD_RESET, Instant.now());
 
         // Anonimização: a linha fica (doações/pagamentos apontam p/ ela), a pessoa some.
-        String idAnonimo = "excluido-" + user.id + "@anonimo.mecenas.dev";
+        // A lista de campos vive em User.anonymize(), colada na própria entidade.
         log.info("LGPD: conta excluída id={} (era {})", user.id, user.email);
-        user.email = idAnonimo;
-        user.name = "Usuário excluído";
-        user.fullName = "Usuário excluído";
-        user.passwordHash = null; // impossibilita login
-        user.cpf = null;
-        user.cnpj = null;
-        user.companyName = null;
-        user.birthDate = null;
-        user.phone = null;
-        user.address = null;
-        user.bio = null;
-        user.avatarUrl = null;
-        user.coverUrl = null;
-        user.handle = null;
-        user.socialLinks = new HashMap<>();
-        user.partnerInterests = new HashMap<>();
-        user.sponsorPreferences = new HashMap<>();
-        user.emailPreferences = new HashMap<>();
-        user.referralCode = null;
-        user.stripeCustomerId = null;
-        user.roles = new java.util.ArrayList<>(List.of(Role.READER));
-        user.emailVerified = false;
-        user.accountStatus = "deleted";
+        user.anonymize();
         userRepository.save(user);
 
         return Map.of("ok", true, "detail",

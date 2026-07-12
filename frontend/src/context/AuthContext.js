@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const AuthContext = createContext();
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+import { BACKEND_URL } from '../api/mecenas';
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -132,8 +132,10 @@ export const AuthProvider = ({ children }) => {
         return false;
       }
 
+      // Token no CORPO do POST — nunca em query string (some de históricos/logs de borda)
       const response = await axios.post(
-        `${BACKEND_URL}/api/auth/refresh?refresh_token=${refreshToken}`
+        `${BACKEND_URL}/api/auth/refresh`,
+        new URLSearchParams({ refresh_token: refreshToken })
       );
 
       const { access_token, refresh_token: new_refresh_token } = response.data;

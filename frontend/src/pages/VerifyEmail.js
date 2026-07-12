@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Button } from '../components/ui/button';
 import { MailCheck, MailX, Loader2 } from 'lucide-react';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+import { BACKEND_URL } from '../api/mecenas';
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
@@ -22,9 +22,11 @@ const VerifyEmail = () => {
     }
     if (called.current) return; // evita chamada dupla (token é de uso único)
     called.current = true;
+    // Some com o token da barra de endereço (histórico do navegador não o guarda)
+    window.history.replaceState(null, '', '/verificar-email');
 
     axios
-      .post(`${BACKEND_URL}/api/auth/verify-email`, null, { params: { token } })
+      .post(`${BACKEND_URL}/api/auth/verify-email`, new URLSearchParams({ token }))
       .then((res) => {
         setStatus('success');
         setDetail(res.data?.detail || 'E-mail confirmado com sucesso');

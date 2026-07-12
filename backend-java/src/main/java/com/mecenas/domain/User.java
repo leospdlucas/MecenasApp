@@ -134,6 +134,37 @@ public class User extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     public Map<String, String> socialLinks = new HashMap<>();
 
+    /**
+     * LGPD (direito ao esquecimento): apaga tudo que identifica a pessoa,
+     * mantendo a linha para os registros financeiros retidos por lei.
+     * Adicionou um campo pessoal novo nesta classe? Zere-o AQUI também.
+     */
+    public void anonymize() {
+        email = "excluido-" + id + "@anonimo.mecenas.dev";
+        name = "Usuário excluído";
+        fullName = "Usuário excluído";
+        passwordHash = null; // impossibilita login
+        cpf = null;
+        cnpj = null;
+        companyName = null;
+        birthDate = null;
+        phone = null;
+        address = null;
+        bio = null;
+        avatarUrl = null;
+        coverUrl = null;
+        handle = null;
+        socialLinks = new HashMap<>();
+        partnerInterests = new HashMap<>();
+        sponsorPreferences = new HashMap<>();
+        emailPreferences = new HashMap<>();
+        referralCode = null;
+        stripeCustomerId = null;
+        roles = new ArrayList<>(List.of(Role.READER));
+        emailVerified = false;
+        accountStatus = "deleted";
+    }
+
     // Integracao
     public String stripeCustomerId;
 

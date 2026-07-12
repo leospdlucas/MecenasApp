@@ -31,6 +31,7 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [forgotMode, setForgotMode] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   const reset = () => {
     setEmail('');
@@ -81,8 +82,12 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
       toast.error('A senha deve ter pelo menos 6 caracteres');
       return;
     }
+    if (!acceptTerms) {
+      toast.error('É preciso aceitar os termos de uso e a política de privacidade');
+      return;
+    }
     setLoading(true);
-    const result = await registerOAuth(email, password, role);
+    const result = await registerOAuth(email, password, role, acceptTerms);
     setLoading(false);
     if (result.success) {
       onOpenChange(false);
@@ -154,6 +159,21 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
               <Label htmlFor="role-register">Tipo de Conta</Label>
               <RoleSelect id="role-register" role={role} setRole={setRole} />
             </div>
+            <label className="flex items-start gap-2 text-sm text-gray-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={acceptTerms}
+                onChange={(e) => setAcceptTerms(e.target.checked)}
+                className="mt-0.5 accent-verde-700"
+                data-testid="accept-terms-checkbox"
+              />
+              <span>
+                Li e aceito os{' '}
+                <a href="/termos" target="_blank" rel="noreferrer" className="text-verde-700 underline">termos de uso</a>{' '}
+                e a{' '}
+                <a href="/privacidade" target="_blank" rel="noreferrer" className="text-verde-700 underline">política de privacidade</a>
+              </span>
+            </label>
             <Button onClick={handleRegister} className="w-full" disabled={loading} data-testid="register-submit-btn">
               {loading ? 'Criando...' : 'Criar Conta'}
             </Button>

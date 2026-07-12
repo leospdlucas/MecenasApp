@@ -140,8 +140,14 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - Verificado em runtime: export completo, senha errada→401, exclusão→login 401 e linha anonimizada no banco. Aprendizado: coleção `@ElementCollection` não aceita `List.of()` imutável no merge (Hibernate chama `clear()`).
 - Pendências LGPD (não bloqueantes): UI no frontend (botões de exportar/excluir no perfil), termos de uso com cláusula "apoio não é investimento" (ver CVM 88).
 
+### Termos de uso + UI da LGPD (feito 2026-07-11)
+- Páginas `/termos` (com a cláusula **"apoiar não é investir"** em destaque — CVM 88/2022) e `/privacidade` (dados coletados, operadores, direitos do titular, retenção). Versão 1.0 pré-produção, marcada p/ revisão jurídica antes do lançamento.
+- **Aceite obrigatório no cadastro**: checkbox com links no LoginDialog; backend rejeita registro sem `terms_accepted` (400) e grava `termsAcceptedAt`/`privacyAcceptedAt`.
+- **Página "Minha conta" (`/conta`)**: baixar meus dados (JSON via export LGPD) e excluir conta (senha + confirmação, logout automático). Link "Privacidade e dados" no menu do usuário.
+- Verificado: registro sem aceite → 400; com aceite → token + timestamps no banco; build do frontend ok.
+
 ### Próximas funcionalidades (ordem sugerida)
-Busca full-text, UI da LGPD, atenção à Resolução CVM 88/2022 nos termos de uso. Repasse/split automático aos autores (PIX/Asaas).
+Busca full-text, portar suíte de testes, repasse/split automático aos autores (PIX/Asaas — depende da conta Asaas). Miúdos: CPF no checkout PIX, aviso de estorno na UI, remover react-day-picker, espaçar polling de notificações.
 
 ## Observabilidade / Logs (para sustentação) — feito 2026-07-09
 - **Correlação por requisição**: `RequestLoggingFilter` gera um `requestId` curto (MDC) e loga UMA linha por request ao final: `MÉTODO /rota -> status (Xms) user=email`. TODO log de serviço disparado durante a requisição sai com o mesmo `requestId` — dá pra seguir um fluxo de ponta a ponta grepando `req:<id>`. O e-mail do usuário entra no MDC quando o token JWT é válido (`JwtAuthenticationFilter`).

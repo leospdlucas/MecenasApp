@@ -8,6 +8,7 @@ public record RegisterRequest(
         @NotBlank @Email String email,
         @NotBlank String password,
         String role,
+        Boolean termsAccepted,
         String referralCode,
         String sourceHandle) {
 

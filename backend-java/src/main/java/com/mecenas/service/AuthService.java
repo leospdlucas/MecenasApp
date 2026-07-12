@@ -80,11 +80,19 @@ public class AuthService {
         if (role == Role.ADMIN) {
             throw ApiException.forbidden("Não é possível registrar como ADMIN");
         }
+        if (request.termsAccepted() == null || !request.termsAccepted()) {
+            throw ApiException.badRequest(
+                    "É preciso aceitar os termos de uso e a política de privacidade");
+        }
 
         User user = new User();
         user.email = request.email();
         user.passwordHash = passwordEncoder.encode(request.password());
         user.roles = List.of(role);
+        user.termsAccepted = true;
+        user.termsAcceptedAt = Instant.now();
+        user.privacyAccepted = true;
+        user.privacyAcceptedAt = Instant.now();
         userRepository.save(user);
         log.info("Usuário registrado id={} email={} papel={}", user.id, user.email, role);
 

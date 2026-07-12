@@ -74,7 +74,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const registerOAuth = async (email, password, role = 'READER') => {
+  const registerOAuth = async (email, password, role = 'READER', termsAccepted = false) => {
     try {
       // Pega referral salvo (se veio via link /@handle?ref=...)
       let referral = null;
@@ -87,7 +87,7 @@ export const AuthProvider = ({ children }) => {
         console.warn('Referral tracking module load failed:', err?.message);
       }
 
-      const payload = { email, password, role };
+      const payload = { email, password, role, terms_accepted: termsAccepted };
       if (referral?.code) {
         payload.referral_code = referral.code;
         payload.source_handle = referral.source;

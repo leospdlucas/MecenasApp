@@ -73,6 +73,10 @@ export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogou
         <Shield className="w-4 h-4 mr-2" />
         Verificação KYC
       </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => navigate('/conta')} data-testid="menu-account">
+        <User className="w-4 h-4 mr-2" />
+        Privacidade e dados
+      </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={onLogout} className="text-red-600" data-testid="menu-logout">
         <LogOut className="w-4 h-4 mr-2" />

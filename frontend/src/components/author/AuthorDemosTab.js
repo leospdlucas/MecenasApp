@@ -7,23 +7,23 @@ import { Eye, Upload, PlusCircle } from 'lucide-react';
 import DemoUpload from '../DemoUpload';
 
 const FILE_TYPE_ICONS = {
-  pdf: { icon: '📄', class: 'bg-red-100 text-red-600' },
-  image: { icon: '🖼️', class: 'bg-blue-100 text-blue-600' },
-  audio: { icon: '🎵', class: 'bg-green-100 text-green-600' },
-  video: { icon: '🎬', class: 'bg-verde-100 text-verde-600' },
+  pdf: { icon: '📄', class: 'bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300' },
+  image: { icon: '🖼️', class: 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300' },
+  audio: { icon: '🎵', class: 'bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-300' },
+  video: { icon: '🎬', class: 'bg-verde-100 dark:bg-verde-900 text-verde-600 dark:text-verde-300' },
 };
 
 const DemoItem = ({ demo, onView }) => {
-  const cfg = FILE_TYPE_ICONS[demo.file_type] || { icon: '📁', class: 'bg-gray-100 text-gray-600' };
+  const cfg = FILE_TYPE_ICONS[demo.file_type] || { icon: '📁', class: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300' };
   return (
-    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+    <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
       <div className="flex items-center space-x-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${cfg.class}`}>
           {cfg.icon}
         </div>
         <div>
           <p className="font-medium text-sm truncate max-w-[200px]">{demo.file_name}</p>
-          <div className="flex items-center space-x-2 text-xs text-gray-500">
+          <div className="flex items-center space-x-2 text-xs text-gray-500 dark:text-gray-400">
             <span>{demo.file_type}</span>
             <span>•</span>
             <span>{(demo.file_size / 1024 / 1024).toFixed(2)} MB</span>
@@ -51,7 +51,7 @@ export const AuthorDemosTab = ({ works, demos, selectedWorkId, setSelectedWorkId
       <Card data-testid="author-demos-empty">
         <CardContent className="py-12 text-center">
           <Upload className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <p className="text-gray-500 text-lg">Nenhuma obra para adicionar demos</p>
+          <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma obra para adicionar demos</p>
           <p className="text-gray-400 text-sm mt-2">Crie uma obra primeiro</p>
           <Button onClick={() => navigate('/create-work')} className="mt-4">
             <PlusCircle className="w-4 h-4 mr-2" />
@@ -98,7 +98,7 @@ export const AuthorDemosTab = ({ works, demos, selectedWorkId, setSelectedWorkId
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                   <Upload className="w-12 h-12 mx-auto mb-2 text-gray-300" />
                   <p>Nenhum demo enviado para esta obra</p>
                 </div>

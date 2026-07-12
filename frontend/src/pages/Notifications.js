@@ -70,7 +70,7 @@ const Notifications = () => {
       case 'access_granted':
         return <Check className="w-5 h-5 text-teal-500" />;
       default:
-        return <Bell className="w-5 h-5 text-gray-500" />;
+        return <Bell className="w-5 h-5 text-gray-500 dark:text-gray-400" />;
     }
   };
 
@@ -116,7 +116,7 @@ const Notifications = () => {
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Notificações</h1>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-gray-300">
               {unreadCount > 0 ? `${unreadCount} não lidas` : 'Todas lidas'}
             </p>
           </div>
@@ -141,23 +141,23 @@ const Notifications = () => {
                 <div
                   key={notif.id}
                   onClick={() => handleClick(notif)}
-                  className={`flex items-start space-x-4 p-4 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    !notif.read ? 'bg-verde-50 border-l-4 border-verde-600' : ''
+                  className={`flex items-start space-x-4 p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${
+                    !notif.read ? 'bg-verde-50 dark:bg-verde-950 border-l-4 border-verde-600' : ''
                   }`}
                 >
-                  <div className="flex-shrink-0 p-2 bg-white rounded-full shadow-sm">
+                  <div className="flex-shrink-0 p-2 bg-white dark:bg-gray-900 rounded-full shadow-sm">
                     {getIcon(notif.type)}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center space-x-2">
-                      <p className={`text-sm ${!notif.read ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
+                      <p className={`text-sm ${!notif.read ? 'font-semibold text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-200'}`}>
                         {notif.title}
                       </p>
                       {!notif.read && (
                         <Badge className="bg-verde-600 text-xs">Nova</Badge>
                       )}
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">{notif.message}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{notif.message}</p>
                     <p className="text-xs text-gray-400 mt-2">{formatTime(notif.created_at)}</p>
                   </div>
                   {notif.link && (
@@ -169,7 +169,7 @@ const Notifications = () => {
           ) : (
             <div className="text-center py-16">
               <Bell className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-              <p className="text-gray-500 text-lg">Nenhuma notificação</p>
+              <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma notificação</p>
               <p className="text-gray-400 text-sm mt-2">Você será notificado sobre atividades importantes</p>
             </div>
           )}

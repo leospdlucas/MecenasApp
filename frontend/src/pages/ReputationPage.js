@@ -17,9 +17,9 @@ const REPUTATION_LEVELS = [
     id: 'standard', 
     name: 'Standard', 
     icon: Shield, 
-    color: 'text-gray-500',
-    bgColor: 'bg-gray-100',
-    borderColor: 'border-gray-300',
+    color: 'text-gray-500 dark:text-gray-400',
+    bgColor: 'bg-gray-100 dark:bg-gray-800',
+    borderColor: 'border-gray-300 dark:border-gray-600',
     minDonated: 0,
     minCampaigns: 0
   },
@@ -27,8 +27,8 @@ const REPUTATION_LEVELS = [
     id: 'bronze', 
     name: 'Bronze', 
     icon: Medal, 
-    color: 'text-amber-600',
-    bgColor: 'bg-amber-100',
+    color: 'text-amber-600 dark:text-amber-300',
+    bgColor: 'bg-amber-100 dark:bg-amber-900',
     borderColor: 'border-amber-300',
     minDonated: 100000, // R$ 1.000
     minCampaigns: 3
@@ -47,8 +47,8 @@ const REPUTATION_LEVELS = [
     id: 'gold', 
     name: 'Gold', 
     icon: Crown, 
-    color: 'text-yellow-600',
-    bgColor: 'bg-yellow-100',
+    color: 'text-yellow-600 dark:text-yellow-300',
+    bgColor: 'bg-yellow-100 dark:bg-yellow-900',
     borderColor: 'border-yellow-300',
     minDonated: 2000000, // R$ 20.000
     minCampaigns: 25
@@ -58,7 +58,7 @@ const REPUTATION_LEVELS = [
     name: 'Diamond', 
     icon: Gem, 
     color: 'text-blue-500',
-    bgColor: 'bg-blue-100',
+    bgColor: 'bg-blue-100 dark:bg-blue-900',
     borderColor: 'border-blue-300',
     minDonated: 5000000, // R$ 50.000
     minCampaigns: 50
@@ -146,7 +146,7 @@ const ReputationPage = () => {
         <Card>
           <CardContent className="py-12 text-center">
             <Trophy className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-500">Dados de reputação não encontrados</p>
+            <p className="text-gray-500 dark:text-gray-400">Dados de reputação não encontrados</p>
           </CardContent>
         </Card>
       </div>
@@ -167,10 +167,10 @@ const ReputationPage = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Trophy className="w-8 h-8 mr-2 text-verde-600" />
+            <Trophy className="w-8 h-8 mr-2 text-verde-600 dark:text-verde-300" />
             Sistema de Reputação
           </h1>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-300">
             {userId ? 'Reputação do usuário' : 'Sua jornada no Mecenas'}
           </p>
         </div>
@@ -192,16 +192,16 @@ const ReputationPage = () => {
         <CardContent>
           <div className="grid grid-cols-2 gap-6 text-center">
             <div className="space-y-2">
-              <p className="text-3xl font-bold text-verde-600">
+              <p className="text-3xl font-bold text-verde-600 dark:text-verde-300">
                 {formatCurrency(reputation.total_donated_brl)}
               </p>
-              <p className="text-sm text-gray-500">Total Doado</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Total Doado</p>
             </div>
             <div className="space-y-2">
-              <p className="text-3xl font-bold text-blue-600">
+              <p className="text-3xl font-bold text-blue-600 dark:text-blue-300">
                 {reputation.campaigns_funded}
               </p>
-              <p className="text-sm text-gray-500">Campanhas Apoiadas</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Campanhas Apoiadas</p>
             </div>
           </div>
         </CardContent>
@@ -246,7 +246,7 @@ const ReputationPage = () => {
               <Progress value={progress.campaigns} className="h-3" />
             </div>
 
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
               *Apenas uma das condições precisa ser cumprida para subir de nível (exceto Diamond que requer ambas)
             </p>
           </CardContent>
@@ -278,8 +278,8 @@ const ReputationPage = () => {
                     isCurrentLevel 
                       ? `${level.borderColor} ${level.bgColor}` 
                       : isUnlocked 
-                        ? 'border-green-200 bg-green-50' 
-                        : 'border-gray-200 bg-gray-50 opacity-60'
+                        ? 'border-green-200 bg-green-50 dark:bg-green-950' 
+                        : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 opacity-60'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -291,10 +291,10 @@ const ReputationPage = () => {
                         <p className="font-medium flex items-center">
                           {level.name}
                           {isCurrentLevel && (
-                            <Badge className="ml-2 bg-verde-100 text-verde-700">Atual</Badge>
+                            <Badge className="ml-2 bg-verde-100 dark:bg-verde-900 text-verde-700 dark:text-verde-200">Atual</Badge>
                           )}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           {level.minDonated === 0 
                             ? 'Nível inicial'
                             : `${formatCurrency(level.minDonated)}+ OU ${level.minCampaigns}+ campanhas`
@@ -303,7 +303,7 @@ const ReputationPage = () => {
                       </div>
                     </div>
                     {isUnlocked && !isCurrentLevel && (
-                      <Badge className="bg-green-100 text-green-700">
+                      <Badge className="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200">
                         Desbloqueado
                       </Badge>
                     )}
@@ -311,7 +311,7 @@ const ReputationPage = () => {
 
                   {/* Level Benefits */}
                   <div className="mt-3 ml-13 pl-10">
-                    <ul className="text-xs text-gray-600 space-y-1">
+                    <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
                       {level.id === 'standard' && (
                         <>
                           <li>• Acesso básico à plataforma</li>

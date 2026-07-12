@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom';
 
 const S = ({ n, title, children }) => (
   <section className="space-y-2">
-    <h2 className="text-lg font-semibold text-verde-800">{n}. {title}</h2>
-    <div className="text-gray-700 leading-relaxed space-y-2">{children}</div>
+    <h2 className="text-lg font-semibold text-verde-800 dark:text-verde-100">{n}. {title}</h2>
+    <div className="text-gray-700 dark:text-gray-200 leading-relaxed space-y-2">{children}</div>
   </section>
 );
 
 const PrivacyPolicy = () => (
   <div className="max-w-3xl mx-auto space-y-8 py-8" data-testid="privacy-page">
     <div>
-      <h1 className="text-3xl font-bold text-verde-800">Política de privacidade</h1>
-      <p className="text-sm text-gray-500 mt-1">Versão 1.0 (pré-produção) — última atualização: julho de 2026</p>
+      <h1 className="text-3xl font-bold text-verde-800 dark:text-verde-100">Política de privacidade</h1>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Versão 1.0 (pré-produção) — última atualização: julho de 2026</p>
     </div>
 
     <S n="1" title="Quais dados coletamos">
@@ -77,10 +77,10 @@ const PrivacyPolicy = () => (
 
     <S n="8" title="Contato do controlador">
       <p>
-        Mecenas — <a href="mailto:mecenasapp@gmail.com" className="text-blue-800 underline">mecenasapp@gmail.com</a>.
-        Veja também os <Link to="/termos" className="text-blue-800 underline">Termos de uso</Link>.
+        Mecenas — <a href="mailto:mecenasapp@gmail.com" className="text-blue-800 dark:text-blue-200 underline">mecenasapp@gmail.com</a>.
+        Veja também os <Link to="/termos" className="text-blue-800 dark:text-blue-200 underline">Termos de uso</Link>.
       </p>
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-gray-500 dark:text-gray-400">
         Versão de pré-produção; será revisada por assessoria jurídica antes do lançamento oficial.
       </p>
     </S>

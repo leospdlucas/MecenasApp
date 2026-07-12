@@ -10,7 +10,7 @@ export const AuthorPerksTab = ({ campaigns, works, selectedCampaignId, setSelect
       <Card data-testid="author-perks-empty">
         <CardContent className="py-12 text-center">
           <Gift className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <p className="text-gray-500 text-lg">Nenhuma campanha ativa</p>
+          <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma campanha ativa</p>
           <p className="text-gray-400 text-sm mt-2">
             Crie uma obra com campanha para configurar recompensas
           </p>

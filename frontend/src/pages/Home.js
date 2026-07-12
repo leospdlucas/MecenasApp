@@ -113,15 +113,15 @@ const Home = () => {
       {/* Hero Section */}
       <div className="text-center space-y-4 py-12">
         <div className="flex justify-center mb-4">
-          <div className="inline-flex items-center space-x-2 px-4 py-2 bg-verde-100 text-verde-700 rounded-full">
+          <div className="inline-flex items-center space-x-2 px-4 py-2 bg-verde-100 dark:bg-verde-900 text-verde-700 dark:text-verde-200 rounded-full">
             <Sparkles className="w-4 h-4" />
             <span className="text-sm font-medium">Financiamento Coletivo Cultural</span>
           </div>
         </div>
-        <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-verde-700 via-verde-600 to-verde-800 bg-clip-text text-transparent">
+        <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-verde-700 via-verde-600 to-verde-800 dark:from-verde-300 dark:via-verde-200 dark:to-verde-400 bg-clip-text text-transparent">
           Apoie a Cultura Brasileira
         </h1>
-        <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+        <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
           Conectando artistas e criadores com pessoas que acreditam no poder transformador da arte e cultura.
         </p>
       </div>
@@ -160,7 +160,7 @@ const Home = () => {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-96 bg-gray-200 animate-pulse rounded-lg"></div>
+            <div key={i} className="h-96 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-lg"></div>
           ))}
         </div>
       ) : filteredCampaigns.length > 0 ? (
@@ -175,7 +175,7 @@ const Home = () => {
         </div>
       ) : (
         <div className="text-center py-12">
-          <p className="text-gray-500 text-lg">Nenhum projeto encontrado.</p>
+          <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhum projeto encontrado.</p>
         </div>
       )}
 

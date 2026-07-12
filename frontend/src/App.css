@@ -25,6 +25,31 @@
     --ring: 150 80% 20%;
     --radius: 0.5rem;
   }
+
+  /* Tema escuro: mesmos tokens com fundo quase-preto esverdeado e o verde
+     da marca clareado para manter contraste. Ativado pela classe .dark
+     no <html> (ver lib/theme.js). */
+  .dark {
+    --background: 160 20% 6%;
+    --foreground: 0 0% 95%;
+    --card: 160 15% 9%;
+    --card-foreground: 0 0% 95%;
+    --popover: 160 15% 9%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 150 45% 42%;
+    --primary-foreground: 150 30% 98%;
+    --secondary: 160 10% 15%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 160 10% 15%;
+    --muted-foreground: 150 5% 65%;
+    --accent: 160 10% 18%;
+    --accent-foreground: 0 0% 95%;
+    --destructive: 0 62.8% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 160 10% 18%;
+    --input: 160 10% 18%;
+    --ring: 150 45% 42%;
+  }
 }
 
 @layer base {

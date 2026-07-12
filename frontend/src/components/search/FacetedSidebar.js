@@ -27,8 +27,8 @@ const CLASSIFICACAO_LABELS = {
 const FacetButton = ({ isSelected, onClick, label, count, icon }) => (
   <button
     onClick={onClick}
-    className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-sm hover:bg-verde-50 ${
-      isSelected ? 'bg-verde-100 text-verde-700' : ''
+    className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-sm hover:bg-verde-50 dark:hover:bg-verde-900 ${
+      isSelected ? 'bg-verde-100 dark:bg-verde-900 text-verde-700 dark:text-verde-200' : ''
     }`}
   >
     <span className="flex items-center">{icon}{label}</span>
@@ -146,7 +146,7 @@ export const FacetedSidebar = ({
                   <Badge
                     key={tag}
                     variant={isSelected ? 'default' : 'outline'}
-                    className={`cursor-pointer text-xs ${isSelected ? 'bg-verde-600' : 'hover:bg-verde-50'}`}
+                    className={`cursor-pointer text-xs ${isSelected ? 'bg-verde-600' : 'hover:bg-verde-50 dark:hover:bg-verde-900'}`}
                     onClick={() => toggleTag(tag)}
                   >
                     {tag} ({count})

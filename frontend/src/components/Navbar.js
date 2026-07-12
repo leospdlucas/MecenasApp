@@ -5,6 +5,7 @@ import { Button } from './ui/button';
 import { PlusCircle, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 import { NavLinks } from './navbar/NavLinks';
 import { LoginDialog } from './navbar/LoginDialog';
 import { UserMenu } from './navbar/UserMenu';
@@ -25,14 +26,14 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="bg-white shadow-md border-b border-verde-100" data-testid="navbar">
+      <nav className="bg-white dark:bg-gray-900 shadow-md border-b border-verde-100 dark:border-verde-900" data-testid="navbar">
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center h-16">
             <Link to="/" className="flex items-center space-x-2" data-testid="navbar-logo">
               <div className="w-10 h-10 bg-gradient-to-br from-verde-700 to-verde-600 rounded-full flex items-center justify-center">
                 <span className="text-ouro-400 font-bold text-xl">M</span>
               </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-verde-700 to-verde-600 bg-clip-text text-transparent">
+              <span className="text-2xl font-bold bg-gradient-to-r from-verde-700 to-verde-600 dark:from-verde-300 dark:to-verde-400 bg-clip-text text-transparent">
                 Mecenas
               </span>
             </Link>
@@ -40,6 +41,7 @@ const Navbar = () => {
             <NavLinks />
 
             <div className="flex items-center space-x-4">
+              <ThemeToggle />
               {user ? (
                 <>
                   {isAuthor && isAuthor() && (

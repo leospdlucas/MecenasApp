@@ -204,18 +204,18 @@ const Chat = () => {
                         {searchResults.map((result) => (
                           <div
                             key={result.id}
-                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer"
+                            className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
                             onClick={() => startConversation(result)}
                           >
                             <div className="flex items-center space-x-3">
                               <Avatar>
-                                <AvatarFallback className="bg-verde-100 text-verde-600">
+                                <AvatarFallback className="bg-verde-100 dark:bg-verde-900 text-verde-600 dark:text-verde-300">
                                   {getInitials(result.email || result.name)}
                                 </AvatarFallback>
                               </Avatar>
                               <div>
                                 <p className="font-medium">{result.name || result.email?.split('@')[0]}</p>
-                                <p className="text-sm text-gray-500">{result.email}</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">{result.email}</p>
                               </div>
                             </div>
                             <Button size="sm">Iniciar</Button>
@@ -223,9 +223,9 @@ const Chat = () => {
                         ))}
                       </div>
                     ) : searchEmail && !searching ? (
-                      <p className="text-center text-gray-500 py-4">Nenhum usuário encontrado</p>
+                      <p className="text-center text-gray-500 dark:text-gray-400 py-4">Nenhum usuário encontrado</p>
                     ) : (
-                      <p className="text-center text-gray-500 py-4">Digite um nome ou email para buscar</p>
+                      <p className="text-center text-gray-500 dark:text-gray-400 py-4">Digite um nome ou email para buscar</p>
                     )}
                   </div>
                 </DialogContent>
@@ -243,13 +243,13 @@ const Chat = () => {
                   <div
                     key={conv.user_id}
                     onClick={() => selectConversation(conv)}
-                    className={`p-4 cursor-pointer hover:bg-gray-50 transition-colors ${
-                      selectedUser?.user_id === conv.user_id ? 'bg-verde-50 border-l-4 border-verde-600' : ''
+                    className={`p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${
+                      selectedUser?.user_id === conv.user_id ? 'bg-verde-50 dark:bg-verde-950 border-l-4 border-verde-600' : ''
                     }`}
                   >
                     <div className="flex items-center space-x-3">
                       <Avatar>
-                        <AvatarFallback className="bg-verde-100 text-verde-600">
+                        <AvatarFallback className="bg-verde-100 dark:bg-verde-900 text-verde-600 dark:text-verde-300">
                           {getInitials(conv.user_email)}
                         </AvatarFallback>
                       </Avatar>
@@ -262,14 +262,14 @@ const Chat = () => {
                             <Badge className="bg-verde-600">{conv.unread_count}</Badge>
                           )}
                         </div>
-                        <p className="text-sm text-gray-500 truncate">{conv.last_message}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{conv.last_message}</p>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 <MessageCircle className="w-12 h-12 mx-auto mb-2 text-gray-300" />
                 <p>Nenhuma conversa ainda</p>
               </div>
@@ -284,7 +284,7 @@ const Chat = () => {
               <CardHeader className="border-b py-3">
                 <div className="flex items-center space-x-3">
                   <Avatar>
-                    <AvatarFallback className="bg-verde-100 text-verde-600">
+                    <AvatarFallback className="bg-verde-100 dark:bg-verde-900 text-verde-600 dark:text-verde-300">
                       {getInitials(selectedUser.user_email)}
                     </AvatarFallback>
                   </Avatar>
@@ -292,7 +292,7 @@ const Chat = () => {
                     <CardTitle className="text-lg">
                       {selectedUser.user_name || selectedUser.user_email}
                     </CardTitle>
-                    <p className="text-sm text-gray-500">{selectedUser.user_email}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{selectedUser.user_email}</p>
                   </div>
                 </div>
               </CardHeader>
@@ -306,7 +306,7 @@ const Chat = () => {
                     <React.Fragment key={msg.id}>
                       {showDate && (
                         <div className="text-center">
-                          <span className="text-xs text-gray-400 bg-gray-100 px-3 py-1 rounded-full">
+                          <span className="text-xs text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full">
                             {formatDate(msg.created_at)}
                           </span>
                         </div>
@@ -316,7 +316,7 @@ const Chat = () => {
                           className={`max-w-[70%] px-4 py-2 rounded-2xl ${
                             isOwn
                               ? 'bg-verde-600 text-white rounded-br-md'
-                              : 'bg-gray-100 text-gray-800 rounded-bl-md'
+                              : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-bl-md'
                           }`}
                         >
                           <p className="whitespace-pre-wrap">{msg.message}</p>
@@ -346,7 +346,7 @@ const Chat = () => {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-gray-500">
+            <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400">
               <div className="text-center">
                 <MessageCircle className="w-16 h-16 mx-auto mb-4 text-gray-300" />
                 <p className="text-lg">Selecione uma conversa</p>

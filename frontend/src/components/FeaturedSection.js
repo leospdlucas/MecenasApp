@@ -36,7 +36,7 @@ const FeaturedSection = () => {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-40 bg-gray-100 animate-pulse rounded-lg" />
+            <div key={i} className="h-40 bg-gray-100 dark:bg-gray-800 animate-pulse rounded-lg" />
           ))}
         </div>
       </div>
@@ -76,13 +76,13 @@ const FeaturedSection = () => {
                 <h3 className="font-semibold text-sm group-hover:text-verde-600 transition-colors truncate">
                   {work.titulo || 'Projeto'}
                 </h3>
-                <p className="text-xs text-gray-500">por {f.author?.name || 'Autor'}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">por {f.author?.name || 'Autor'}</p>
                 {f.reason && (
-                  <p className="text-xs text-amber-600 italic line-clamp-1">{f.reason}</p>
+                  <p className="text-xs text-amber-600 dark:text-amber-300 italic line-clamp-1">{f.reason}</p>
                 )}
                 {campaign.meta_brl && (
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-green-600 font-medium">{formatCurrency(campaign.raised_brl || 0)}</span>
+                    <span className="text-green-600 dark:text-green-300 font-medium">{formatCurrency(campaign.raised_brl || 0)}</span>
                     <span className="text-gray-400">{progress}% de {formatCurrency(campaign.meta_brl)}</span>
                   </div>
                 )}

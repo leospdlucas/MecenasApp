@@ -99,7 +99,7 @@ const UpdateCard = ({ update, isAuthor, onEdit, onDelete }) => (
       <div className="flex justify-between items-start gap-2">
         <div>
           <CardTitle className="text-lg">{update.title}</CardTitle>
-          <p className="text-xs text-gray-500 mt-1">{formatDate(update.created_at)}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{formatDate(update.created_at)}</p>
         </div>
         {isAuthor && (
           <div className="flex gap-1">
@@ -114,7 +114,7 @@ const UpdateCard = ({ update, isAuthor, onEdit, onDelete }) => (
             <Button
               size="sm"
               variant="ghost"
-              className="text-red-600"
+              className="text-red-600 dark:text-red-300"
               onClick={() => onDelete(update.id)}
               data-testid={`update-delete-${update.id}`}
             >
@@ -133,7 +133,7 @@ const UpdateCard = ({ update, isAuthor, onEdit, onDelete }) => (
           onError={(e) => { e.target.style.display = 'none'; }}
         />
       )}
-      <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">{update.content}</p>
+      <p className="text-gray-700 dark:text-gray-200 whitespace-pre-wrap leading-relaxed">{update.content}</p>
     </CardContent>
   </Card>
 );
@@ -209,7 +209,7 @@ const CampaignUpdates = ({ campaignId, workAuthorId, currentUser }) => {
 
   if (!campaignId) {
     return (
-      <div className="text-center py-8 text-gray-500" data-testid="updates-no-campaign">
+      <div className="text-center py-8 text-gray-500 dark:text-gray-400" data-testid="updates-no-campaign">
         <Megaphone className="w-12 h-12 text-gray-300 mx-auto mb-2" />
         <p>Esta obra ainda não possui campanha ativa.</p>
       </div>
@@ -232,7 +232,7 @@ const CampaignUpdates = ({ campaignId, workAuthorId, currentUser }) => {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-verde-600"></div>
         </div>
       ) : updates.length === 0 ? (
-        <div className="text-center py-8 text-gray-500" data-testid="updates-empty">
+        <div className="text-center py-8 text-gray-500 dark:text-gray-400" data-testid="updates-empty">
           <Megaphone className="w-12 h-12 text-gray-300 mx-auto mb-2" />
           <p>Nenhuma atualização publicada ainda.</p>
           {isAuthor && (

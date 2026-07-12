@@ -136,7 +136,7 @@ const Lives = () => {
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Lives</h1>
-            <p className="text-gray-600">Transmissões ao vivo dos autores</p>
+            <p className="text-gray-600 dark:text-gray-300">Transmissões ao vivo dos autores</p>
           </div>
         </div>
         {isAuthor && isAuthor() && (
@@ -177,7 +177,7 @@ const Lives = () => {
                     id="platform"
                     value={formData.platform}
                     onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md"
                   >
                     <option value="youtube">YouTube</option>
                     <option value="zoom">Zoom</option>
@@ -246,11 +246,11 @@ const Lives = () => {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center text-sm text-gray-600">
+                    <div className="flex items-center text-sm text-gray-600 dark:text-gray-300">
                       <Calendar className="w-4 h-4 mr-2" />
                       {formatDate(live.scheduled_at)}
                     </div>
-                    <div className="flex items-center text-sm text-gray-600">
+                    <div className="flex items-center text-sm text-gray-600 dark:text-gray-300">
                       <Users className="w-4 h-4 mr-2" />
                       {live.attendees?.length || 0} participantes confirmados
                     </div>
@@ -279,7 +279,7 @@ const Lives = () => {
             <Card>
               <CardContent className="py-12 text-center">
                 <Video className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-                <p className="text-gray-500 text-lg">Nenhuma live agendada</p>
+                <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma live agendada</p>
                 <p className="text-gray-400 text-sm mt-2">Fique ligado para as próximas transmissões!</p>
               </CardContent>
             </Card>
@@ -301,7 +301,7 @@ const Lives = () => {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex items-center text-sm text-gray-500">
+                    <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
                       <Calendar className="w-4 h-4 mr-2" />
                       {formatDate(live.scheduled_at)}
                     </div>
@@ -312,7 +312,7 @@ const Lives = () => {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <p className="text-gray-500">Nenhuma live anterior</p>
+                <p className="text-gray-500 dark:text-gray-400">Nenhuma live anterior</p>
               </CardContent>
             </Card>
           )}

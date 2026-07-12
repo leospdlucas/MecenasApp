@@ -37,8 +37,8 @@ const CampaignCard = ({ work, campaign }) => {
           {work.titulo}
         </CardTitle>
         <CardDescription className="line-clamp-2">{work.descricao}</CardDescription>
-        <div className="flex items-center space-x-2 text-sm text-gray-500 mt-2">
-          <span className="px-2 py-1 bg-verde-100 text-verde-700 rounded-full text-xs font-medium">
+        <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400 mt-2">
+          <span className="px-2 py-1 bg-verde-100 dark:bg-verde-900 text-verde-700 dark:text-verde-200 rounded-full text-xs font-medium">
             {work.categoria}
           </span>
         </div>
@@ -47,25 +47,25 @@ const CampaignCard = ({ work, campaign }) => {
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-2xl font-bold text-verde-600">
+              <p className="text-2xl font-bold text-verde-600 dark:text-verde-300">
                 {formatCurrency(raisedAmount)}
               </p>
-              <p className="text-sm text-gray-500">de {formatCurrency(metaBrl)}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">de {formatCurrency(metaBrl)}</p>
             </div>
             <div className="text-right">
-              <p className="text-2xl font-bold text-blue-600">{Math.round(progress)}%</p>
-              <p className="text-sm text-gray-500">alcançado</p>
+              <p className="text-2xl font-bold text-blue-600 dark:text-blue-300">{Math.round(progress)}%</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">alcançado</p>
             </div>
           </div>
 
           <Progress value={progress} className="h-2" />
 
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <div className="flex items-center space-x-2 text-gray-600">
+            <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">
               <Calendar className="w-4 h-4" />
               <span>{daysLeft} dias restantes</span>
             </div>
-            <div className="flex items-center space-x-2 text-gray-600">
+            <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">
               <Target className="w-4 h-4" />
               <span>Min: {formatCurrency(minPledgeBrl)}</span>
             </div>

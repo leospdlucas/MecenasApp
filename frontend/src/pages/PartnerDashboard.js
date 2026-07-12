@@ -88,7 +88,7 @@ const PartnerDashboard = () => {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Dashboard do Parceiro</h1>
-          <p className="text-gray-600 mt-1">Gerencie suas ofertas e assinaturas</p>
+          <p className="text-gray-600 dark:text-gray-300 mt-1">Gerencie suas ofertas e assinaturas</p>
         </div>
         <Dialog open={showOfferDialog} onOpenChange={setShowOfferDialog}>
           <DialogTrigger asChild>
@@ -203,11 +203,11 @@ const PartnerDashboard = () => {
               <CardContent>
                 <div className="space-y-2">
                   <div>
-                    <p className="text-sm text-gray-500">Valor da Oferta</p>
-                    <p className="text-2xl font-bold text-verde-600">{formatCurrency(offer.amount)}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Valor da Oferta</p>
+                    <p className="text-2xl font-bold text-verde-600 dark:text-verde-300">{formatCurrency(offer.amount)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500">Data de Envio</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Data de Envio</p>
                     <p className="text-sm">{new Date(offer.createdAt).toLocaleDateString('pt-BR')}</p>
                   </div>
                 </div>
@@ -217,7 +217,7 @@ const PartnerDashboard = () => {
           {myOffers.length === 0 && (
             <Card>
               <CardContent className="py-12 text-center">
-                <p className="text-gray-500">Nenhuma oferta enviada ainda</p>
+                <p className="text-gray-500 dark:text-gray-400">Nenhuma oferta enviada ainda</p>
                 <Button className="mt-4" onClick={() => setShowOfferDialog(true)}>
                   Enviar Primeira Oferta
                 </Button>
@@ -237,22 +237,22 @@ const PartnerDashboard = () => {
             <CardContent className="space-y-6">
               {subscriptionStatus.active ? (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="flex items-center justify-between p-4 bg-green-50 dark:bg-green-950 border border-green-200 rounded-lg">
                     <div>
-                      <p className="font-semibold text-green-800">Assinatura Ativa</p>
-                      <p className="text-sm text-green-600">
+                      <p className="font-semibold text-green-800 dark:text-green-200">Assinatura Ativa</p>
+                      <p className="text-sm text-green-600 dark:text-green-300">
                         Plano {subscriptionStatus.plan === 'monthly' ? 'Mensal' : 'Anual'}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-green-600">
+                      <p className="text-2xl font-bold text-green-600 dark:text-green-300">
                         {formatCurrency(subscriptionStatus.price)}
                       </p>
-                      <p className="text-xs text-green-600">por mês</p>
+                      <p className="text-xs text-green-600 dark:text-green-300">por mês</p>
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500">Próxima cobrança</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Próxima cobrança</p>
                     <p className="font-semibold">
                       {new Date(subscriptionStatus.nextBilling).toLocaleDateString('pt-BR')}
                     </p>
@@ -263,7 +263,7 @@ const PartnerDashboard = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <p className="text-gray-600">Escolha um plano para começar a fazer ofertas:</p>
+                  <p className="text-gray-600 dark:text-gray-300">Escolha um plano para começar a fazer ofertas:</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <Card className="border-2">
                       <CardHeader>

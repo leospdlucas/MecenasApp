@@ -8,7 +8,7 @@ export const FacetedSearchHeader = ({
   sortBy, setSortBy,
   viewMode, setViewMode,
 }) => (
-  <div className="bg-white border-b sticky top-0 z-10" data-testid="faceted-search-header">
+  <div className="bg-white dark:bg-gray-900 border-b sticky top-0 z-10" data-testid="faceted-search-header">
     <div className="max-w-7xl mx-auto px-4 py-4">
       <div className="flex items-center gap-4">
         <div className="flex-1 relative">

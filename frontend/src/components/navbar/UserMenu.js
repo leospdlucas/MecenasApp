@@ -52,7 +52,7 @@ export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogou
         Convide um amigo
       </DropdownMenuItem>
       {isAdmin && isAdmin() && (
-        <DropdownMenuItem onClick={() => navigate('/admin/dashboard')} className="text-red-600" data-testid="menu-admin-dashboard">
+        <DropdownMenuItem onClick={() => navigate('/admin/dashboard')} className="text-red-600 dark:text-red-300" data-testid="menu-admin-dashboard">
           <Shield className="w-4 h-4 mr-2" />
           Admin Dashboard
         </DropdownMenuItem>
@@ -78,7 +78,7 @@ export const UserMenu = ({ user, navigate, isAuthor, isPartner, isAdmin, onLogou
         Privacidade e dados
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={onLogout} className="text-red-600" data-testid="menu-logout">
+      <DropdownMenuItem onClick={onLogout} className="text-red-600 dark:text-red-300" data-testid="menu-logout">
         <LogOut className="w-4 h-4 mr-2" />
         Sair
       </DropdownMenuItem>

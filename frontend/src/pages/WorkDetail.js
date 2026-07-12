@@ -192,7 +192,7 @@ const WorkDetail = () => {
         </Button>
         <Card>
           <CardContent className="py-12 text-center">
-            <p className="text-gray-500 text-lg">Obra não encontrada</p>
+            <p className="text-gray-500 dark:text-gray-400 text-lg">Obra não encontrada</p>
           </CardContent>
         </Card>
       </div>
@@ -219,7 +219,7 @@ const WorkDetail = () => {
                   <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>
                   <div className="flex items-center flex-wrap gap-3 mb-4">
                     <Badge variant="secondary">{work.categoria}</Badge>
-                    <div className="flex items-center space-x-2 text-gray-600">
+                    <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">
                       <Avatar className="w-6 h-6">
                         <AvatarFallback className="text-xs">MS</AvatarFallback>
                       </Avatar>
@@ -254,11 +254,11 @@ const WorkDetail = () => {
                 <TabsContent value="about" className="space-y-4">
                   <div>
                     <h3 className="text-xl font-semibold mb-3">Sobre o Projeto</h3>
-                    <p className="text-gray-600 leading-relaxed">{work.descricao}</p>
+                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{work.descricao}</p>
                   </div>
                   <div>
                     <h3 className="text-xl font-semibold mb-3">Objetivos</h3>
-                    <ul className="list-disc list-inside space-y-2 text-gray-600">
+                    <ul className="list-disc list-inside space-y-2 text-gray-600 dark:text-gray-300">
                       <li>Finalizar a edição e revisão do manuscrito</li>
                       <li>Produzir capa e ilustrações internas</li>
                       <li>Impressão de 1000 cópias físicas</li>
@@ -280,7 +280,7 @@ const WorkDetail = () => {
                   ) : (
                     <div className="text-center py-8">
                       <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                      <p className="text-gray-500">Nenhum demo disponível ainda</p>
+                      <p className="text-gray-500 dark:text-gray-400">Nenhum demo disponível ainda</p>
                     </div>
                   )}
                 </TabsContent>
@@ -292,7 +292,7 @@ const WorkDetail = () => {
                   />
                 </TabsContent>
                 <TabsContent value="backers">
-                  <p className="text-gray-500 text-center py-8">{backersCount} apoiadores</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-center py-8">{backersCount} apoiadores</p>
                 </TabsContent>
               </Tabs>
             </CardContent>
@@ -317,26 +317,26 @@ const WorkDetail = () => {
                 <>
                   <div>
                     <div className="flex justify-between items-baseline mb-2">
-                      <span className="text-3xl font-bold text-verde-600">
+                      <span className="text-3xl font-bold text-verde-600 dark:text-verde-300">
                         {formatCurrency(raisedAmount)}
                       </span>
-                      <span className="text-sm text-gray-500">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
                         de {formatCurrency(goalAmount)}
                       </span>
                     </div>
                     <Progress value={progress} className="h-3 mb-2" />
-                    <p className="text-sm text-gray-600">{Math.round(progress)}% alcançado</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">{Math.round(progress)}% alcançado</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="flex items-center space-x-2 text-gray-600">
+                    <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">
                       <Users className="w-4 h-4" />
                       <div>
                         <p className="font-semibold">{backersCount}</p>
                         <p className="text-xs">apoiadores</p>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-2 text-gray-600">
+                    <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">
                       <Calendar className="w-4 h-4" />
                       <div>
                         <p className="font-semibold">{daysLeft}</p>
@@ -369,12 +369,12 @@ const WorkDetail = () => {
                       onClick={handleDonatePix}
                       disabled={loading}
                       variant="outline"
-                      className="w-full border-verde-300 text-verde-700 hover:bg-verde-50"
+                      className="w-full border-verde-300 text-verde-700 dark:text-verde-200 hover:bg-verde-50 dark:hover:bg-verde-900"
                       data-testid="donate-pix-btn"
                     >
                       {loading ? 'Processando...' : 'Pagar com PIX'}
                     </Button>
-                    <p className="text-xs text-gray-500 text-center">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
                       Cartão via Stripe · PIX via Asaas
                     </p>
                     <PixPaymentDialog
@@ -387,7 +387,7 @@ const WorkDetail = () => {
                 </>
               ) : (
                 <div className="text-center py-6">
-                  <p className="text-gray-500">Esta obra não possui campanha ativa no momento.</p>
+                  <p className="text-gray-500 dark:text-gray-400">Esta obra não possui campanha ativa no momento.</p>
                   <p className="text-sm text-gray-400 mt-2">Volte em breve para apoiar!</p>
                 </div>
               )}

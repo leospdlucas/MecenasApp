@@ -21,11 +21,11 @@ const CATEGORY_ICONS = {
 };
 
 const REPUTATION_COLORS = {
-  standard: 'bg-gray-100 text-gray-700',
-  bronze: 'bg-amber-100 text-amber-700',
-  silver: 'bg-gray-200 text-gray-700',
-  gold: 'bg-yellow-100 text-yellow-700',
-  diamond: 'bg-blue-100 text-blue-700',
+  standard: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200',
+  bronze: 'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-200',
+  silver: 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200',
+  gold: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-200',
+  diamond: 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200',
 };
 
 const REPUTATION_ICONS = {
@@ -152,7 +152,7 @@ const SponsorDashboard = () => {
             </div>
             <div>
               <h2 className="text-3xl font-bold mb-2">Torne-se um Patrocinador</h2>
-              <p className="text-gray-600 max-w-md mx-auto">
+              <p className="text-gray-600 dark:text-gray-300 max-w-md mx-auto">
                 Como patrocinador, você terá acesso a estatísticas detalhadas, 
                 recompensas exclusivas e reconhecimento especial na plataforma.
               </p>
@@ -179,7 +179,7 @@ const SponsorDashboard = () => {
             >
               {saving ? 'Processando...' : 'Tornar-me Patrocinador'}
             </Button>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
               * Requer verificação KYC completa
             </p>
           </CardContent>
@@ -201,7 +201,7 @@ const SponsorDashboard = () => {
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Dashboard do Patrocinador</h1>
-            <p className="text-gray-600">Acompanhe suas contribuições e impacto</p>
+            <p className="text-gray-600 dark:text-gray-300">Acompanhe suas contribuições e impacto</p>
           </div>
         </div>
         <Badge className={`${REPUTATION_COLORS[stats.reputation_level]} text-lg px-4 py-2`}>
@@ -214,10 +214,10 @@ const SponsorDashboard = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Doado</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-600" />
+            <DollarSign className="h-4 w-4 text-green-600 dark:text-green-300" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-green-600 dark:text-green-300">
               {formatCurrency(stats.total_donated_brl || 0)}
             </div>
           </CardContent>
@@ -269,14 +269,14 @@ const SponsorDashboard = () => {
                   <CardContent className="py-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-4">
-                        <div className="w-12 h-12 bg-verde-100 rounded-full flex items-center justify-center">
-                          <Heart className="w-6 h-6 text-verde-600" />
+                        <div className="w-12 h-12 bg-verde-100 dark:bg-verde-900 rounded-full flex items-center justify-center">
+                          <Heart className="w-6 h-6 text-verde-600 dark:text-verde-300" />
                         </div>
                         <div>
                           <p className="font-semibold">
                             {donation.work?.titulo || 'Projeto Cultural'}
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
                             {donation.work?.categoria}
                           </p>
                           <p className="text-xs text-gray-400">
@@ -285,7 +285,7 @@ const SponsorDashboard = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-bold text-green-600">
+                        <p className="text-lg font-bold text-green-600 dark:text-green-300">
                           {formatCurrency(donation.valor_brl)}
                         </p>
                         <Badge variant={donation.status === 'PAID' ? 'default' : 'secondary'}>
@@ -301,7 +301,7 @@ const SponsorDashboard = () => {
             <Card>
               <CardContent className="py-12 text-center">
                 <Heart className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-                <p className="text-gray-500 text-lg">Nenhuma doação ainda</p>
+                <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma doação ainda</p>
                 <p className="text-gray-400 text-sm mt-2">
                   Explore campanhas e apoie projetos culturais!
                 </p>
@@ -333,8 +333,8 @@ const SponsorDashboard = () => {
                       onClick={() => toggleCategory(key)}
                       className={`p-4 rounded-lg border-2 transition-all text-center ${
                         isSelected
-                          ? 'border-verde-600 bg-verde-50 text-verde-600'
-                          : 'border-gray-200 hover:border-verde-300'
+                          ? 'border-verde-600 bg-verde-50 dark:bg-verde-950 text-verde-600 dark:text-verde-300'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-verde-300'
                       }`}
                     >
                       <Icon className="w-8 h-8 mx-auto mb-2" />

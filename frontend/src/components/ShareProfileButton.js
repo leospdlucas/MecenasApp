@@ -114,7 +114,7 @@ export const ShareProfileButton = ({ handle, authorName }) => {
             <div className="flex gap-2">
               <Input value={link} readOnly className="font-mono text-xs" data-testid="share-link-input" />
               <Button onClick={handleCopy} variant="outline" size="icon" data-testid="copy-link-btn">
-                {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                {copied ? <Check className="w-4 h-4 text-green-600 dark:text-green-300" /> : <Copy className="w-4 h-4" />}
               </Button>
             </div>
 

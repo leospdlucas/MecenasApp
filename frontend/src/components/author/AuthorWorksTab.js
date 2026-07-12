@@ -28,27 +28,27 @@ const WorkCard = ({ work, campaign, onView }) => {
                 {work.status}
               </Badge>
             </div>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {work.categoria} {work.subcategoria && `• ${work.subcategoria}`}
             </p>
 
             {campaign && (
               <div className="mt-4 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Progresso da Campanha</span>
+                  <span className="text-gray-500 dark:text-gray-400">Progresso da Campanha</span>
                   <span className="font-medium">{progress}%</span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                   <div
                     className="bg-gradient-to-r from-verde-700 to-verde-600 h-2 rounded-full transition-all"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-green-600 font-medium">
+                  <span className="text-green-600 dark:text-green-300 font-medium">
                     {formatCurrency(campaign.raised_brl || 0)} arrecadado
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-gray-500 dark:text-gray-400">
                     Meta: {formatCurrency(campaign.meta_brl)}
                   </span>
                 </div>
@@ -75,7 +75,7 @@ export const AuthorWorksTab = ({ works, campaigns }) => {
       <Card data-testid="author-works-empty">
         <CardContent className="py-12 text-center">
           <FileText className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <p className="text-gray-500 text-lg">Nenhuma obra publicada</p>
+          <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma obra publicada</p>
           <p className="text-gray-400 text-sm mt-2">Crie sua primeira obra para começar</p>
           <Button onClick={() => navigate('/create-work')} className="mt-4">
             <PlusCircle className="w-4 h-4 mr-2" />

@@ -151,7 +151,7 @@ const CategorySelector = ({
       {showClassificacao && classificacoes.length > 0 && (
         <div className="space-y-3">
           <Label className="text-base font-semibold">Classificação Cultural</Label>
-          <p className="text-xs text-gray-500">Útil para editais e incentivos culturais</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Útil para editais e incentivos culturais</p>
           <div className="grid grid-cols-2 gap-2">
             {classificacoes.map((cls) => {
               const isSelected = selectedClassificacao === cls.id;
@@ -176,7 +176,7 @@ const CategorySelector = ({
       {showTags && tags.length > 0 && (
         <div className="space-y-3">
           <Label className="text-base font-semibold">Tags Culturais</Label>
-          <p className="text-xs text-gray-500">Selecione tags que descrevem seu projeto (melhora busca e recomendação)</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Selecione tags que descrevem seu projeto (melhora busca e recomendação)</p>
           <div className="flex flex-wrap gap-2">
             {tags.map((tag) => {
               const isSelected = selectedTags.includes(tag);
@@ -187,7 +187,7 @@ const CategorySelector = ({
                   className={`cursor-pointer transition-all ${
                     isSelected 
                       ? 'bg-verde-600 hover:bg-verde-700' 
-                      : 'hover:bg-verde-50'
+                      : 'hover:bg-verde-50 dark:hover:bg-verde-900'
                   }`}
                   onClick={() => toggleTag(tag)}
                 >
@@ -197,7 +197,7 @@ const CategorySelector = ({
             })}
           </div>
           {selectedTags.length > 0 && (
-            <p className="text-xs text-verde-600">{selectedTags.length} tag(s) selecionada(s)</p>
+            <p className="text-xs text-verde-600 dark:text-verde-300">{selectedTags.length} tag(s) selecionada(s)</p>
           )}
         </div>
       )}

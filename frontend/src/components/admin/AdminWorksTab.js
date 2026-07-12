@@ -10,18 +10,18 @@ export const AdminWorksTab = ({ works, onSelectWork }) => (
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Título</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Autor</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Categoria</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Status</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Ações</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">Título</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">Autor</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">Categoria</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">Status</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {works.map((work) => (
-                <tr key={work.id} className="hover:bg-gray-50">
+                <tr key={work.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
                   <td className="px-4 py-3">
                     <p className="font-medium">{work.titulo}</p>
                   </td>

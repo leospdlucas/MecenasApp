@@ -133,7 +133,7 @@ const CreateWork = () => {
             </div>
 
             {/* Categorização */}
-            <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+            <div className="space-y-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
               <h3 className="text-lg font-semibold">Categorização do Projeto</h3>
               <CategorySelector 
                 value={categoryData}
@@ -147,7 +147,7 @@ const CreateWork = () => {
             {/* Meta de Financiamento */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Meta de Financiamento</h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 Preencha para criar automaticamente uma campanha de financiamento coletivo
               </p>
 

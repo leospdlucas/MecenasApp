@@ -32,11 +32,14 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import AccountSettings from './pages/AccountSettings';
 import VerifyEmailBanner from './components/VerifyEmailBanner';
 import { captureReferralFromUrl } from './lib/referralTracking';
+import { initTheme } from './lib/theme';
 import { Toaster } from 'sonner';
 import './App.css';
 
 // Captura ?ref= da URL assim que o app carrega
 captureReferralFromUrl();
+// Aplica o tema (claro/escuro) antes do primeiro render, sem "flash"
+initTheme();
 
 function AppRouter() {
   return (
@@ -96,7 +99,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen bg-gradient-to-br from-verde-50 via-white to-blue-50">
+        <div className="min-h-screen bg-gradient-to-br from-verde-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
           <AppRouter />
           <Toaster position="top-right" richColors />
         </div>

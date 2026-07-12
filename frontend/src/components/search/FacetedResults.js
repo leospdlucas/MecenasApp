@@ -18,12 +18,12 @@ const WorkResultCard = ({ work, viewMode, facets, onClick }) => (
         <Badge className="mb-2">
           {facets.categorias?.[work.categoria]?.icon || '🎨'} {facets.categorias?.[work.categoria]?.name || work.categoria}
         </Badge>
-        {work.subcategoria && <p className="text-xs text-gray-500">{work.subcategoria}</p>}
+        {work.subcategoria && <p className="text-xs text-gray-500 dark:text-gray-400">{work.subcategoria}</p>}
       </div>
 
       <div className="flex-1">
         <h3 className="font-semibold text-lg mb-1 line-clamp-2">{work.titulo}</h3>
-        <p className="text-sm text-gray-500 mb-3">
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
           por {work.author?.name || work.author?.email?.split('@')[0] || 'Autor'}
         </p>
 
@@ -31,10 +31,10 @@ const WorkResultCard = ({ work, viewMode, facets, onClick }) => (
           <div className="space-y-2">
             <Progress value={work.campaign.progress} className="h-2" />
             <div className="flex justify-between text-sm">
-              <span className="font-semibold text-verde-600">{formatCurrency(work.campaign.raised_brl)}</span>
-              <span className="text-gray-500">de {formatCurrency(work.campaign.meta_brl)}</span>
+              <span className="font-semibold text-verde-600 dark:text-verde-300">{formatCurrency(work.campaign.raised_brl)}</span>
+              <span className="text-gray-500 dark:text-gray-400">de {formatCurrency(work.campaign.meta_brl)}</span>
             </div>
-            <div className="flex justify-between text-xs text-gray-500">
+            <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
               <span>{Math.round(work.campaign.progress)}% financiado</span>
               <span className="flex items-center">
                 <Clock className="w-3 h-3 mr-1" />
@@ -76,8 +76,8 @@ export const FacetedResults = ({
   return (
     <div className="flex-1" data-testid="faceted-results">
       <div className="flex items-center justify-between mb-4">
-        <p className="text-gray-600">
-          <span className="font-semibold text-gray-900" data-testid="results-total">{total}</span> projeto(s) encontrado(s)
+        <p className="text-gray-600 dark:text-gray-300">
+          <span className="font-semibold text-gray-900 dark:text-gray-100" data-testid="results-total">{total}</span> projeto(s) encontrado(s)
         </p>
 
         {activeFiltersCount > 0 && (
@@ -106,8 +106,8 @@ export const FacetedResults = ({
         <Card>
           <CardContent className="py-16 text-center">
             <Search className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">Nenhum projeto encontrado</h3>
-            <p className="text-gray-500 mb-4">Tente ajustar seus filtros ou buscar por outros termos</p>
+            <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-2">Nenhum projeto encontrado</h3>
+            <p className="text-gray-500 dark:text-gray-400 mb-4">Tente ajustar seus filtros ou buscar por outros termos</p>
             <Button onClick={clearAllFilters}>Limpar Filtros</Button>
           </CardContent>
         </Card>

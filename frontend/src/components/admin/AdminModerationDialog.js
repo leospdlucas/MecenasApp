@@ -7,7 +7,7 @@ import { Textarea } from '../ui/textarea';
 const ItemSummary = ({ selectedItem }) => {
   if (!selectedItem) return null;
   return (
-    <div className="bg-gray-50 p-4 rounded-lg">
+    <div className="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg">
       {selectedItem.type === 'user' && (
         <>
           <p><strong>Email:</strong> {selectedItem.data.email}</p>
@@ -73,7 +73,7 @@ export const AdminModerationDialog = ({
             <Button variant="outline" className="flex-1" onClick={() => onModerateUser(selectedItem.data.id, 'activate')}>
               Ativar
             </Button>
-            <Button variant="outline" className="flex-1 text-orange-600" onClick={() => onModerateUser(selectedItem.data.id, 'suspend')}>
+            <Button variant="outline" className="flex-1 text-orange-600 dark:text-orange-300" onClick={() => onModerateUser(selectedItem.data.id, 'suspend')}>
               Suspender
             </Button>
             <Button variant="destructive" className="flex-1" onClick={() => onModerateUser(selectedItem.data.id, 'ban')}>
@@ -84,10 +84,10 @@ export const AdminModerationDialog = ({
 
         {moderationType === 'work' && (
           <div className="flex space-x-2">
-            <Button variant="outline" className="flex-1 text-green-600" onClick={() => onModerateWork(selectedItem.data.id, 'approve')}>
+            <Button variant="outline" className="flex-1 text-green-600 dark:text-green-300" onClick={() => onModerateWork(selectedItem.data.id, 'approve')}>
               Aprovar
             </Button>
-            <Button variant="outline" className="flex-1 text-orange-600" onClick={() => onModerateWork(selectedItem.data.id, 'suspend')}>
+            <Button variant="outline" className="flex-1 text-orange-600 dark:text-orange-300" onClick={() => onModerateWork(selectedItem.data.id, 'suspend')}>
               Suspender
             </Button>
             <Button variant="destructive" className="flex-1" onClick={() => onModerateWork(selectedItem.data.id, 'reject')}>

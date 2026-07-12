@@ -104,11 +104,11 @@ const Matching = () => {
 
   const getReputationBadge = (level) => {
     const badges = {
-      standard: { color: 'bg-gray-100 text-gray-700', icon: null },
-      bronze: { color: 'bg-amber-100 text-amber-700', icon: '🥉' },
-      silver: { color: 'bg-gray-200 text-gray-700', icon: '🥈' },
-      gold: { color: 'bg-yellow-100 text-yellow-700', icon: '🥇' },
-      diamond: { color: 'bg-blue-100 text-blue-700', icon: '💎' },
+      standard: { color: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200', icon: null },
+      bronze: { color: 'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-200', icon: '🥉' },
+      silver: { color: 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200', icon: '🥈' },
+      gold: { color: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-200', icon: '🥇' },
+      diamond: { color: 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200', icon: '💎' },
     };
     return badges[level] || badges.standard;
   };
@@ -133,10 +133,10 @@ const Matching = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Sparkles className="w-8 h-8 mr-2 text-verde-600" />
+            <Sparkles className="w-8 h-8 mr-2 text-verde-600 dark:text-verde-300" />
             Matching
           </h1>
-          <p className="text-gray-600">Encontre as melhores conexões para seus projetos</p>
+          <p className="text-gray-600 dark:text-gray-300">Encontre as melhores conexões para seus projetos</p>
         </div>
       </div>
 
@@ -161,12 +161,12 @@ const Matching = () => {
                     <div className="flex justify-between items-start">
                       <div className="flex items-center space-x-3">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                          suggestion.type === 'work' ? 'bg-verde-100' : 'bg-blue-100'
+                          suggestion.type === 'work' ? 'bg-verde-100 dark:bg-verde-900' : 'bg-blue-100 dark:bg-blue-900'
                         }`}>
                           {suggestion.type === 'work' ? (
-                            <Book className="w-6 h-6 text-verde-600" />
+                            <Book className="w-6 h-6 text-verde-600 dark:text-verde-300" />
                           ) : (
-                            <Building2 className="w-6 h-6 text-blue-600" />
+                            <Building2 className="w-6 h-6 text-blue-600 dark:text-blue-300" />
                           )}
                         </div>
                         <div>
@@ -194,7 +194,7 @@ const Matching = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {suggestion.type === 'work' && suggestion.work && (
-                      <p className="text-sm text-gray-600 line-clamp-2">
+                      <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
                         {suggestion.work.descricao}
                       </p>
                     )}
@@ -212,7 +212,7 @@ const Matching = () => {
                       </div>
                     )}
                     
-                    <div className="flex items-center text-sm text-gray-500">
+                    <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
                       <Star className="w-4 h-4 mr-1 text-yellow-500" />
                       {suggestion.reason}
                     </div>
@@ -261,7 +261,7 @@ const Matching = () => {
             <Card>
               <CardContent className="py-12 text-center">
                 <Sparkles className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-                <p className="text-gray-500 text-lg">Nenhuma sugestão no momento</p>
+                <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma sugestão no momento</p>
                 <p className="text-gray-400 text-sm mt-2">
                   {isPartner && isPartner() 
                     ? 'Configure seus interesses para receber sugestões de obras'
@@ -327,7 +327,7 @@ const Matching = () => {
                   <Label className="text-base font-semibold">Faixa de Orçamento (R$)</Label>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-sm text-gray-500">Mínimo</Label>
+                      <Label className="text-sm text-gray-500 dark:text-gray-400">Mínimo</Label>
                       <Input
                         type="number"
                         placeholder="10.000"
@@ -336,7 +336,7 @@ const Matching = () => {
                       />
                     </div>
                     <div>
-                      <Label className="text-sm text-gray-500">Máximo</Label>
+                      <Label className="text-sm text-gray-500 dark:text-gray-400">Máximo</Label>
                       <Input
                         type="number"
                         placeholder="100.000"

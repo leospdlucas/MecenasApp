@@ -45,7 +45,7 @@ const AuthorReportsPage = () => {
   if (!data) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Nenhum dado disponível.</p>
+        <p className="text-gray-500 dark:text-gray-400">Nenhum dado disponível.</p>
       </div>
     );
   }
@@ -60,8 +60,8 @@ const AuthorReportsPage = () => {
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Relatórios & Analytics</h1>
-          <p className="text-sm text-gray-500">Visão geral do desempenho das suas campanhas</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Relatórios & Analytics</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Visão geral do desempenho das suas campanhas</p>
         </div>
       </div>
 
@@ -69,38 +69,38 @@ const AuthorReportsPage = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="reports-summary">
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
+            <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm mb-1">
               <DollarSign className="w-4 h-4" />
               <span>Total Arrecadado</span>
             </div>
-            <p className="text-xl font-bold text-green-600">{formatCurrency(summary.total_raised)}</p>
+            <p className="text-xl font-bold text-green-600 dark:text-green-300">{formatCurrency(summary.total_raised)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
+            <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm mb-1">
               <Target className="w-4 h-4" />
               <span>Progresso Geral</span>
             </div>
-            <p className="text-xl font-bold text-verde-600">{summary.overall_progress}%</p>
+            <p className="text-xl font-bold text-verde-600 dark:text-verde-300">{summary.overall_progress}%</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
+            <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm mb-1">
               <Users className="w-4 h-4" />
               <span>Apoiadores</span>
             </div>
-            <p className="text-xl font-bold text-blue-600">{summary.unique_backers}</p>
+            <p className="text-xl font-bold text-blue-600 dark:text-blue-300">{summary.unique_backers}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
+            <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm mb-1">
               <Users className="w-4 h-4" />
               <span>Seguidores</span>
             </div>
-            <p className="text-xl font-bold text-amber-600">{summary.followers}</p>
+            <p className="text-xl font-bold text-amber-600 dark:text-amber-300">{summary.followers}</p>
           </CardContent>
         </Card>
       </div>
@@ -119,7 +119,7 @@ const AuthorReportsPage = () => {
               <Icon className="w-5 h-5 text-gray-400" />
               <div>
                 <p className="text-lg font-semibold">{value}</p>
-                <p className="text-xs text-gray-500">{label}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
               </div>
             </CardContent>
           </Card>
@@ -139,12 +139,12 @@ const AuthorReportsPage = () => {
             <div className="flex items-end gap-2 h-40">
               {monthly_revenue.map(m => (
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
-                  <span className="text-[10px] text-gray-500">{formatCurrency(m.amount)}</span>
+                  <span className="text-[10px] text-gray-500 dark:text-gray-400">{formatCurrency(m.amount)}</span>
                   <div
                     className="w-full bg-gradient-to-t from-verde-700 to-verde-500 rounded-t"
                     style={{ height: `${Math.max((m.amount / maxRevenue) * 100, 4)}%` }}
                   />
-                  <span className="text-[10px] text-gray-500">{m.month.slice(5)}</span>
+                  <span className="text-[10px] text-gray-500 dark:text-gray-400">{m.month.slice(5)}</span>
                 </div>
               ))}
             </div>
@@ -159,12 +159,12 @@ const AuthorReportsPage = () => {
         </CardHeader>
         <CardContent>
           {campaigns.length === 0 ? (
-            <p className="text-gray-500 text-sm">Nenhuma campanha encontrada.</p>
+            <p className="text-gray-500 dark:text-gray-400 text-sm">Nenhuma campanha encontrada.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" data-testid="campaigns-table">
                 <thead>
-                  <tr className="border-b text-gray-500 text-left">
+                  <tr className="border-b text-gray-500 dark:text-gray-400 text-left">
                     <th className="py-2 pr-4">Obra</th>
                     <th className="py-2 pr-4">Status</th>
                     <th className="py-2 pr-4 text-right">Meta</th>
@@ -175,7 +175,7 @@ const AuthorReportsPage = () => {
                 </thead>
                 <tbody>
                   {campaigns.map(c => (
-                    <tr key={c.id} className="border-b last:border-0 hover:bg-gray-50">
+                    <tr key={c.id} className="border-b last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800">
                       <td className="py-2 pr-4 font-medium">{c.work_title}</td>
                       <td className="py-2 pr-4">
                         <Badge variant={c.status === 'ACTIVE' ? 'default' : 'secondary'}>
@@ -183,10 +183,10 @@ const AuthorReportsPage = () => {
                         </Badge>
                       </td>
                       <td className="py-2 pr-4 text-right">{formatCurrency(c.goal)}</td>
-                      <td className="py-2 pr-4 text-right text-green-600">{formatCurrency(c.raised)}</td>
+                      <td className="py-2 pr-4 text-right text-green-600 dark:text-green-300">{formatCurrency(c.raised)}</td>
                       <td className="py-2 pr-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
+                          <div className="w-16 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                             <div className="h-full bg-verde-600 rounded-full" style={{ width: `${Math.min(c.progress, 100)}%` }} />
                           </div>
                           <span className="text-xs">{c.progress}%</span>

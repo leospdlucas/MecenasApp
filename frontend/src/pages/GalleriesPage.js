@@ -48,8 +48,8 @@ const GalleriesPage = () => {
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Galerias Parceiras</h1>
-          <p className="text-sm text-gray-500">Encontre galerias físicas que apoiam projetos culturais</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Galerias Parceiras</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Encontre galerias físicas que apoiam projetos culturais</p>
         </div>
       </div>
 
@@ -87,14 +87,14 @@ const GalleriesPage = () => {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="h-44 bg-gray-100 animate-pulse rounded-lg" />
+            <div key={i} className="h-44 bg-gray-100 dark:bg-gray-800 animate-pulse rounded-lg" />
           ))}
         </div>
       ) : galleries.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <Building2 className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-            <p className="text-gray-500">Nenhuma galeria encontrada</p>
+            <p className="text-gray-500 dark:text-gray-400">Nenhuma galeria encontrada</p>
             <p className="text-sm text-gray-400 mt-1">Tente ajustar os filtros ou cadastre uma nova galeria</p>
           </CardContent>
         </Card>
@@ -109,13 +109,13 @@ const GalleriesPage = () => {
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
-                {g.description && <p className="text-sm text-gray-600 line-clamp-2">{g.description}</p>}
+                {g.description && <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">{g.description}</p>}
                 <div className="flex flex-wrap gap-1">
                   {(g.categories || []).map(c => (
                     <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>
                   ))}
                 </div>
-                <div className="flex items-center gap-4 text-xs text-gray-500 pt-1">
+                <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400 pt-1">
                   {g.city && (
                     <span className="flex items-center gap-1">
                       <MapPin className="w-3 h-3" />

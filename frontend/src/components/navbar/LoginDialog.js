@@ -14,7 +14,7 @@ const RoleSelect = ({ id, role, setRole }) => (
     id={id}
     value={role}
     onChange={(e) => setRole(e.target.value)}
-    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-verde-500"
+    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-verde-500"
     data-testid={id}
   >
     <option value="READER">Leitor (Apoiador)</option>
@@ -124,13 +124,13 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
             )}
             {forgotMode ? (
               <>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-gray-600 dark:text-gray-300">
                   Enviaremos um link de redefinição para o e-mail acima.
                 </p>
                 <Button onClick={handleForgotPassword} className="w-full" disabled={loading} data-testid="forgot-submit-btn">
                   {loading ? 'Enviando...' : 'Enviar link de redefinição'}
                 </Button>
-                <button type="button" onClick={() => setForgotMode(false)} className="w-full text-sm text-verde-700 hover:underline">
+                <button type="button" onClick={() => setForgotMode(false)} className="w-full text-sm text-verde-700 dark:text-verde-200 hover:underline">
                   Voltar ao login
                 </button>
               </>
@@ -139,7 +139,7 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
                 <Button onClick={handleOAuthLogin} className="w-full" disabled={loading} data-testid="login-submit-btn">
                   {loading ? 'Entrando...' : 'Entrar'}
                 </Button>
-                <button type="button" onClick={() => setForgotMode(true)} className="w-full text-sm text-verde-700 hover:underline" data-testid="forgot-password-link">
+                <button type="button" onClick={() => setForgotMode(true)} className="w-full text-sm text-verde-700 dark:text-verde-200 hover:underline" data-testid="forgot-password-link">
                   Esqueci minha senha
                 </button>
               </>
@@ -159,7 +159,7 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
               <Label htmlFor="role-register">Tipo de Conta</Label>
               <RoleSelect id="role-register" role={role} setRole={setRole} />
             </div>
-            <label className="flex items-start gap-2 text-sm text-gray-600 cursor-pointer">
+            <label className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={acceptTerms}
@@ -169,9 +169,9 @@ export const LoginDialog = ({ open, onOpenChange, loginOAuth, registerOAuth }) =
               />
               <span>
                 Li e aceito os{' '}
-                <a href="/termos" target="_blank" rel="noreferrer" className="text-verde-700 underline">termos de uso</a>{' '}
+                <a href="/termos" target="_blank" rel="noreferrer" className="text-verde-700 dark:text-verde-200 underline">termos de uso</a>{' '}
                 e a{' '}
-                <a href="/privacidade" target="_blank" rel="noreferrer" className="text-verde-700 underline">política de privacidade</a>
+                <a href="/privacidade" target="_blank" rel="noreferrer" className="text-verde-700 dark:text-verde-200 underline">política de privacidade</a>
               </span>
             </label>
             <Button onClick={handleRegister} className="w-full" disabled={loading} data-testid="register-submit-btn">

@@ -123,21 +123,21 @@ const KYCVerification = () => {
     switch (status) {
       case 'approved':
         return (
-          <Badge className="bg-green-100 text-green-700">
+          <Badge className="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200">
             <CheckCircle className="w-4 h-4 mr-1" />
             Verificado
           </Badge>
         );
       case 'rejected':
         return (
-          <Badge className="bg-red-100 text-red-700">
+          <Badge className="bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200">
             <XCircle className="w-4 h-4 mr-1" />
             Rejeitado
           </Badge>
         );
       default:
         return (
-          <Badge className="bg-yellow-100 text-yellow-700">
+          <Badge className="bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-200">
             <Clock className="w-4 h-4 mr-1" />
             Pendente
           </Badge>
@@ -164,20 +164,20 @@ const KYCVerification = () => {
           Voltar
         </Button>
 
-        <Card className="border-green-200 bg-green-50">
+        <Card className="border-green-200 bg-green-50 dark:bg-green-950">
           <CardHeader>
             <div className="flex items-center space-x-3">
-              <CheckCircle className="w-12 h-12 text-green-600" />
+              <CheckCircle className="w-12 h-12 text-green-600 dark:text-green-300" />
               <div>
-                <CardTitle className="text-green-700">Identidade Verificada</CardTitle>
-                <CardDescription className="text-green-600">
+                <CardTitle className="text-green-700 dark:text-green-200">Identidade Verificada</CardTitle>
+                <CardDescription className="text-green-600 dark:text-green-300">
                   Sua conta foi verificada com sucesso
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 text-sm text-green-700">
+            <div className="space-y-2 text-sm text-green-700 dark:text-green-200">
               {kycStatus.cpf_provided && <p>✓ CPF verificado</p>}
               {kycStatus.cnpj_provided && <p>✓ CNPJ verificado</p>}
               {kycStatus.terms_accepted && <p>✓ Termos aceitos</p>}
@@ -199,20 +199,20 @@ const KYCVerification = () => {
           Voltar
         </Button>
 
-        <Card className="border-yellow-200 bg-yellow-50">
+        <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950">
           <CardHeader>
             <div className="flex items-center space-x-3">
-              <Clock className="w-12 h-12 text-yellow-600" />
+              <Clock className="w-12 h-12 text-yellow-600 dark:text-yellow-300" />
               <div>
-                <CardTitle className="text-yellow-700">Verificação em Análise</CardTitle>
-                <CardDescription className="text-yellow-600">
+                <CardTitle className="text-yellow-700 dark:text-yellow-200">Verificação em Análise</CardTitle>
+                <CardDescription className="text-yellow-600 dark:text-yellow-300">
                   Seus dados estão sendo verificados pela nossa equipe
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-yellow-700">
+            <p className="text-sm text-yellow-700 dark:text-yellow-200">
               O processo de verificação pode levar até 24 horas úteis. 
               Você receberá uma notificação quando a análise for concluída.
             </p>
@@ -230,13 +230,13 @@ const KYCVerification = () => {
           Voltar
         </Button>
 
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-red-200 bg-red-50 dark:bg-red-950">
           <CardHeader>
             <div className="flex items-center space-x-3">
-              <XCircle className="w-12 h-12 text-red-600" />
+              <XCircle className="w-12 h-12 text-red-600 dark:text-red-300" />
               <div>
-                <CardTitle className="text-red-700">Verificação Rejeitada</CardTitle>
-                <CardDescription className="text-red-600">
+                <CardTitle className="text-red-700 dark:text-red-200">Verificação Rejeitada</CardTitle>
+                <CardDescription className="text-red-600 dark:text-red-300">
                   Não foi possível verificar sua identidade
                 </CardDescription>
               </div>
@@ -244,9 +244,9 @@ const KYCVerification = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             {kycStatus.kyc_rejection_reason && (
-              <div className="p-3 bg-red-100 rounded-lg">
-                <p className="text-sm font-medium text-red-700">Motivo:</p>
-                <p className="text-sm text-red-600">{kycStatus.kyc_rejection_reason}</p>
+              <div className="p-3 bg-red-100 dark:bg-red-900 rounded-lg">
+                <p className="text-sm font-medium text-red-700 dark:text-red-200">Motivo:</p>
+                <p className="text-sm text-red-600 dark:text-red-300">{kycStatus.kyc_rejection_reason}</p>
               </div>
             )}
             <Button onClick={() => setKycStatus({ ...kycStatus, kyc_status: null })}>
@@ -267,10 +267,10 @@ const KYCVerification = () => {
         </Button>
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <Shield className="w-8 h-8 mr-2 text-verde-600" />
+            <Shield className="w-8 h-8 mr-2 text-verde-600 dark:text-verde-300" />
             Verificação de Identidade
           </h1>
-          <p className="text-gray-600">Complete seu cadastro para desbloquear recursos</p>
+          <p className="text-gray-600 dark:text-gray-300">Complete seu cadastro para desbloquear recursos</p>
         </div>
       </div>
 
@@ -282,7 +282,7 @@ const KYCVerification = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="space-y-2 text-sm text-gray-600">
+          <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
             <li className="flex items-center">
               <CheckCircle className="w-4 h-4 mr-2 text-green-500" />
               Receber pagamentos de campanhas
@@ -426,7 +426,7 @@ const KYCVerification = () => {
                   <label htmlFor="terms" className="text-sm font-medium cursor-pointer">
                     Aceito os Termos de Uso *
                   </label>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     Li e concordo com os termos de uso da plataforma
                   </p>
                 </div>
@@ -442,16 +442,16 @@ const KYCVerification = () => {
                   <label htmlFor="privacy" className="text-sm font-medium cursor-pointer">
                     Aceito a Política de Privacidade *
                   </label>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     Li e concordo com a política de privacidade
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center p-4 bg-blue-50 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-blue-600 mr-3 flex-shrink-0" />
-              <p className="text-sm text-blue-700">
+            <div className="flex items-center p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+              <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-300 mr-3 flex-shrink-0" />
+              <p className="text-sm text-blue-700 dark:text-blue-200">
                 Seus dados são protegidos e utilizados apenas para verificação de identidade,
                 conforme a LGPD (Lei Geral de Proteção de Dados).
               </p>

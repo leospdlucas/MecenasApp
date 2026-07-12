@@ -45,8 +45,8 @@ const ResetPassword = () => {
   if (!token) {
     return (
       <div className="max-w-md mx-auto text-center py-16 space-y-4">
-        <h1 className="text-2xl font-bold text-gray-800">Link inválido</h1>
-        <p className="text-gray-600">O link de redefinição está incompleto. Peça um novo em &quot;Esqueci minha senha&quot;.</p>
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Link inválido</h1>
+        <p className="text-gray-600 dark:text-gray-300">O link de redefinição está incompleto. Peça um novo em &quot;Esqueci minha senha&quot;.</p>
         <Button variant="outline" onClick={() => navigate('/')}>Voltar ao início</Button>
       </div>
     );
@@ -55,8 +55,8 @@ const ResetPassword = () => {
   return (
     <div className="max-w-md mx-auto py-16" data-testid="reset-password-page">
       <div className="text-center mb-8">
-        <KeyRound className="w-12 h-12 mx-auto text-verde-600 mb-4" />
-        <h1 className="text-2xl font-bold text-gray-800">Escolha uma nova senha</h1>
+        <KeyRound className="w-12 h-12 mx-auto text-verde-600 dark:text-verde-300 mb-4" />
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Escolha uma nova senha</h1>
       </div>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">

@@ -11,11 +11,11 @@ const formatBRL = (cents) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
 
 const STATUS_LABEL = {
-  ACTIVE: { label: 'Ativa', class: 'bg-green-100 text-green-700' },
-  CANCELED: { label: 'Cancelada', class: 'bg-gray-100 text-gray-700' },
-  PAST_DUE: { label: 'Pagamento pendente', class: 'bg-orange-100 text-orange-700' },
-  PAUSED: { label: 'Pausada', class: 'bg-yellow-100 text-yellow-700' },
-  INCOMPLETE: { label: 'Aguardando pagamento', class: 'bg-blue-100 text-blue-700' },
+  ACTIVE: { label: 'Ativa', class: 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200' },
+  CANCELED: { label: 'Cancelada', class: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200' },
+  PAST_DUE: { label: 'Pagamento pendente', class: 'bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-200' },
+  PAUSED: { label: 'Pausada', class: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-200' },
+  INCOMPLETE: { label: 'Aguardando pagamento', class: 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200' },
 };
 
 const MySponsorshipsPage = () => {
@@ -72,16 +72,16 @@ const MySponsorshipsPage = () => {
     <div className="max-w-4xl mx-auto space-y-6 px-4 py-6" data-testid="my-sponsorships-page">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Heart className="w-7 h-7 text-pink-600" /> Minhas patronagens
+          <Heart className="w-7 h-7 text-pink-600 dark:text-pink-300" /> Minhas patronagens
         </h1>
-        <p className="text-gray-600">Apoios mensais que você faz para artistas</p>
+        <p className="text-gray-600 dark:text-gray-300">Apoios mensais que você faz para artistas</p>
       </div>
 
       {sponsorships.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center">
             <Heart className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-500 text-lg">Você ainda não apadrinha nenhum artista</p>
+            <p className="text-gray-500 dark:text-gray-400 text-lg">Você ainda não apadrinha nenhum artista</p>
             <p className="text-gray-400 text-sm mt-2">Encontre artistas no Explorar e torne-se padrinho deles</p>
             <Link to="/explore">
               <Button className="mt-4">Explorar artistas</Button>
@@ -101,7 +101,7 @@ const MySponsorshipsPage = () => {
                         <h3 className="font-semibold text-lg">{s.author?.name}</h3>
                         <Badge className={cfg.class}>{cfg.label}</Badge>
                       </div>
-                      <p className="text-sm text-gray-500">{s.tier?.name}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{s.tier?.name}</p>
                       <p className="text-xs text-gray-400 mt-1">
                         Iniciada em {new Date(s.started_at).toLocaleDateString('pt-BR')}
                         {s.current_period_end && ` • Próxima cobrança: ${new Date(s.current_period_end).toLocaleDateString('pt-BR')}`}
@@ -109,8 +109,8 @@ const MySponsorshipsPage = () => {
                     </div>
 
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-verde-600">{formatBRL(s.amount_brl_monthly)}</p>
-                      <p className="text-xs text-gray-500">/mês</p>
+                      <p className="text-2xl font-bold text-verde-600 dark:text-verde-300">{formatBRL(s.amount_brl_monthly)}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">/mês</p>
                     </div>
                   </div>
 
@@ -126,7 +126,7 @@ const MySponsorshipsPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-red-600"
+                        className="text-red-600 dark:text-red-300"
                         onClick={() => handleCancel(s.id)}
                         data-testid={`cancel-sponsorship-${s.id}`}
                       >

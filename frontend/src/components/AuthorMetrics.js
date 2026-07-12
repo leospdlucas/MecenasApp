@@ -53,7 +53,7 @@ const AuthorMetrics = () => {
   if (!metrics) {
     return (
       <Card>
-        <CardContent className="py-12 text-center text-gray-500">
+        <CardContent className="py-12 text-center text-gray-500 dark:text-gray-400">
           <BarChart3 className="w-12 h-12 mx-auto mb-2 text-gray-300" />
           <p>Erro ao carregar métricas</p>
         </CardContent>
@@ -71,7 +71,7 @@ const AuthorMetrics = () => {
       {/* Period Selector */}
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-bold flex items-center">
-          <BarChart3 className="w-6 h-6 mr-2 text-verde-600" />
+          <BarChart3 className="w-6 h-6 mr-2 text-verde-600 dark:text-verde-300" />
           Métricas e Analytics
         </h2>
         <div className="flex space-x-2">
@@ -94,8 +94,8 @@ const AuthorMetrics = () => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-green-600 font-medium">Total Arrecadado</p>
-                <p className="text-2xl font-bold text-green-700">
+                <p className="text-sm text-green-600 dark:text-green-300 font-medium">Total Arrecadado</p>
+                <p className="text-2xl font-bold text-green-700 dark:text-green-200">
                   {formatCurrency(summary.total_raised_brl)}
                 </p>
               </div>
@@ -108,8 +108,8 @@ const AuthorMetrics = () => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-blue-600 font-medium">Total de Apoiadores</p>
-                <p className="text-2xl font-bold text-blue-700">{summary.total_donors}</p>
+                <p className="text-sm text-blue-600 dark:text-blue-300 font-medium">Total de Apoiadores</p>
+                <p className="text-2xl font-bold text-blue-700 dark:text-blue-200">{summary.total_donors}</p>
               </div>
               <Users className="w-8 h-8 text-blue-500" />
             </div>
@@ -120,8 +120,8 @@ const AuthorMetrics = () => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-verde-600 font-medium">Campanhas Ativas</p>
-                <p className="text-2xl font-bold text-verde-700">{summary.active_campaigns}</p>
+                <p className="text-sm text-verde-600 dark:text-verde-300 font-medium">Campanhas Ativas</p>
+                <p className="text-2xl font-bold text-verde-700 dark:text-verde-200">{summary.active_campaigns}</p>
               </div>
               <Target className="w-8 h-8 text-verde-500" />
             </div>
@@ -132,8 +132,8 @@ const AuthorMetrics = () => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-orange-600 font-medium">Média por Doação</p>
-                <p className="text-2xl font-bold text-orange-700">
+                <p className="text-sm text-orange-600 dark:text-orange-300 font-medium">Média por Doação</p>
+                <p className="text-2xl font-bold text-orange-700 dark:text-orange-200">
                   {formatCurrency(summary.average_donation_brl)}
                 </p>
               </div>
@@ -172,22 +172,22 @@ const AuthorMetrics = () => {
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-between text-xs text-gray-500 px-1">
+                <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 px-1">
                   {timeline.slice(-14).filter((_, i) => i % 3 === 0).map((day) => (
                     <span key={day.date}>{formatDate(day.date)}</span>
                   ))}
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t">
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">
                     {timeline.reduce((sum, d) => sum + d.count, 0)} doações no período
                   </span>
-                  <span className="text-sm font-medium text-green-600">
+                  <span className="text-sm font-medium text-green-600 dark:text-green-300">
                     {formatCurrency(timeline.reduce((sum, d) => sum + d.amount_brl, 0))}
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 <BarChart3 className="w-12 h-12 mx-auto mb-2 text-gray-300" />
                 <p>Nenhuma doação no período</p>
               </div>
@@ -210,7 +210,7 @@ const AuthorMetrics = () => {
                 {top_donors.slice(0, 5).map((donor, index) => (
                   <div
                     key={donor.user_id}
-                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                    className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg"
                   >
                     <div className="flex items-center space-x-3">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-white ${
@@ -222,11 +222,11 @@ const AuthorMetrics = () => {
                       </div>
                       <div>
                         <p className="font-medium">{donor.name || donor.email?.split('@')[0] || 'Anônimo'}</p>
-                        <p className="text-sm text-gray-500">{donor.count} doações</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{donor.count} doações</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-semibold text-green-600">{formatCurrency(donor.total_brl)}</p>
+                      <p className="font-semibold text-green-600 dark:text-green-300">{formatCurrency(donor.total_brl)}</p>
                       <Badge variant="outline" className="text-xs">
                         {donor.reputation_level || 'standard'}
                       </Badge>
@@ -235,7 +235,7 @@ const AuthorMetrics = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 <Users className="w-12 h-12 mx-auto mb-2 text-gray-300" />
                 <p>Nenhum apoiador ainda</p>
               </div>
@@ -262,8 +262,8 @@ const AuthorMetrics = () => {
                       </Badge>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-gray-500">Meta: {formatCurrency(campaign.meta_brl)}</p>
-                      <p className="font-semibold text-green-600">{formatCurrency(campaign.raised_brl)}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Meta: {formatCurrency(campaign.meta_brl)}</p>
+                      <p className="font-semibold text-green-600 dark:text-green-300">{formatCurrency(campaign.raised_brl)}</p>
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -271,7 +271,7 @@ const AuthorMetrics = () => {
                       <span>{campaign.donors_count} apoiadores</span>
                       <span className="font-medium">{campaign.progress_percent}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
                       <div
                         className="bg-gradient-to-r from-verde-700 to-verde-600 h-2.5 rounded-full transition-all"
                         style={{ width: `${Math.min(campaign.progress_percent, 100)}%` }}
@@ -282,7 +282,7 @@ const AuthorMetrics = () => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
               <Target className="w-12 h-12 mx-auto mb-2 text-gray-300" />
               <p>Nenhuma campanha encontrada</p>
             </div>
@@ -295,18 +295,18 @@ const AuthorMetrics = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center">
-              <PieChart className="w-5 h-5 mr-2 text-verde-600" />
+              <PieChart className="w-5 h-5 mr-2 text-verde-600 dark:text-verde-300" />
               Por Categoria
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {by_category.map((cat) => (
-                <div key={cat.category} className="text-center p-4 bg-gray-50 rounded-lg">
+                <div key={cat.category} className="text-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
                   <p className="font-medium">{cat.category}</p>
-                  <p className="text-2xl font-bold text-verde-600">{cat.works_count}</p>
-                  <p className="text-sm text-gray-500">obras</p>
-                  <p className="text-sm font-medium text-green-600 mt-2">
+                  <p className="text-2xl font-bold text-verde-600 dark:text-verde-300">{cat.works_count}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">obras</p>
+                  <p className="text-sm font-medium text-green-600 dark:text-green-300 mt-2">
                     {formatCurrency(cat.raised_brl)}
                   </p>
                 </div>

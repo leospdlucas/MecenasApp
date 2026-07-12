@@ -29,7 +29,7 @@ export const SearchHeader = ({
   return (
     <div className="space-y-4" data-testid="search-header">
       <h1 className="text-3xl font-bold flex items-center">
-        <Search className="w-8 h-8 mr-3 text-verde-600" />
+        <Search className="w-8 h-8 mr-3 text-verde-600 dark:text-verde-300" />
         Explorar
       </h1>
 
@@ -48,7 +48,7 @@ export const SearchHeader = ({
         <Button
           variant="outline"
           onClick={() => setShowFilters(!showFilters)}
-          className={showFilters ? 'bg-verde-50 border-verde-300' : ''}
+          className={showFilters ? 'bg-verde-50 dark:bg-verde-950 border-verde-300' : ''}
           data-testid="toggle-filters-btn"
         >
           <SlidersHorizontal className="w-5 h-5 mr-2" />

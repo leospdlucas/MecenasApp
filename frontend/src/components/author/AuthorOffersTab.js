@@ -15,7 +15,7 @@ export const AuthorOffersTab = ({ offers, onAccept, onReject }) => {
       <Card data-testid="author-offers-empty">
         <CardContent className="py-12 text-center">
           <TrendingUp className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <p className="text-gray-500 text-lg">Nenhuma oferta recebida</p>
+          <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhuma oferta recebida</p>
           <p className="text-gray-400 text-sm mt-2">Ofertas de parceiros aparecerão aqui</p>
         </CardContent>
       </Card>
@@ -30,8 +30,8 @@ export const AuthorOffersTab = ({ offers, onAccept, onReject }) => {
             <div className="flex justify-between items-center">
               <div>
                 <h4 className="font-medium">{offer.partner}</h4>
-                <p className="text-sm text-gray-500">Para: {offer.work}</p>
-                <p className="text-lg font-bold text-green-600 mt-1">
+                <p className="text-sm text-gray-500 dark:text-gray-400">Para: {offer.work}</p>
+                <p className="text-lg font-bold text-green-600 dark:text-green-300 mt-1">
                   {formatCurrency(offer.amount)}
                 </p>
               </div>
@@ -42,7 +42,7 @@ export const AuthorOffersTab = ({ offers, onAccept, onReject }) => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-green-600 border-green-600"
+                      className="text-green-600 dark:text-green-300 border-green-600"
                       onClick={() => onAccept(offer.id)}
                     >
                       <CheckCircle className="w-4 h-4 mr-1" />
@@ -51,7 +51,7 @@ export const AuthorOffersTab = ({ offers, onAccept, onReject }) => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-red-600 border-red-600"
+                      className="text-red-600 dark:text-red-300 border-red-600"
                       onClick={() => onReject(offer.id)}
                     >
                       <XCircle className="w-4 h-4 mr-1" />

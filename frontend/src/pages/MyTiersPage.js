@@ -19,7 +19,7 @@ const StatCard = ({ icon: Icon, label, value, accent }) => (
           <Icon className="w-6 h-6 text-white" />
         </div>
         <div>
-          <div className="text-xs text-gray-500">{label}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">{label}</div>
           <div className="text-2xl font-bold">{value}</div>
         </div>
       </div>
@@ -106,9 +106,9 @@ const MyTiersPage = () => {
       <div className="flex justify-between items-center flex-wrap gap-2">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Heart className="w-7 h-7 text-pink-600" /> Padrinhos do artista
+            <Heart className="w-7 h-7 text-pink-600 dark:text-pink-300" /> Padrinhos do artista
           </h1>
-          <p className="text-gray-600">Gerencie tiers de patronagem mensal e veja seus apoiadores recorrentes</p>
+          <p className="text-gray-600 dark:text-gray-300">Gerencie tiers de patronagem mensal e veja seus apoiadores recorrentes</p>
         </div>
         <Button onClick={handleNew} data-testid="new-tier-btn">
           <Plus className="w-4 h-4 mr-2" /> Novo tier
@@ -132,7 +132,7 @@ const MyTiersPage = () => {
           <Card>
             <CardContent className="py-12 text-center">
               <Heart className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-              <p className="text-gray-500 text-lg">Nenhum tier criado ainda</p>
+              <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhum tier criado ainda</p>
               <p className="text-gray-400 text-sm mt-2">Crie níveis de patronagem para receber apoios mensais</p>
               <Button onClick={handleNew} className="mt-4">
                 <Plus className="w-4 h-4 mr-2" /> Criar primeiro tier
@@ -159,7 +159,7 @@ const MyTiersPage = () => {
         <h2 className="text-xl font-semibold mb-3">Meus padrinhos ({patrons.length})</h2>
         {patrons.length === 0 ? (
           <Card>
-            <CardContent className="py-8 text-center text-gray-500">
+            <CardContent className="py-8 text-center text-gray-500 dark:text-gray-400">
               <Users className="w-12 h-12 mx-auto mb-2 text-gray-300" />
               <p>Ainda sem padrinhos. Compartilhe seu perfil público!</p>
             </CardContent>
@@ -173,11 +173,11 @@ const MyTiersPage = () => {
                     <p className="font-medium">
                       {p.sponsor?.name || p.sponsor?.email?.split('@')[0] || 'Apoiador'}
                     </p>
-                    <p className="text-xs text-gray-500">{p.tier?.name}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{p.tier?.name}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-verde-600">{formatBRL(p.amount_brl_monthly)}/mês</p>
-                    <p className="text-xs text-gray-500">desde {new Date(p.started_at).toLocaleDateString('pt-BR')}</p>
+                    <p className="font-bold text-verde-600 dark:text-verde-300">{formatBRL(p.amount_brl_monthly)}/mês</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">desde {new Date(p.started_at).toLocaleDateString('pt-BR')}</p>
                   </div>
                 </CardContent>
               </Card>

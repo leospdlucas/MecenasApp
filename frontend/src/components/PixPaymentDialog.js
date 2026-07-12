@@ -55,9 +55,9 @@ const PixPaymentDialog = ({ open, onOpenChange, pixData, onPaid }) => {
 
         {status === 'PAID' ? (
           <div className="flex flex-col items-center py-8 space-y-3">
-            <CheckCircle2 className="w-16 h-16 text-green-600" />
+            <CheckCircle2 className="w-16 h-16 text-green-600 dark:text-green-300" />
             <p className="text-lg font-semibold">Pagamento confirmado!</p>
-            <p className="text-gray-500 text-sm text-center">
+            <p className="text-gray-500 dark:text-gray-400 text-sm text-center">
               Obrigado por apoiar este projeto.
             </p>
             <Button onClick={() => onOpenChange(false)} className="w-full" data-testid="pix-close-btn">
@@ -74,18 +74,18 @@ const PixPaymentDialog = ({ open, onOpenChange, pixData, onPaid }) => {
                 data-testid="pix-qr"
               />
             ) : (
-              <p className="text-sm text-gray-500 text-center">
+              <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
                 QR indisponível — use o código copia e cola abaixo.
               </p>
             )}
 
             <div className="w-full">
-              <label className="text-xs text-gray-500">PIX copia e cola</label>
+              <label className="text-xs text-gray-500 dark:text-gray-400">PIX copia e cola</label>
               <div className="flex gap-2 mt-1">
                 <input
                   readOnly
                   value={pixData.pix_copia_e_cola || ''}
-                  className="flex-1 border rounded px-2 py-1 text-xs bg-gray-50 truncate"
+                  className="flex-1 border rounded px-2 py-1 text-xs bg-gray-50 dark:bg-gray-900 truncate"
                   data-testid="pix-code"
                 />
                 <Button variant="outline" size="icon" onClick={copyCode} data-testid="pix-copy-btn">
@@ -94,7 +94,7 @@ const PixPaymentDialog = ({ open, onOpenChange, pixData, onPaid }) => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-sm text-gray-500">
+            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
               <Loader2 className="w-4 h-4 animate-spin" />
               Aguardando confirmação do pagamento...
             </div>

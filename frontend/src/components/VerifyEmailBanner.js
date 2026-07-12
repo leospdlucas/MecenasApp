@@ -28,7 +28,7 @@ const VerifyEmailBanner = () => {
   };
 
   return (
-    <div className="bg-ouro-100 border-b border-ouro-300 text-ouro-950 text-sm" data-testid="verify-email-banner">
+    <div className="bg-ouro-100 dark:bg-ouro-950 border-b border-ouro-300 dark:border-ouro-800 text-ouro-950 dark:text-ouro-100 text-sm" data-testid="verify-email-banner">
       <div className="container mx-auto px-4 py-2 flex items-center justify-center gap-3 flex-wrap">
         <MailWarning className="w-4 h-4 shrink-0" />
         <span>
@@ -38,7 +38,7 @@ const VerifyEmailBanner = () => {
           <button
             onClick={resend}
             disabled={sending}
-            className="underline font-medium hover:text-ouro-800 disabled:opacity-50"
+            className="underline font-medium hover:text-ouro-800 dark:hover:text-ouro-300 disabled:opacity-50"
             data-testid="resend-verification-btn"
           >
             {sending ? 'Enviando...' : 'Reenviar e-mail'}

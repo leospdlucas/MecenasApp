@@ -19,7 +19,7 @@ export const AdminOverviewTab = ({ recentWorks = [], recentCampaigns = [] }) => 
             <div key={work.id} className="flex justify-between items-center py-2 border-b">
               <div>
                 <p className="font-medium">{work.titulo}</p>
-                <p className="text-sm text-gray-500">{work.categoria}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{work.categoria}</p>
               </div>
               <Badge variant="outline">{work.status}</Badge>
             </div>
@@ -38,7 +38,7 @@ export const AdminOverviewTab = ({ recentWorks = [], recentCampaigns = [] }) => 
             <div key={campaign.id} className="flex justify-between items-center py-2 border-b">
               <div>
                 <p className="font-medium">Campanha</p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   Meta: {formatCurrency(campaign.meta_brl)}
                 </p>
               </div>
@@ -46,7 +46,7 @@ export const AdminOverviewTab = ({ recentWorks = [], recentCampaigns = [] }) => 
                 <Badge variant={campaign.status === 'ACTIVE' ? 'default' : 'secondary'}>
                   {campaign.status}
                 </Badge>
-                <p className="text-sm text-green-600">
+                <p className="text-sm text-green-600 dark:text-green-300">
                   {formatCurrency(campaign.raised_brl)} arrecadado
                 </p>
               </div>

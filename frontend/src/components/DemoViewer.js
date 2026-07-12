@@ -122,7 +122,7 @@ const DemoViewer = ({ demoId, demo }) => {
           <div className="relative" style={{ userSelect: 'none' }} onContextMenu={(e) => e.preventDefault()}>
             <iframe
               src={accessUrl}
-              className="w-full h-[600px] border border-gray-200 rounded p-4"
+              className="w-full h-[600px] border border-gray-200 dark:border-gray-700 rounded p-4"
               title="Text Viewer"
             />
             {watermark}
@@ -132,7 +132,7 @@ const DemoViewer = ({ demoId, demo }) => {
       default:
         return (
           <div className="text-center py-8">
-            <p className="text-gray-500">Tipo de arquivo não suportado para visualização</p>
+            <p className="text-gray-500 dark:text-gray-400">Tipo de arquivo não suportado para visualização</p>
             <Button onClick={() => window.open(accessUrl)} className="mt-4">
               <Download className="w-4 h-4 mr-2" />
               Download
@@ -146,7 +146,7 @@ const DemoViewer = ({ demoId, demo }) => {
     return (
       <Card>
         <CardContent className="py-12 text-center">
-          <p className="text-gray-500">Demo não encontrado</p>
+          <p className="text-gray-500 dark:text-gray-400">Demo não encontrado</p>
         </CardContent>
       </Card>
     );
@@ -162,11 +162,11 @@ const DemoViewer = ({ demoId, demo }) => {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-300">
             Este demo é privado. Solicite acesso ao autor para visualizar.
           </p>
           {demo.access_expires_at && (
-            <div className="flex items-center space-x-2 text-sm text-gray-500">
+            <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
               <Clock className="w-4 h-4" />
               <span>Acesso expira em: {new Date(demo.access_expires_at).toLocaleDateString('pt-BR')}</span>
             </div>
@@ -185,11 +185,11 @@ const DemoViewer = ({ demoId, demo }) => {
       <CardHeader>
         <div className="flex justify-between items-center">
           <CardTitle>{demo.file_name}</CardTitle>
-          <div className="flex items-center space-x-2 text-sm text-gray-500">
+          <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
             {demo.is_public ? (
-              <span className="px-2 py-1 bg-green-100 text-green-700 rounded">Público</span>
+              <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 rounded">Público</span>
             ) : (
-              <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded">Privado</span>
+              <span className="px-2 py-1 bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-200 rounded">Privado</span>
             )}
           </div>
         </div>
@@ -202,7 +202,7 @@ const DemoViewer = ({ demoId, demo }) => {
         ) : (
           renderViewer()
         )}
-        <div className="mt-4 text-xs text-gray-500 text-center">
+        <div className="mt-4 text-xs text-gray-500 dark:text-gray-400 text-center">
           ⚠️ Protegido por marca d'água • Download desabilitado • Clique direito desabilitado
         </div>
       </CardContent>

@@ -82,7 +82,7 @@ export const TierEditor = ({ open, onOpenChange, initial, onSubmit, loading }) =
                 placeholder="25"
                 data-testid="tier-price-input"
               />
-              <p className="text-xs text-gray-500">Mínimo R$ 5,00 por mês.</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Mínimo R$ 5,00 por mês.</p>
             </div>
           )}
 
@@ -114,7 +114,7 @@ export const TierEditor = ({ open, onOpenChange, initial, onSubmit, loading }) =
             {perks.length > 0 && (
               <ul className="space-y-1">
                 {perks.map((p, i) => (
-                  <li key={`perk-${i}`} className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded text-sm">
+                  <li key={`perk-${i}`} className="flex items-center justify-between bg-gray-50 dark:bg-gray-900 px-3 py-2 rounded text-sm">
                     <span>{p}</span>
                     <button onClick={() => removePerk(i)} className="text-red-500 hover:text-red-700">
                       <X className="w-4 h-4" />

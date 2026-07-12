@@ -116,7 +116,7 @@ const AuthorDashboard = () => {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Dashboard do Autor</h1>
-          <p className="text-gray-600 mt-1">Gerencie suas obras e acompanhe o progresso</p>
+          <p className="text-gray-600 dark:text-gray-300 mt-1">Gerencie suas obras e acompanhe o progresso</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => navigate('/author/reports')} data-testid="author-reports-btn">

@@ -9,11 +9,11 @@ import { toast } from 'sonner';
 import { commentsAPI } from '../api/mecenas';
 
 const LEVEL_COLORS = {
-  standard: 'bg-gray-100 text-gray-600',
-  bronze: 'bg-amber-100 text-amber-700',
-  silver: 'bg-gray-200 text-gray-700',
-  gold: 'bg-yellow-100 text-yellow-700',
-  diamond: 'bg-blue-100 text-blue-700',
+  standard: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300',
+  bronze: 'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-200',
+  silver: 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200',
+  gold: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-200',
+  diamond: 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200',
 };
 
 const CommentsSection = ({ workId }) => {
@@ -88,7 +88,7 @@ const CommentsSection = ({ workId }) => {
       {user && (
         <div className="flex gap-3" data-testid="comment-form">
           <Avatar className="w-8 h-8 shrink-0 mt-1">
-            <AvatarFallback className="text-xs bg-verde-100 text-verde-700">
+            <AvatarFallback className="text-xs bg-verde-100 dark:bg-verde-900 text-verde-700 dark:text-verde-200">
               {(user.email || '?')[0].toUpperCase()}
             </AvatarFallback>
           </Avatar>
@@ -116,7 +116,7 @@ const CommentsSection = ({ workId }) => {
 
       {loading ? (
         <div className="space-y-3">
-          {[1, 2].map(i => <div key={i} className="h-16 bg-gray-100 animate-pulse rounded" />)}
+          {[1, 2].map(i => <div key={i} className="h-16 bg-gray-100 dark:bg-gray-800 animate-pulse rounded" />)}
         </div>
       ) : comments.length === 0 ? (
         <p className="text-gray-400 text-sm py-4">Nenhum comentário ainda. Seja o primeiro!</p>
@@ -125,7 +125,7 @@ const CommentsSection = ({ workId }) => {
           {comments.map(c => (
             <div key={c.id} className="flex gap-3 group" data-testid="comment-item">
               <Avatar className="w-8 h-8 shrink-0 mt-0.5">
-                <AvatarFallback className="text-xs bg-gray-100">
+                <AvatarFallback className="text-xs bg-gray-100 dark:bg-gray-800">
                   {(c.author_name || '?')[0].toUpperCase()}
                 </AvatarFallback>
               </Avatar>
@@ -139,7 +139,7 @@ const CommentsSection = ({ workId }) => {
                   )}
                   <span className="text-gray-400 text-xs">{timeAgo(c.created_at)}</span>
                 </div>
-                <p className="text-sm text-gray-700 mt-0.5">{c.content}</p>
+                <p className="text-sm text-gray-700 dark:text-gray-200 mt-0.5">{c.content}</p>
                 <div className="flex items-center gap-3 mt-1">
                   <button
                     onClick={() => user && handleLike(c.id)}

@@ -108,7 +108,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
         <div className="flex justify-between items-center">
           <div>
             <CardTitle className="flex items-center">
-              <Gift className="w-5 h-5 mr-2 text-verde-600" />
+              <Gift className="w-5 h-5 mr-2 text-verde-600 dark:text-verde-300" />
               Recompensas por Tier
             </CardTitle>
             <CardDescription>
@@ -223,7 +223,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
                           {formatCurrency(perk.min_amount_brl)}+
                         </Badge>
                       </div>
-                      <ul className="text-sm text-gray-500 mt-1">
+                      <ul className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                         {perk.rewards.map((reward, i) => (
                           <li key={`${reward}-${i}`}>• {reward}</li>
                         ))}
@@ -250,7 +250,7 @@ const PerksManager = ({ campaignId, initialPerks = [], onUpdate }) => {
             </Button>
           </>
         ) : (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-gray-500 dark:text-gray-400">
             <Gift className="w-12 h-12 mx-auto mb-2 text-gray-300" />
             <p>Nenhum tier configurado</p>
             <p className="text-sm">Adicione tiers de recompensa para incentivar doações maiores</p>

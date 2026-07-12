@@ -61,7 +61,7 @@ const FollowButton = ({ authorId, authorName, initialFollowing = false, onFollow
         size="sm"
         onClick={handleToggleFollow}
         disabled={loading}
-        className={following ? "border-verde-600 text-verde-600 hover:bg-verde-50" : "bg-verde-600 hover:bg-verde-700"}
+        className={following ? "border-verde-600 text-verde-600 dark:text-verde-300 hover:bg-verde-50 dark:hover:bg-verde-900" : "bg-verde-600 hover:bg-verde-700"}
       >
         {loading ? (
           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
@@ -78,7 +78,7 @@ const FollowButton = ({ authorId, authorName, initialFollowing = false, onFollow
         )}
       </Button>
       {showCount && (
-        <span className="text-sm text-gray-500 flex items-center">
+        <span className="text-sm text-gray-500 dark:text-gray-400 flex items-center">
           <Users className="w-4 h-4 mr-1" />
           {count} seguidores
         </span>

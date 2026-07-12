@@ -119,7 +119,7 @@ const FacetedSearchPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50" data-testid="faceted-search-page">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900" data-testid="faceted-search-page">
       <FacetedSearchHeader
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}

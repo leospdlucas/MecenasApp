@@ -98,7 +98,7 @@ const NotificationBell = () => {
       case 'kyc_rejected':
         return <FileText className="w-4 h-4 text-red-500" />;
       default:
-        return <Bell className="w-4 h-4 text-gray-500" />;
+        return <Bell className="w-4 h-4 text-gray-500 dark:text-gray-400" />;
     }
   };
 
@@ -153,7 +153,7 @@ const NotificationBell = () => {
                 key={notif.id}
                 onClick={() => handleMarkAsRead(notif.id, notif.link)}
                 className={`flex items-start space-x-3 p-3 cursor-pointer ${
-                  !notif.read ? 'bg-verde-50' : ''
+                  !notif.read ? 'bg-verde-50 dark:bg-verde-950' : ''
                 }`}
               >
                 <div className="flex-shrink-0 mt-1">
@@ -163,7 +163,7 @@ const NotificationBell = () => {
                   <p className={`text-sm ${!notif.read ? 'font-semibold' : ''}`}>
                     {notif.title}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">{notif.message}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{notif.message}</p>
                   <p className="text-xs text-gray-400 mt-1">{formatTime(notif.created_at)}</p>
                 </div>
                 {notif.link && (
@@ -173,7 +173,7 @@ const NotificationBell = () => {
             ))}
           </div>
         ) : (
-          <div className="p-4 text-center text-gray-500">
+          <div className="p-4 text-center text-gray-500 dark:text-gray-400">
             <Bell className="w-8 h-8 mx-auto mb-2 text-gray-300" />
             <p className="text-sm">Nenhuma notificação</p>
           </div>
@@ -182,7 +182,7 @@ const NotificationBell = () => {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => navigate('/notifications')}
-          className="text-center text-verde-600 cursor-pointer"
+          className="text-center text-verde-600 dark:text-verde-300 cursor-pointer"
         >
           Ver todas as notificações
         </DropdownMenuItem>

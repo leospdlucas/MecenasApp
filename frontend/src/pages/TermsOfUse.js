@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom';
 
 const S = ({ n, title, children }) => (
   <section className="space-y-2">
-    <h2 className="text-lg font-semibold text-verde-800">{n}. {title}</h2>
-    <div className="text-gray-700 leading-relaxed space-y-2">{children}</div>
+    <h2 className="text-lg font-semibold text-verde-800 dark:text-verde-100">{n}. {title}</h2>
+    <div className="text-gray-700 dark:text-gray-200 leading-relaxed space-y-2">{children}</div>
   </section>
 );
 
 const TermsOfUse = () => (
   <div className="max-w-3xl mx-auto space-y-8 py-8" data-testid="terms-page">
     <div>
-      <h1 className="text-3xl font-bold text-verde-800">Termos de uso</h1>
-      <p className="text-sm text-gray-500 mt-1">Versão 1.0 (pré-produção) — última atualização: julho de 2026</p>
+      <h1 className="text-3xl font-bold text-verde-800 dark:text-verde-100">Termos de uso</h1>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Versão 1.0 (pré-produção) — última atualização: julho de 2026</p>
     </div>
 
     <S n="1" title="O que é o Mecenas">
@@ -25,7 +25,7 @@ const TermsOfUse = () => (
     </S>
 
     <S n="2" title="Apoiar não é investir">
-      <p className="bg-ouro-100 border border-ouro-300 rounded-lg p-4 text-ouro-950">
+      <p className="bg-ouro-100 dark:bg-ouro-950 border border-ouro-300 dark:border-ouro-800 rounded-lg p-4 text-ouro-950 dark:text-ouro-100">
         <strong>O apoio a uma campanha é uma doação, que pode incluir recompensas de natureza
         não financeira</strong> (como exemplares da obra, experiências ou agradecimentos).
         Apoiar um projeto <strong>não</strong> gera participação em lucros, royalties, juros ou
@@ -82,7 +82,7 @@ const TermsOfUse = () => (
 
     <S n="8" title="Seus dados e sua conta">
       <p>
-        Tratamos seus dados conforme a nossa <Link to="/privacidade" className="text-blue-800 underline">Política de Privacidade</Link> e
+        Tratamos seus dados conforme a nossa <Link to="/privacidade" className="text-blue-800 dark:text-blue-200 underline">Política de Privacidade</Link> e
         a LGPD. Você pode exportar todos os seus dados ou excluir sua conta a qualquer momento na
         página <strong>Minha conta</strong>. Registros financeiros são retidos pelo prazo exigido
         por obrigações legais e fiscais, de forma anonimizada.
@@ -99,9 +99,9 @@ const TermsOfUse = () => (
 
     <S n="10" title="Contato">
       <p>
-        Dúvidas sobre estes termos: <a href="mailto:mecenasapp@gmail.com" className="text-blue-800 underline">mecenasapp@gmail.com</a>.
+        Dúvidas sobre estes termos: <a href="mailto:mecenasapp@gmail.com" className="text-blue-800 dark:text-blue-200 underline">mecenasapp@gmail.com</a>.
       </p>
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-gray-500 dark:text-gray-400">
         Este documento é uma versão de pré-produção e será revisado por assessoria jurídica antes
         do lançamento oficial da plataforma.
       </p>

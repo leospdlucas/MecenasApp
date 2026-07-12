@@ -96,17 +96,17 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
         <div
           {...getRootProps()}
           className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-            isDragActive ? 'border-verde-500 bg-verde-50' : 'border-gray-300 hover:border-verde-400'
+            isDragActive ? 'border-verde-500 bg-verde-50 dark:bg-verde-950' : 'border-gray-300 dark:border-gray-600 hover:border-verde-400'
           }`}
         >
           <input {...getInputProps()} />
           <Upload className="w-12 h-12 mx-auto text-gray-400 mb-4" />
           {isDragActive ? (
-            <p className="text-verde-600">Solte o arquivo aqui...</p>
+            <p className="text-verde-600 dark:text-verde-300">Solte o arquivo aqui...</p>
           ) : (
             <div>
-              <p className="text-gray-600 mb-2">Arraste um arquivo ou clique para selecionar</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-gray-600 dark:text-gray-300 mb-2">Arraste um arquivo ou clique para selecionar</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 PDF, Imagens, Áudio, Vídeo, Texto (máx. 50MB)
               </p>
             </div>
@@ -114,12 +114,12 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
         </div>
 
         {selectedFile && (
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
             <div className="flex items-center space-x-3">
-              <File className="w-8 h-8 text-verde-600" />
+              <File className="w-8 h-8 text-verde-600 dark:text-verde-300" />
               <div>
                 <p className="font-medium">{selectedFile.name}</p>
-                <p className="text-sm text-gray-500">{formatFileSize(selectedFile.size)}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{formatFileSize(selectedFile.size)}</p>
               </div>
             </div>
             <Button
@@ -139,7 +139,7 @@ const DemoUpload = ({ workId, onUploadComplete }) => {
               <span>Enviando...</span>
               <span>{uploadProgress}%</span>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-2">
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
               <div
                 className="bg-verde-600 h-2 rounded-full transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}

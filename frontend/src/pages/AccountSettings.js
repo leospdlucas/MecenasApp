@@ -60,16 +60,16 @@ const AccountSettings = () => {
   return (
     <div className="max-w-2xl mx-auto space-y-6 py-8" data-testid="account-settings-page">
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">Privacidade e dados</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Privacidade e dados</h1>
+        <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
           Conta: <strong>{user?.email}</strong> · Seus direitos estão descritos na{' '}
-          <Link to="/privacidade" className="text-blue-800 underline">Política de Privacidade</Link>
+          <Link to="/privacidade" className="text-blue-800 dark:text-blue-200 underline">Política de Privacidade</Link>
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-verde-800">
+          <CardTitle className="flex items-center gap-2 text-verde-800 dark:text-verde-100">
             <Download className="w-5 h-5" /> Baixar meus dados
           </CardTitle>
           <CardDescription>
@@ -86,7 +86,7 @@ const AccountSettings = () => {
 
       <Card className="border-red-200">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-red-700">
+          <CardTitle className="flex items-center gap-2 text-red-700 dark:text-red-200">
             <Trash2 className="w-5 h-5" /> Excluir minha conta
           </CardTitle>
           <CardDescription>
@@ -97,7 +97,7 @@ const AccountSettings = () => {
         </CardHeader>
         <CardContent className="space-y-3">
           {!showDelete ? (
-            <Button variant="outline" className="border-red-300 text-red-700 hover:bg-red-50"
+            <Button variant="outline" className="border-red-300 text-red-700 dark:text-red-200 hover:bg-red-50"
                     onClick={() => setShowDelete(true)} data-testid="delete-account-btn">
               Quero excluir minha conta
             </Button>

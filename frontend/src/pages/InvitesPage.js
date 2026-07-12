@@ -18,7 +18,7 @@ const StatCard = ({ icon: Icon, label, value, accent }) => (
         <Icon className="w-5 h-5 text-white" />
       </div>
       <div>
-        <div className="text-xs text-gray-500">{label}</div>
+        <div className="text-xs text-gray-500 dark:text-gray-400">{label}</div>
         <div className="text-xl font-bold">{value}</div>
       </div>
     </CardContent>
@@ -83,9 +83,9 @@ const InvitesPage = () => {
     <div className="max-w-4xl mx-auto space-y-6 px-4 py-6" data-testid="invites-page">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Share2 className="w-7 h-7 text-verde-600" /> Convide um amigo
+          <Share2 className="w-7 h-7 text-verde-600 dark:text-verde-300" /> Convide um amigo
         </h1>
-        <p className="text-gray-600">
+        <p className="text-gray-600 dark:text-gray-300">
           Compartilhe seu link pessoal. Quando alguém apoiar um projeto via ele, você ganha a conquista "Embaixador" 🎉
         </p>
       </div>
@@ -94,8 +94,8 @@ const InvitesPage = () => {
       <Card className="border-2 border-verde-200 bg-gradient-to-br from-verde-50 to-ouro-50">
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Gift className="w-5 h-5 text-verde-600" />
-            <span className="font-semibold text-verde-900">Seu link pessoal</span>
+            <Gift className="w-5 h-5 text-verde-600 dark:text-verde-300" />
+            <span className="font-semibold text-verde-900 dark:text-verde-100">Seu link pessoal</span>
           </div>
           <div className="flex gap-2">
             <Input value={inviteLinkRoot} readOnly className="font-mono text-sm" data-testid="invite-link-input" />
@@ -108,8 +108,8 @@ const InvitesPage = () => {
           {inviteLinkProfile && (
             <>
               <div className="flex items-center gap-2 pt-3 border-t">
-                <Share2 className="w-5 h-5 text-verde-600" />
-                <span className="font-semibold text-verde-900">Link do seu perfil público</span>
+                <Share2 className="w-5 h-5 text-verde-600 dark:text-verde-300" />
+                <span className="font-semibold text-verde-900 dark:text-verde-100">Link do seu perfil público</span>
               </div>
               <div className="flex gap-2">
                 <Input value={inviteLinkProfile} readOnly className="font-mono text-sm" data-testid="invite-profile-link-input" />
@@ -121,7 +121,7 @@ const InvitesPage = () => {
             </>
           )}
 
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-gray-600 dark:text-gray-300">
             Quando alguém se cadastrar via seu link e fizer sua primeira doação ou assinar uma patronagem, você é
             premiado com pontos de reputação e uma conquista especial.
           </p>
@@ -143,7 +143,7 @@ const InvitesPage = () => {
         <h2 className="text-xl font-semibold mb-3">Meus convidados ({referrals.length})</h2>
         {referrals.length === 0 ? (
           <Card>
-            <CardContent className="py-10 text-center text-gray-500">
+            <CardContent className="py-10 text-center text-gray-500 dark:text-gray-400">
               <Users className="w-12 h-12 mx-auto mb-2 text-gray-300" />
               <p>Ainda sem convidados. Compartilhe seu link!</p>
             </CardContent>
@@ -162,7 +162,7 @@ const InvitesPage = () => {
                       </div>
                       <div>
                         <p className="font-medium">{name}</p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           Convidado em {new Date(r.created_at).toLocaleDateString('pt-BR')}
                         </p>
                       </div>
@@ -170,8 +170,8 @@ const InvitesPage = () => {
                     <div className="text-right">
                       {r.status === 'CONVERTED' ? (
                         <>
-                          <Badge className="bg-green-100 text-green-700">Converteu</Badge>
-                          <p className="text-xs text-green-600 mt-1">
+                          <Badge className="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200">Converteu</Badge>
+                          <p className="text-xs text-green-600 dark:text-green-300 mt-1">
                             {formatBRL(r.first_donation_amount_brl || 0)}
                           </p>
                         </>

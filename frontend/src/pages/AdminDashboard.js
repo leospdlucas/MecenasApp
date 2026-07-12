@@ -162,12 +162,12 @@ const AdminDashboard = () => {
           Voltar
         </Button>
         <div className="flex items-center space-x-3">
-          <div className="p-2 bg-red-100 rounded-lg">
-            <Shield className="w-8 h-8 text-red-600" />
+          <div className="p-2 bg-red-100 dark:bg-red-900 rounded-lg">
+            <Shield className="w-8 h-8 text-red-600 dark:text-red-300" />
           </div>
           <div>
             <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-            <p className="text-gray-600">Gerenciamento da plataforma Mecenas</p>
+            <p className="text-gray-600 dark:text-gray-300">Gerenciamento da plataforma Mecenas</p>
           </div>
         </div>
       </div>

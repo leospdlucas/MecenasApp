@@ -77,6 +77,7 @@ const Home = () => {
             titulo: campaign.work?.titulo || 'Obra',
             categoria: campaign.work?.categoria || 'Geral',
             descricao: campaign.work?.descricao || '',
+            cover_url: campaign.work?.cover_url,
             autor: campaign.work?.author?.name || 'Autor',
           },
           campaign: {

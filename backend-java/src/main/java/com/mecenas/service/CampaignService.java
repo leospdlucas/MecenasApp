@@ -108,6 +108,15 @@ public class CampaignService {
         Map<String, Work> worksById = workRepository.findAllById(workIds).stream()
                 .collect(Collectors.toMap(w -> w.id, Function.identity()));
 
+        // Apoiadores por campanha em uma query só (evita N+1 na listagem).
+        Set<String> campaignIds = campaigns.stream().map(c -> c.id).collect(Collectors.toSet());
+        Map<String, Long> backersByCampaign = new java.util.HashMap<>();
+        if (!campaignIds.isEmpty()) {
+            for (Object[] row : pledgeRepository.countBackersByCampaignIds(campaignIds)) {
+                backersByCampaign.put((String) row[0], (Long) row[1]);
+            }
+        }
+
         List<Map<String, Object>> result = new ArrayList<>();
         for (Campaign campaign : campaigns) {
             Map<String, Object> doc = toMap(campaign);
@@ -115,6 +124,7 @@ public class CampaignService {
             if (work != null) {
                 doc.put("work", toMap(work));
             }
+            doc.put("backers_count", backersByCampaign.getOrDefault(campaign.id, 0L));
             result.add(doc);
         }
         return result;
@@ -125,6 +135,7 @@ public class CampaignService {
                 .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
         Map<String, Object> doc = toMap(campaign);
         workRepository.findById(campaign.workId).ifPresent(work -> doc.put("work", toMap(work)));
+        doc.put("backers_count", pledgeRepository.countBackers(campaign.id));
         return doc;
     }
 

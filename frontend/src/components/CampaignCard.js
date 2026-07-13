@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
-import { Calendar, Target, TrendingUp } from 'lucide-react';
+import { Calendar, Target, TrendingUp, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -14,6 +14,7 @@ const CampaignCard = ({ work, campaign }) => {
   const metaBrl = campaign.meta_brl || campaign.metaBrl || 0;
   const minPledgeBrl = campaign.min_pledge_brl || campaign.minPledgeBrl || 0;
   const raisedAmount = campaign.raised_brl || 0;
+  const backers = campaign.backers_count || 0;
   const progress = metaBrl > 0 ? (raisedAmount / metaBrl) * 100 : 0;
   const deadlineAt = campaign.deadline_at || campaign.deadlineAt;
   const daysLeft = deadlineAt 
@@ -68,6 +69,11 @@ const CampaignCard = ({ work, campaign }) => {
           </div>
 
           <Progress value={progress} className="h-2" />
+
+          <div className="flex items-center space-x-2 text-sm font-medium text-verde-700 dark:text-verde-200">
+            <Users className="w-4 h-4" />
+            <span>{backers} {backers === 1 ? 'apoiador' : 'apoiadores'}</span>
+          </div>
 
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">

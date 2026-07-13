@@ -40,4 +40,14 @@ public interface PledgeRepository extends JpaRepository<Pledge, String> {
     Optional<Pledge> findByStripeSessionId(String stripeSessionId);
 
     long countByCampaignIdAndStatus(String campaignId, String status);
+
+    /** Apoiadores distintos (doação PAID) de uma campanha. */
+    @Query("select count(distinct p.userId) from Pledge p "
+            + "where p.campaignId = :campaignId and p.status = 'PAID'")
+    long countBackers(@Param("campaignId") String campaignId);
+
+    /** [campaignId, nº de apoiadores distintos] em lote (evita N+1 na listagem). */
+    @Query("select p.campaignId, count(distinct p.userId) from Pledge p "
+            + "where p.campaignId in :campaignIds and p.status = 'PAID' group by p.campaignId")
+    List<Object[]> countBackersByCampaignIds(@Param("campaignIds") Collection<String> campaignIds);
 }

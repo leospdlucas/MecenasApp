@@ -150,7 +150,7 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 
 **1. Capas de obra + prova social** (a cara do produto)
 - [x] 1.1 Campo `coverUrl` na Work + exibição em cards/destaques/detalhe + seed com imagens reais (feito 2026-07-12; backfill não-destrutivo das 40 obras em produção via UPDATE com slug `translate()`)
-- [ ] 1.2 Nº de apoiadores por campanha exposto na API e visível nos cards/detalhe
+- [x] 1.2 Nº de apoiadores por campanha exposto na API e visível nos cards/detalhe (feito 2026-07-13; `backers_count` = apoiadores distintos com pledge PAID, query em lote na listagem sem N+1; linha "N apoiadores" no CampaignCard; WorkDetail já lia o campo)
 - [ ] 1.3 Upload real de capa no criar-obra (storage externo Cloudflare R2 — precisa de conta do Leo)
 
 **2. Página de campanha rica**

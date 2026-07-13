@@ -280,10 +280,49 @@ public class DevDataSeeder implements CommandLineRunner {
                 "Inventário fotográfico e restauro de fachadas azulejadas do centro histórico de Santos.",
                 "Preservação", 1_400_000L, 40, 36, CampaignStatus.ACTIVE);
 
-        // ----- Destaques da home (curadoria) -----
+        // ----- Destaques da home (curadoria), com vídeo-pitch e descrição rica -----
         destaque(vozesDoSertao, admin, "Três anos de pesquisa em 12 comunidades", 1);
         destaque(sarauNaPraca, admin, "A poesia que financia a própria praça", 2);
         destaque(sertaoPixelado, admin, "Cordel vira jogo — e já passou da metade", 3);
+        enriquecer(vozesDoSertao, "https://www.youtube.com/watch?v=ScMzIvxBSi4", """
+                ## Sobre o documentário
+
+                **Vozes do Sertão** percorre o sertão baiano ouvindo mestres e mestras que
+                carregam a cultura popular na memória e no corpo: rezadeiras, violeiros,
+                mestres de reisado e contadores de causos.
+
+                ### O que o seu apoio financia
+                - Finalização da montagem e correção de cor das 12 histórias
+                - Trilha original com músicos das próprias comunidades
+                - Circulação gratuita em praças e escolas do interior
+
+                > "Enquanto houver quem conte, o sertão não se cala."
+
+                Cada real vai direto para colocar essas vozes na tela — e mantê-las vivas.""");
+        enriquecer(sarauNaPraca, "https://www.youtube.com/watch?v=ScMzIvxBSi4", """
+                ## Poesia que volta pra praça
+
+                O **Sarau na Praça** reúne 40 vozes da periferia num livro que, a cada
+                exemplar vendido, financia a próxima edição do sarau aberto no bairro.
+
+                ### Recompensas
+                - **Zine digital** para todo apoiador
+                - **Livro físico** autografado a partir de R$ 120
+                - **Poema dedicado** a você nas cotas maiores
+
+                É literatura que não fica na estante: vira encontro, microfone aberto e roda.""");
+        enriquecer(sertaoPixelado, "https://www.youtube.com/watch?v=ScMzIvxBSi4", """
+                ## Um jogo com sotaque nordestino
+
+                **Sertão Pixelado** é um jogo de plataforma inspirado na literatura de cordel
+                e no universo de Ariano Suassuna, com arte em pixel feita à mão e trilha de
+                viola e rabeca.
+
+                ### Em que estamos
+                Já passamos da metade da meta! O apoio agora garante:
+                - As três fases finais e o chefe (o *Cão Coariry*)
+                - Localização em português e dublagem dos repentes
+                - Lançamento simultâneo em PC e mobile""");
 
         // ----- Rede de seguidores: cada não-autor segue 2 autores (rotativo) -----
         List<User> autores = List.of(ana, joao, luiza, rafael, bia);
@@ -363,6 +402,13 @@ public class DevDataSeeder implements CommandLineRunner {
             }
         }
         return w;
+    }
+
+    /** Dá a uma obra em destaque um vídeo-pitch e descrição em markdown (showcase). */
+    private void enriquecer(Work work, String videoUrl, String descricaoMarkdown) {
+        work.videoUrl = videoUrl;
+        work.descricao = descricaoMarkdown;
+        workRepository.save(work);
     }
 
     private void destaque(Work work, User admin, String motivo, int ordem) {

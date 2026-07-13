@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
 import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
 import DemoViewer from '../components/DemoViewer';
@@ -19,6 +21,25 @@ import CampaignGoals from '../components/CampaignGoals';
 import CampaignUpdates from '../components/CampaignUpdates';
 import PixPaymentDialog from '../components/PixPaymentDialog';
 import axios from 'axios';
+
+/** Extrai o ID do vídeo de uma URL do YouTube (watch?v=, youtu.be/, /embed/). */
+const youtubeEmbedUrl = (url) => {
+  if (!url) return null;
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+};
+
+/** Classes tailwind aplicadas aos elementos gerados pelo markdown. */
+const mdComponents = {
+  h2: (p) => <h2 className="text-xl font-semibold mt-4 mb-2 text-gray-900 dark:text-gray-100" {...p} />,
+  h3: (p) => <h3 className="text-lg font-semibold mt-3 mb-2 text-gray-800 dark:text-gray-100" {...p} />,
+  p: (p) => <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-3" {...p} />,
+  ul: (p) => <ul className="list-disc list-inside space-y-1 text-gray-600 dark:text-gray-300 mb-3" {...p} />,
+  ol: (p) => <ol className="list-decimal list-inside space-y-1 text-gray-600 dark:text-gray-300 mb-3" {...p} />,
+  strong: (p) => <strong className="font-semibold text-gray-800 dark:text-gray-100" {...p} />,
+  blockquote: (p) => <blockquote className="border-l-4 border-verde-400 dark:border-verde-600 pl-4 italic text-gray-600 dark:text-gray-300 my-3" {...p} />,
+  a: (p) => <a className="text-blue-700 dark:text-blue-300 underline" target="_blank" rel="noreferrer" {...p} />,
+};
 
 const WorkDetail = () => {
   const { id } = useParams();
@@ -46,6 +67,8 @@ const WorkDetail = () => {
         categoria: workData.categoria,
         subcategoria: workData.subcategoria,
         descricao: workData.descricao,
+        cover_url: workData.cover_url,
+        video_url: workData.video_url,
         autor: {
           id: workData.author_id,
           nome: workData.author?.name || workData.author?.email?.split('@')[0] || 'Autor',
@@ -260,18 +283,25 @@ const WorkDetail = () => {
                   <TabsTrigger value="backers">Apoiadores</TabsTrigger>
                 </TabsList>
                 <TabsContent value="about" className="space-y-4">
+                  {youtubeEmbedUrl(work.video_url) && (
+                    <div className="aspect-video w-full overflow-hidden rounded-lg">
+                      <iframe
+                        src={youtubeEmbedUrl(work.video_url)}
+                        title={`Vídeo de ${work.titulo}`}
+                        className="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        data-testid="work-video"
+                      />
+                    </div>
+                  )}
                   <div>
                     <h3 className="text-xl font-semibold mb-3">Sobre o Projeto</h3>
-                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{work.descricao}</p>
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-semibold mb-3">Objetivos</h3>
-                    <ul className="list-disc list-inside space-y-2 text-gray-600 dark:text-gray-300">
-                      <li>Finalizar a edição e revisão do manuscrito</li>
-                      <li>Produzir capa e ilustrações internas</li>
-                      <li>Impressão de 1000 cópias físicas</li>
-                      <li>Lançamento em formato digital</li>
-                    </ul>
+                    <div data-testid="work-description">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
+                        {work.descricao || ''}
+                      </ReactMarkdown>
+                    </div>
                   </div>
                 </TabsContent>
                 <TabsContent value="demos" className="space-y-4">

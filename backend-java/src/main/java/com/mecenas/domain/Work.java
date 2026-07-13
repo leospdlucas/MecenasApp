@@ -35,6 +35,9 @@ public class Work extends BaseEntity {
     /** Imagem de capa da obra (URL; upload direto vem no roadmap 1.3). */
     public String coverUrl;
 
+    /** Vídeo-pitch da campanha (URL do YouTube; embed na página da obra). */
+    public String videoUrl;
+
     @Enumerated(EnumType.STRING)
     public WorkStatus status = WorkStatus.ACTIVE;
 

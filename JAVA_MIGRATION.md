@@ -151,11 +151,11 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 **1. Capas de obra + prova social** (a cara do produto)
 - [x] 1.1 Campo `coverUrl` na Work + exibição em cards/destaques/detalhe + seed com imagens reais (feito 2026-07-12; backfill não-destrutivo das 40 obras em produção via UPDATE com slug `translate()`)
 - [x] 1.2 Nº de apoiadores por campanha exposto na API e visível nos cards/detalhe (feito 2026-07-13; `backers_count` = apoiadores distintos com pledge PAID, query em lote na listagem sem N+1; linha "N apoiadores" no CampaignCard; WorkDetail já lia o campo)
-- [ ] 1.3 Upload real de capa no criar-obra (storage externo Cloudflare R2 — precisa de conta do Leo)
+- [ ] 1.3 ⏸️ PENDENTE (bloqueado): upload real de capa no criar-obra via Cloudflare R2 — **depende de o Leo criar a conta R2 e passar as credenciais** (bucket, access key, secret, endpoint). Até lá, capas vêm do seed/URL. Ver "AÇÕES NECESSÁRIAS DO LEO".
 
 **2. Página de campanha rica**
-- [ ] 2.1 Vídeo-pitch (campo `videoUrl`, embed YouTube no WorkDetail)
-- [ ] 2.2 Descrição longa formatada (markdown renderizado com sanitização)
+- [x] 2.1 Vídeo-pitch (campo `videoUrl`, embed YouTube na aba Sobre) — feito 2026-07-13; seed enriquece os 3 destaques
+- [x] 2.2 Descrição em markdown (react-markdown + remark-gfm, seguro; estilos claro/escuro; removida a lista "Objetivos" fake). Correção junto: `setWork` no WorkDetail descartava `cover_url`/`video_url` (capa do detalhe caía no fallback) — feito 2026-07-13
 - [ ] 2.3 Updates do criador públicos na página da obra + FAQ da campanha
 - [ ] 2.4 Selo "criador verificado" (badge KYC) no perfil e na página da obra
 

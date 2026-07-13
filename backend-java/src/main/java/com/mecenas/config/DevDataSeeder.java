@@ -321,8 +321,8 @@ public class DevDataSeeder implements CommandLineRunner {
         w.categoria = categoria;
         w.subcategoria = sub;
         w.descricao = desc;
-        // Capa determinística por título (picsum devolve sempre a mesma foto p/ o mesmo seed)
-        w.coverUrl = "https://picsum.photos/seed/" + slug(titulo) + "/800/450";
+        // Capa temática por categoria (loremflickr), estável por obra via lock.
+        w.coverUrl = coverUrl(categoria, titulo);
         w.status = WorkStatus.ACTIVE;
         w.tags = new ArrayList<>(List.of(tag, Categories.CATEGORIES.get(categoria).name()));
         w.createdAt = daysAgo(idadeDias + 2);
@@ -493,10 +493,24 @@ public class DevDataSeeder implements CommandLineRunner {
         return Instant.now().minus(Duration.ofDays(days));
     }
 
-    /** "Sarau na Praça" -> "sarau-na-praca" (seed estável para a foto de capa). */
-    private static String slug(String titulo) {
-        String semAcento = java.text.Normalizer.normalize(titulo, java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
-        return semAcento.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+    /**
+     * Foto de capa temática por categoria (loremflickr entrega fotos reais do
+     * Flickr por palavra-chave). O lock fixa a foto por obra — sem ele, a
+     * imagem mudaria a cada carregamento.
+     */
+    private static String coverUrl(String categoria, String titulo) {
+        String tema = switch (categoria) {
+            case "ARTES_VISUAIS" -> "painting,art";
+            case "ARTES_CENICAS" -> "theatre,stage";
+            case "MUSICA" -> "concert,music";
+            case "AUDIOVISUAL" -> "cinema,film";
+            case "LITERATURA" -> "books,library";
+            case "ARTESANATO" -> "handicraft,pottery";
+            case "ARTE_DIGITAL" -> "technology,digital";
+            case "PATRIMONIO" -> "architecture,heritage";
+            default -> "culture,brazil";
+        };
+        int lock = Math.abs(titulo.hashCode()) % 100000;
+        return "https://loremflickr.com/800/450/" + tema + "?lock=" + lock;
     }
 }

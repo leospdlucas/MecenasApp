@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -9,8 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
 import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import Markdown from '../components/Markdown';
 import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
 import DemoViewer from '../components/DemoViewer';
@@ -27,18 +26,6 @@ const youtubeEmbedUrl = (url) => {
   if (!url) return null;
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);
   return m ? `https://www.youtube.com/embed/${m[1]}` : null;
-};
-
-/** Classes tailwind aplicadas aos elementos gerados pelo markdown. */
-const mdComponents = {
-  h2: (p) => <h2 className="text-xl font-semibold mt-4 mb-2 text-gray-900 dark:text-gray-100" {...p} />,
-  h3: (p) => <h3 className="text-lg font-semibold mt-3 mb-2 text-gray-800 dark:text-gray-100" {...p} />,
-  p: (p) => <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-3" {...p} />,
-  ul: (p) => <ul className="list-disc list-inside space-y-1 text-gray-600 dark:text-gray-300 mb-3" {...p} />,
-  ol: (p) => <ol className="list-decimal list-inside space-y-1 text-gray-600 dark:text-gray-300 mb-3" {...p} />,
-  strong: (p) => <strong className="font-semibold text-gray-800 dark:text-gray-100" {...p} />,
-  blockquote: (p) => <blockquote className="border-l-4 border-verde-400 dark:border-verde-600 pl-4 italic text-gray-600 dark:text-gray-300 my-3" {...p} />,
-  a: (p) => <a className="text-blue-700 dark:text-blue-300 underline" target="_blank" rel="noreferrer" {...p} />,
 };
 
 const WorkDetail = () => {
@@ -298,9 +285,7 @@ const WorkDetail = () => {
                   <div>
                     <h3 className="text-xl font-semibold mb-3">Sobre o Projeto</h3>
                     <div data-testid="work-description">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
-                        {work.descricao || ''}
-                      </ReactMarkdown>
+                      <Markdown>{work.descricao || ''}</Markdown>
                     </div>
                   </div>
                 </TabsContent>

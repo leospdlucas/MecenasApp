@@ -170,6 +170,8 @@ public class WorkService {
             authorMap.put("id", author.id);
             authorMap.put("email", author.email);
             authorMap.put("name", author.name);
+            // Selo de criador verificado: KYC aprovado (mesma fonte do perfil público).
+            authorMap.put("kyc_verified", "approved".equals(author.kycStatus));
             doc.put("author", authorMap);
         });
         campaignRepository.findByWorkId(workId).stream().findFirst()

@@ -156,8 +156,8 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 **2. Página de campanha rica**
 - [x] 2.1 Vídeo-pitch (campo `videoUrl`, embed YouTube na aba Sobre) — feito 2026-07-13; seed enriquece os 3 destaques
 - [x] 2.2 Descrição em markdown (react-markdown + remark-gfm, seguro; estilos claro/escuro; removida a lista "Objetivos" fake). Correção junto: `setWork` no WorkDetail descartava `cover_url`/`video_url` (capa do detalhe caía no fallback) — feito 2026-07-13
-- [ ] 2.3 Updates do criador públicos na página da obra + FAQ da campanha
-- [ ] 2.4 Selo "criador verificado" (badge KYC) no perfil e na página da obra
+- [x] 2.3 Updates públicos (CampaignUpdates já existia na aba) + FAQ da campanha (feito 2026-07-13): campo `faq` JSONB na Campaign (List<FaqItem>), accordion na aba Sobre; seed enriquece os 3 destaques
+- [x] 2.4 Selo "criador verificado" (feito 2026-07-13): `kyc_verified` no autor do getWork → badge no WorkDetail; perfil público já mostrava "Verificado"
 
 **3. Testes + CI** (seguro de vida)
 - [ ] 3.1 Suíte de integração dos fluxos de dinheiro/conta (auth, doação+webhook, fechamento tudo-ou-nada, LGPD) — H2 já configurado

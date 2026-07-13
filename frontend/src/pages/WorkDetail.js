@@ -8,7 +8,7 @@ import { Progress } from '../components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
-import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText } from 'lucide-react';
+import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText, BadgeCheck, ChevronDown } from 'lucide-react';
 import Markdown from '../components/Markdown';
 import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
@@ -59,7 +59,8 @@ const WorkDetail = () => {
         autor: {
           id: workData.author_id,
           nome: workData.author?.name || workData.author?.email?.split('@')[0] || 'Autor',
-          email: workData.author?.email || ''
+          email: workData.author?.email || '',
+          verified: workData.author?.kyc_verified === true
         }
       });
       
@@ -242,6 +243,16 @@ const WorkDetail = () => {
                         <AvatarFallback className="text-xs">MS</AvatarFallback>
                       </Avatar>
                       <span className="text-sm">por {work.autor.nome}</span>
+                      {work.autor.verified && (
+                        <span
+                          className="inline-flex items-center gap-1 text-xs font-medium text-verde-700 dark:text-verde-200 bg-verde-100 dark:bg-verde-900 px-2 py-0.5 rounded-full"
+                          title="Criador com identidade verificada (KYC)"
+                          data-testid="verified-badge"
+                        >
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Verificado
+                        </span>
+                      )}
                     </div>
                     <FollowButton 
                       authorId={work.autor.id || "mock-author-id"} 
@@ -288,6 +299,22 @@ const WorkDetail = () => {
                       <Markdown>{work.descricao || ''}</Markdown>
                     </div>
                   </div>
+                  {campaign?.faq?.length > 0 && (
+                    <div data-testid="work-faq">
+                      <h3 className="text-xl font-semibold mb-3">Perguntas frequentes</h3>
+                      <div className="space-y-2">
+                        {campaign.faq.map((item, i) => (
+                          <details key={i} className="group border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <summary className="flex items-center justify-between cursor-pointer list-none px-4 py-3 font-medium text-gray-800 dark:text-gray-100">
+                              {item.question}
+                              <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+                            </summary>
+                            <p className="px-4 pb-3 text-gray-600 dark:text-gray-300 leading-relaxed">{item.answer}</p>
+                          </details>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </TabsContent>
                 <TabsContent value="demos" className="space-y-4">
                   {loadingDemos ? (

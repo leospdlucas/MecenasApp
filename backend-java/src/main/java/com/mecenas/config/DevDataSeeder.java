@@ -3,6 +3,7 @@ package com.mecenas.config;
 import com.mecenas.domain.Campaign;
 import com.mecenas.domain.CampaignStatus;
 import com.mecenas.domain.Categories;
+import com.mecenas.domain.FaqItem;
 import com.mecenas.domain.FeaturedProject;
 import com.mecenas.domain.Follow;
 import com.mecenas.domain.PerkTier;
@@ -404,11 +405,23 @@ public class DevDataSeeder implements CommandLineRunner {
         return w;
     }
 
-    /** Dá a uma obra em destaque um vídeo-pitch e descrição em markdown (showcase). */
+    /** Dá a uma obra em destaque um vídeo-pitch, descrição em markdown e FAQ (showcase). */
     private void enriquecer(Work work, String videoUrl, String descricaoMarkdown) {
         work.videoUrl = videoUrl;
         work.descricao = descricaoMarkdown;
         workRepository.save(work);
+        campaignRepository.findByWorkId(work.id).stream().findFirst().ifPresent(c -> {
+            c.faq = new java.util.ArrayList<>(List.of(
+                    new FaqItem("Quando recebo minha recompensa?",
+                            "Assim que a campanha for concluída com sucesso, começamos a produção. "
+                                    + "As recompensas são enviadas em até 60 dias após o encerramento."),
+                    new FaqItem("E se a meta não for atingida?",
+                            "O Mecenas é tudo-ou-nada: se a meta não for alcançada no prazo, "
+                                    + "todo o valor é estornado automaticamente para você, pelo mesmo meio de pagamento."),
+                    new FaqItem("Posso apoiar com PIX?",
+                            "Sim! Aceitamos PIX (aprovação na hora) e cartão de crédito.")));
+            campaignRepository.save(c);
+        });
     }
 
     private void destaque(Work work, User admin, String motivo, int ordem) {

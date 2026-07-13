@@ -35,4 +35,8 @@ public class Campaign extends BaseEntity {
     /** Tiers de recompensa (estrutura embutida, nunca consultada por dentro -> JSONB). */
     @JdbcTypeCode(SqlTypes.JSON)
     public List<PerkTier> perks = new ArrayList<>();
+
+    /** Perguntas frequentes respondidas pelo criador (embutido -> JSONB). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    public List<FaqItem> faq = new ArrayList<>();
 }

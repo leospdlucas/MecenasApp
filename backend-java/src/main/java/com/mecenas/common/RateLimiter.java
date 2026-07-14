@@ -21,6 +21,11 @@ public class RateLimiter {
 
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
+    /** Zera todos os contadores (usado no isolamento entre testes). */
+    public void reset() {
+        windows.clear();
+    }
+
     /** Lança 429 se a chave estourar {@code limit} tentativas dentro da janela. */
     public void check(String key, int limit, Duration window) {
         long now = Instant.now().getEpochSecond();

@@ -160,8 +160,8 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - [x] 2.4 Selo "criador verificado" (feito 2026-07-13): `kyc_verified` no autor do getWork → badge no WorkDetail; perfil público já mostrava "Verificado"
 
 **3. Testes + CI** (seguro de vida)
-- [ ] 3.1 Suíte de integração dos fluxos de dinheiro/conta (auth, doação+webhook, fechamento tudo-ou-nada, LGPD) — H2 já configurado
-- [ ] 3.2 GitHub Actions: build back+front + testes a cada push (gate de deploy)
+- [x] 3.1 Suíte de integração (feito 2026-07-13): 13 testes verdes com MockMvc+H2 — `AuthFlowTests` (cadastro/termos/ADMIN/login/me), `CampaignClosingTests` (tudo-ou-nada FUNDED/FAILED+estorno/idempotência, PixGateway mockado), `AccountTests` (LGPD export/exclusão/anonimização + gate de e-mail). Base `AbstractIntegrationTest`; `RateLimiter.reset()` no `@BeforeEach`. **Atenção**: MockMvc chama sem o prefixo `/api` (context-path é do container, não do DispatcherServlet).
+- [x] 3.2 GitHub Actions (`.github/workflows/ci.yml`): job backend (`mvnw test`, JDK 21) + job frontend (`yarn build`, Node 20) a cada push/PR na main. `CI=false` no build p/ warnings do CRA não falharem.
 
 **4. Descoberta na home**
 - [ ] 4.1 Ordenações: terminando em breve / quase na meta / mais apoiadas / novas

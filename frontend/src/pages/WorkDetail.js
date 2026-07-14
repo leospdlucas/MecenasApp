@@ -34,6 +34,8 @@ const WorkDetail = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [donationAmount, setDonationAmount] = useState('');
+  const [extendDate, setExtendDate] = useState('');
+  const [extending, setExtending] = useState(false);
   const [showPix, setShowPix] = useState(false);
   const [pixData, setPixData] = useState(null);
   const [demos, setDemos] = useState([]);
@@ -141,6 +143,29 @@ const WorkDetail = () => {
       return null;
     }
     return amount;
+  };
+
+  const handleExtend = async () => {
+    if (!extendDate) {
+      toast.error('Escolha a nova data de término');
+      return;
+    }
+    setExtending(true);
+    try {
+      // Envia a data como fim do dia escolhido (ISO), para a campanha valer o dia inteiro.
+      const iso = new Date(`${extendDate}T23:59:59`).toISOString();
+      await axios.post(
+        `${process.env.REACT_APP_BACKEND_URL}/api/campaigns/${campaign.id}/extend`,
+        { deadline_at: iso }
+      );
+      toast.success('Prazo prolongado!');
+      setExtendDate('');
+      loadWork(id);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Não foi possível prolongar o prazo');
+    } finally {
+      setExtending(false);
+    }
   };
 
   const handleDonate = async () => {
@@ -434,6 +459,26 @@ const WorkDetail = () => {
                       onPaid={() => loadWork(id)}
                     />
                   </div>
+
+                  {user && work?.autor?.id === user.id && campaign.status === 'ACTIVE' && (
+                    <div className="border-t pt-4 space-y-2" data-testid="extend-deadline">
+                      <label className="text-sm font-medium flex items-center gap-2">
+                        <Calendar className="w-4 h-4" /> Prolongar prazo (só você vê)
+                      </label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="date"
+                          value={extendDate}
+                          onChange={(e) => setExtendDate(e.target.value)}
+                          data-testid="extend-date-input"
+                        />
+                        <Button variant="outline" onClick={handleExtend} disabled={extending} data-testid="extend-btn">
+                          {extending ? '...' : 'Prolongar'}
+                        </Button>
+                      </div>
+                      <p className="text-xs text-gray-400">A nova data precisa ser posterior ao prazo atual.</p>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="text-center py-6">

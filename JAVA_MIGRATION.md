@@ -180,8 +180,13 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - [ ] 7.1 Open Graph/SEO das páginas públicas — avaliar pré-render vs migração Next.js
 - [ ] 7.2 Domínio próprio (site + api + e-mails `@mecenas.com.br`)
 
+### Regras de ciclo de vida da campanha (feito 2026-07-14)
+- Decisão do Leo (reafirmada): **manter tudo-ou-nada** (não adotar saque durante a campanha — seria incompatível com o estorno e com os termos). O requisito de "saldo sacável a qualquer momento" foi **descartado** por isso.
+- **Encerrada não reabre**: já era garantido por design (transições só ACTIVE→FUNDED/FAILED; nenhum endpoint volta para ACTIVE). Reforçado: prolongar prazo só é permitido em ACTIVE.
+- **Prolongar prazo** (`POST /campaigns/{id}/extend`, autor-only): `extendDeadline` exige campanha ACTIVE + nova data futura e posterior ao prazo atual (não encurta). Controle "Prolongar prazo" no WorkDetail visível só para o autor. 3 testes novos (prolonga; encerrada rejeita; não-autor rejeita) — 16 testes verdes no total.
+
 ### Próximas funcionalidades (ordem sugerida)
-Busca full-text, portar suíte de testes, repasse/split automático aos autores (PIX/Asaas — depende da conta Asaas). Miúdos: CPF no checkout PIX, aviso de estorno na UI, remover react-day-picker, espaçar polling de notificações.
+Bloco 4 (descoberta na home: ordenações + busca full-text), bloco 5 (split/repasse Asaas — repasse SÓ no fechamento FUNDED, nunca durante a campanha), bloco 6 (Sentry, Flyway). Miúdos: CPF no checkout PIX, aviso de estorno na UI, remover react-day-picker, espaçar polling de notificações.
 
 ## Observabilidade / Logs (para sustentação) — feito 2026-07-09
 - **Correlação por requisição**: `RequestLoggingFilter` gera um `requestId` curto (MDC) e loga UMA linha por request ao final: `MÉTODO /rota -> status (Xms) user=email`. TODO log de serviço disparado durante a requisição sai com o mesmo `requestId` — dá pra seguir um fluxo de ponta a ponta grepando `req:<id>`. O e-mail do usuário entra no MDC quando o token JWT é válido (`JwtAuthenticationFilter`).

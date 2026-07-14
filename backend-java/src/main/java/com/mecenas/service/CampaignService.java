@@ -165,6 +165,37 @@ public class CampaignService {
         return Map.of("id", campaign.id, "message", "Campaign created successfully");
     }
 
+    /**
+     * Prolonga o prazo de uma campanha ainda em andamento. Só o autor da obra
+     * pode, só enquanto a campanha está ACTIVE (encerrada não reabre) e a nova
+     * data tem de ser futura e posterior ao prazo atual (não dá para encurtar).
+     */
+    public Map<String, Object> extendDeadline(User user, String campaignId, Instant newDeadline) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));
+        Work work = workRepository.findById(campaign.workId)
+                .orElseThrow(() -> ApiException.notFound("Obra não encontrada"));
+        if (!work.authorId.equals(user.id)) {
+            throw ApiException.forbidden("Esta não é a sua campanha");
+        }
+        if (campaign.status != CampaignStatus.ACTIVE) {
+            throw ApiException.badRequest("Só é possível prolongar uma campanha em andamento");
+        }
+        if (newDeadline == null || !newDeadline.isAfter(Instant.now())) {
+            throw ApiException.badRequest("A nova data precisa estar no futuro");
+        }
+        if (!newDeadline.isAfter(campaign.deadlineAt)) {
+            throw ApiException.badRequest("A nova data precisa ser posterior ao prazo atual");
+        }
+        Instant anterior = campaign.deadlineAt;
+        campaign.deadlineAt = newDeadline;
+        campaignRepository.save(campaign);
+        log.info("Campanha {} teve o prazo prolongado de {} para {} pelo autor {}",
+                campaignId, anterior, newDeadline, user.id);
+        return Map.of("ok", true, "campaign_id", campaignId,
+                "deadline_at", newDeadline.toString());
+    }
+
     public Map<String, Object> createPledgeCheckout(User user, String campaignId, long amountBrl) {
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> ApiException.notFound("Campanha não encontrada"));

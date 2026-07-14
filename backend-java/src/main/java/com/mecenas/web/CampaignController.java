@@ -76,6 +76,17 @@ public class CampaignController {
         return campaignService.forceCloseCampaign(currentUser.required(), campaignId);
     }
 
+    /** Corpo do POST /campaigns/{id}/extend (data ISO-8601, ex.: 2026-12-01T00:00:00Z). */
+    public record ExtendRequest(@jakarta.validation.constraints.NotNull java.time.Instant deadlineAt) {
+    }
+
+    /** Prolonga o prazo da campanha (autor, só enquanto ACTIVE). */
+    @PostMapping("/campaigns/{campaignId}/extend")
+    public Map<String, Object> extendCampaign(@PathVariable String campaignId,
+                                              @Valid @RequestBody ExtendRequest request) {
+        return campaignService.extendDeadline(currentUser.required(), campaignId, request.deadlineAt());
+    }
+
     // ===== Perks =====
 
     /** Corpo do POST /campaigns/{id}/perks. */

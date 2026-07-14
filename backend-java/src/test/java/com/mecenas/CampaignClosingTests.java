@@ -102,4 +102,40 @@ class CampaignClosingTests extends AbstractIntegrationTest {
         assertThat(campaignRepository.findById(c.id)).get()
                 .extracting(x -> x.status).isEqualTo(CampaignStatus.FUNDED);
     }
+
+    @Test
+    void autorProlongaOPrazoDaCampanhaAtiva() {
+        Campaign c = campanha(100_000L, 10_000L); // deadline no passado por padrão do helper
+        User autor = userRepository.findById(
+                workRepository.findById(c.workId).orElseThrow().authorId).orElseThrow();
+        // Truncado a segundos: o round-trip no banco perde a precisão de nanossegundos.
+        Instant novo = Instant.now().plus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+
+        campaignService.extendDeadline(autor, c.id, novo);
+
+        assertThat(campaignRepository.findById(c.id)).get()
+                .extracting(x -> x.deadlineAt).isEqualTo(novo);
+    }
+
+    @Test
+    void campanhaEncerradaNaoPodeSerProlongada() {
+        Campaign c = campanha(100_000L, 120_000L);
+        User autor = userRepository.findById(
+                workRepository.findById(c.workId).orElseThrow().authorId).orElseThrow();
+        campaignService.closeCampaign(c.id); // vira FUNDED
+
+        // "Encerrada não reabre": prolongar uma campanha fora de ACTIVE é rejeitado.
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> campaignService.extendDeadline(autor, c.id, Instant.now().plus(30, ChronoUnit.DAYS)))
+                .isInstanceOf(com.mecenas.common.ApiException.class);
+    }
+
+    @Test
+    void naoAutorNaoProlonga() {
+        Campaign c = campanha(100_000L, 10_000L);
+        User outro = createUser("intruso-" + System.nanoTime() + "@teste.dev", "senha123", Role.AUTHOR);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> campaignService.extendDeadline(outro, c.id, Instant.now().plus(30, ChronoUnit.DAYS)))
+                .isInstanceOf(com.mecenas.common.ApiException.class);
+    }
 }

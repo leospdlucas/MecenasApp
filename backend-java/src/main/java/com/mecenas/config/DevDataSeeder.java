@@ -553,23 +553,14 @@ public class DevDataSeeder implements CommandLineRunner {
     }
 
     /**
-     * Foto de capa temática por categoria (loremflickr entrega fotos reais do
-     * Flickr por palavra-chave). O lock fixa a foto por obra — sem ele, a
-     * imagem mudaria a cada carregamento.
+     * Foto de capa estável por obra via picsum (CDN; mesma foto para o mesmo
+     * seed). O frontend tem plano B (CoverImage) se o serviço cair — lição do
+     * loremflickr, que saiu do ar e quebrou todas as capas.
      */
     private static String coverUrl(String categoria, String titulo) {
-        String tema = switch (categoria) {
-            case "ARTES_VISUAIS" -> "painting,art";
-            case "ARTES_CENICAS" -> "theatre,stage";
-            case "MUSICA" -> "concert,music";
-            case "AUDIOVISUAL" -> "cinema,film";
-            case "LITERATURA" -> "books,library";
-            case "ARTESANATO" -> "handicraft,pottery";
-            case "ARTE_DIGITAL" -> "technology,digital";
-            case "PATRIMONIO" -> "architecture,heritage";
-            default -> "culture,brazil";
-        };
-        int lock = Math.abs(titulo.hashCode()) % 100000;
-        return "https://loremflickr.com/800/450/" + tema + "?lock=" + lock;
+        String semAcento = java.text.Normalizer.normalize(titulo, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        String slug = semAcento.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+        return "https://picsum.photos/seed/" + slug + "/800/450";
     }
 }

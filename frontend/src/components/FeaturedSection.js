@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
+import CoverImage from './CoverImage';
 import { Star, ArrowRight } from 'lucide-react';
 import { featuredAPI } from '../api/mecenas';
 
@@ -65,20 +66,13 @@ const FeaturedSection = () => {
               data-testid="featured-card"
             >
               <div className="h-24 relative overflow-hidden">
-                {work.cover_url ? (
-                  <img
-                    src={work.cover_url}
-                    alt={`Capa de ${work.titulo}`}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-ouro-400 via-verde-500 to-blue-700 flex items-center justify-center">
-                    <span className="text-white text-4xl">
-                      {work.categoria === 'Música' ? '🎵' : work.categoria === 'Literatura' ? '📚' : '🎭'}
-                    </span>
-                  </div>
-                )}
+                <CoverImage
+                  src={work.cover_url}
+                  alt={`Capa de ${work.titulo}`}
+                  categoria={work.categoria}
+                  className="w-full h-full"
+                  iconClassName="text-4xl"
+                />
                 <Badge className="absolute top-2 right-2 bg-amber-500 text-white text-[10px]">
                   Destaque
                 </Badge>

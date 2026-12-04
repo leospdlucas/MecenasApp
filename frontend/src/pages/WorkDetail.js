@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
 import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText, BadgeCheck, ChevronDown } from 'lucide-react';
 import Markdown from '../components/Markdown';
+import CoverImage from '../components/CoverImage';
 import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
 import DemoViewer from '../components/DemoViewer';
@@ -247,17 +248,13 @@ const WorkDetail = () => {
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              {work.cover_url ? (
-                <img
-                  src={work.cover_url}
-                  alt={`Capa de ${work.titulo}`}
-                  className="w-full h-96 object-cover rounded-lg mb-4"
-                />
-              ) : (
-                <div className="w-full h-96 bg-gradient-to-br from-verde-500 to-verde-400 rounded-lg flex items-center justify-center mb-4">
-                  <span className="text-white text-9xl">🎭</span>
-                </div>
-              )}
+              <CoverImage
+                src={work.cover_url}
+                alt={`Capa de ${work.titulo}`}
+                categoria={work.categoria}
+                className="w-full h-96 rounded-lg mb-4"
+                iconClassName="text-9xl"
+              />
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>

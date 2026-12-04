@@ -148,16 +148,16 @@ public class DevDataSeeder implements CommandLineRunner {
         // ARTES_VISUAIS
         seed(ana, "ARTES_VISUAIS", "arte_urbana", "Cores da Quebrada",
                 "Série de murais em empenas cegas da zona leste, pintados com a vizinhança.",
-                "Arte periférica", 1_800_000L, 68, 20, CampaignStatus.ACTIVE);
+                "Arte periférica", 1_800_000L, 68, 80, CampaignStatus.ACTIVE);
         seed(rafael, "ARTES_VISUAIS", "fotografia_artistica", "Retratos do Cais",
                 "Ensaio fotográfico com os trabalhadores do porto e suas histórias de meio século.",
-                "Cultura carioca", 900_000L, 42, 28, CampaignStatus.ACTIVE);
+                "Cultura carioca", 900_000L, 42, 112, CampaignStatus.ACTIVE);
         seed(joao, "ARTES_VISUAIS", "gravura", "Xilogravuras do Agreste",
                 "Coleção de 30 xilogravuras sobre o cotidiano do agreste pernambucano.",
                 "Cultura nordestina", 700_000L, 118, -12, CampaignStatus.FUNDED);
         seed(bia, "ARTES_VISUAIS", "escultura", "Barro e Luz",
                 "Esculturas cerâmicas com iluminação interna, entre o utilitário e o sagrado.",
-                "Arte contemporânea", 1_100_000L, 25, 35, CampaignStatus.ACTIVE);
+                "Arte contemporânea", 1_100_000L, 25, 140, CampaignStatus.ACTIVE);
         seed(luiza, "ARTES_VISUAIS", "ilustracao", "Bichos do Sertão",
                 "Bestiário ilustrado das criaturas do imaginário sertanejo, do Saci à Cabra Cabriola.",
                 "Cultura sertaneja", 600_000L, 90, 4, CampaignStatus.ACTIVE);
@@ -165,13 +165,13 @@ public class DevDataSeeder implements CommandLineRunner {
         // ARTES_CENICAS
         seed(rafael, "ARTES_CENICAS", "teatro", "Auto da Rua Nova",
                 "Montagem de teatro de rua inspirada nos autos populares, com temporada gratuita.",
-                "Teatro de rua", 2_500_000L, 74, 25, CampaignStatus.ACTIVE);
+                "Teatro de rua", 2_500_000L, 74, 100, CampaignStatus.ACTIVE);
         seed(joao, "ARTES_CENICAS", "danca", "Cortejo das Águas",
                 "Espetáculo de dança que leva o maracatu rural para o palco contemporâneo.",
-                "Cultura popular", 1_600_000L, 55, 30, CampaignStatus.ACTIVE);
+                "Cultura popular", 1_600_000L, 55, 120, CampaignStatus.ACTIVE);
         seed(bia, "ARTES_CENICAS", "circo", "Circo de Retalhos",
                 "Circo itinerante que percorre cidades do interior de Minas com lona remendada e casa cheia.",
-                "Cultura mineira", 2_000_000L, 12, 45, CampaignStatus.ACTIVE);
+                "Cultura mineira", 2_000_000L, 12, 180, CampaignStatus.ACTIVE);
         seed(ana, "ARTES_CENICAS", "contacao_historias", "Vozes que Contam",
                 "Circuito de contação de histórias em escolas públicas da periferia de São Paulo.",
                 "Educação cultural", 500_000L, 105, -8, CampaignStatus.FUNDED);
@@ -182,10 +182,10 @@ public class DevDataSeeder implements CommandLineRunner {
         // MUSICA
         seed(joao, "MUSICA", "eletronica", "Cordel Eletrônico",
                 "Álbum que funde a métrica do cordel nordestino com síntese eletrônica.",
-                "Cultura nordestina", 2_000_000L, 38, 33, CampaignStatus.ACTIVE);
+                "Cultura nordestina", 2_000_000L, 38, 132, CampaignStatus.ACTIVE);
         seed(luiza, "MUSICA", "instrumental", "Sinfonia do Sertão",
                 "Suíte instrumental para orquestra de câmara e pífanos, gravada ao vivo em Feira de Santana.",
-                "Arte clássica", 1_500_000L, 62, 18, CampaignStatus.ACTIVE);
+                "Arte clássica", 1_500_000L, 62, 72, CampaignStatus.ACTIVE);
         seed(rafael, "MUSICA", "coral", "Coral das Marés",
                 "Disco do coral formado por mulheres de comunidades pesqueiras da Baía de Guanabara.",
                 "Cultura litorânea", 800_000L, 88, 5, CampaignStatus.ACTIVE);
@@ -194,18 +194,18 @@ public class DevDataSeeder implements CommandLineRunner {
                 "Cultura de rua", 1_200_000L, 122, -15, CampaignStatus.FUNDED);
         seed(bia, "MUSICA", "forro_regional", "Viola de Dez Cordas",
                 "Registro das modas de viola do Vale do Jequitinhonha com os últimos mestres violeiros.",
-                "Cultura sertaneja", 900_000L, 15, 40, CampaignStatus.ACTIVE);
+                "Cultura sertaneja", 900_000L, 15, 160, CampaignStatus.ACTIVE);
 
         // AUDIOVISUAL
         Work vozesDoSertao = seed(luiza, "AUDIOVISUAL", "documentario", "Vozes do Sertão",
                 "Longa documental sobre mestres e mestras da cultura popular do sertão baiano.",
-                "Folclore brasileiro", 4_500_000L, 104, 12, CampaignStatus.ACTIVE);
+                "Folclore brasileiro", 4_500_000L, 104, 48, CampaignStatus.ACTIVE);
         seed(rafael, "AUDIOVISUAL", "curta_metragem", "Maré Viva",
                 "Curta de ficção rodado com elenco de moradores de uma colônia de pescadores.",
                 "Cinema independente", 1_200_000L, 85, 3, CampaignStatus.ACTIVE);
         seed(ana, "AUDIOVISUAL", "webserie", "Beco das Sete Portas",
                 "Websérie de suspense ambientada num cortiço centenário do centro de SP.",
-                "Cultura paulista", 2_200_000L, 47, 22, CampaignStatus.ACTIVE);
+                "Cultura paulista", 2_200_000L, 47, 88, CampaignStatus.ACTIVE);
         seed(joao, "AUDIOVISUAL", "podcast", "Prosa de Feira",
                 "Podcast gravado ao vivo nas feiras do interior, colhendo causos e cantoria.",
                 "Cultura popular", 400_000L, 110, -20, CampaignStatus.FUNDED);
@@ -216,27 +216,27 @@ public class DevDataSeeder implements CommandLineRunner {
         // LITERATURA
         Work sarauNaPraca = seed(ana, "LITERATURA", "poesia", "Sarau na Praça",
                 "Coletânea de poesia periférica com saraus mensais abertos na praça do bairro.",
-                "Arte periférica", 800_000L, 62, 18, CampaignStatus.ACTIVE);
+                "Arte periférica", 800_000L, 62, 72, CampaignStatus.ACTIVE);
         seed(rafael, "LITERATURA", "hq_quadrinhos", "Serrote & Cia.",
                 "Graphic novel de 160 páginas sobre uma família de retirantes no sul do país.",
                 "Arte figurativa", 1_800_000L, 112, -10, CampaignStatus.FUNDED);
         seed(joao, "LITERATURA", "cordel", "Contos da Várzea",
                 "Folhetos de cordel com histórias do rio Capibaribe, ilustrados em xilogravura.",
-                "Cordel", 500_000L, 33, 26, CampaignStatus.ACTIVE);
+                "Cordel", 500_000L, 33, 104, CampaignStatus.ACTIVE);
         seed(bia, "LITERATURA", "literatura_infantil", "A Costureira de Palavras",
                 "Livro infantil sobre uma avó que costura histórias em retalhos de chita.",
-                "Para crianças", 700_000L, 78, 14, CampaignStatus.ACTIVE);
+                "Para crianças", 700_000L, 78, 56, CampaignStatus.ACTIVE);
         seed(luiza, "LITERATURA", "cronica", "Cadernos do Recôncavo",
                 "Crônicas semanais sobre a vida nas cidades do Recôncavo Baiano, agora em livro.",
-                "Cultura popular", 600_000L, 8, 50, CampaignStatus.ACTIVE);
+                "Cultura popular", 600_000L, 8, 200, CampaignStatus.ACTIVE);
 
         // ARTESANATO
         seed(bia, "ARTESANATO", "ceramica", "Barro que Canta",
                 "Coleção de peças sonoras em cerâmica — assobios, ocarinas e moringas do Jequitinhonha.",
-                "Arte popular brasileira", 650_000L, 15, 40, CampaignStatus.ACTIVE);
+                "Arte popular brasileira", 650_000L, 15, 160, CampaignStatus.ACTIVE);
         seed(bia, "ARTESANATO", "textil", "Fios da Terra",
                 "Tecelagem manual com tintura natural de plantas do cerrado mineiro.",
-                "Arte sustentável", 850_000L, 52, 24, CampaignStatus.ACTIVE);
+                "Arte sustentável", 850_000L, 52, 96, CampaignStatus.ACTIVE);
         seed(luiza, "ARTESANATO", "bordado", "Rendas do Litoral",
                 "Renda de bilro das rendeiras de Saubara: coleção nova e oficinas para meninas da vila.",
                 "Cultura litorânea", 550_000L, 95, 6, CampaignStatus.ACTIVE);
@@ -245,21 +245,21 @@ public class DevDataSeeder implements CommandLineRunner {
                 "Cultura popular", 480_000L, 101, -18, CampaignStatus.FUNDED);
         seed(joao, "ARTESANATO", "couro", "Couro & Cantiga",
                 "Gibões, chapéus e alforjes de couro trançado feitos por vaqueiros do sertão do Pajeú.",
-                "Cultura sertaneja", 750_000L, 20, 38, CampaignStatus.ACTIVE);
+                "Cultura sertaneja", 750_000L, 20, 152, CampaignStatus.ACTIVE);
 
         // ARTE_DIGITAL
         Work sertaoPixelado = seed(rafael, "ARTE_DIGITAL", "game_art", "Sertão Pixelado",
                 "Jogo indie de plataforma inspirado na literatura de cordel e na arte de Ariano Suassuna.",
-                "Cultura digital", 3_500_000L, 66, 27, CampaignStatus.ACTIVE);
+                "Cultura digital", 3_500_000L, 66, 108, CampaignStatus.ACTIVE);
         seed(ana, "ARTE_DIGITAL", "arte_generativa", "Floresta Generativa",
                 "Instalação de arte generativa que cresce uma floresta virtual com dados de reflorestamento reais.",
-                "Arte ambiental", 2_800_000L, 30, 32, CampaignStatus.ACTIVE);
+                "Arte ambiental", 2_800_000L, 30, 128, CampaignStatus.ACTIVE);
         seed(rafael, "ARTE_DIGITAL", "realidade_virtual", "Carnaval em RV",
                 "Experiência imersiva do desfile por dentro da bateria — meta não atingida, apoios estornados.",
                 "Arte experimental", 5_000_000L, 45, -7, CampaignStatus.FAILED);
         seed(ana, "ARTE_DIGITAL", "motion_design", "Cartas Animadas",
                 "Série de cartas animadas que dão vida a correspondências históricas brasileiras.",
-                "Arte moderna", 1_000_000L, 110, 9, CampaignStatus.ACTIVE);
+                "Arte moderna", 1_000_000L, 110, 36, CampaignStatus.ACTIVE);
         seed(luiza, "ARTE_DIGITAL", "arte_interativa", "Museu de Bolso",
                 "Aplicativo que transforma o celular em museu de cultura popular com acervo colaborativo.",
                 "Cultura colaborativa", 2_400_000L, 108, -14, CampaignStatus.FUNDED);
@@ -267,19 +267,19 @@ public class DevDataSeeder implements CommandLineRunner {
         // PATRIMONIO
         seed(rafael, "PATRIMONIO", "restauro_artistico", "Casarão da Estação",
                 "Restauro dos painéis internos do casarão ferroviário de 1912, futuro centro cultural.",
-                "Preservação", 5_000_000L, 58, 42, CampaignStatus.ACTIVE);
+                "Preservação", 5_000_000L, 58, 168, CampaignStatus.ACTIVE);
         seed(bia, "PATRIMONIO", "memoria_oral", "Memória das Benzedeiras",
                 "Registro em vídeo e livro dos saberes das benzedeiras do Vale do Jequitinhonha.",
                 "Cultura mineira", 1_300_000L, 82, 7, CampaignStatus.ACTIVE);
         seed(joao, "PATRIMONIO", "acervo_digital", "Acervo do Rádio Velho",
                 "Digitalização das fitas da rádio comunitária que gravou 40 anos de cantoria de viola.",
-                "Memória", 1_700_000L, 18, 48, CampaignStatus.ACTIVE);
+                "Memória", 1_700_000L, 18, 192, CampaignStatus.ACTIVE);
         seed(luiza, "PATRIMONIO", "cultura_regional", "Rota dos Quilombos",
                 "Mapeamento cultural e roteiro turístico comunitário de sete quilombos do Recôncavo.",
                 "Cultura quilombola", 2_600_000L, 115, -22, CampaignStatus.FUNDED);
         seed(ana, "PATRIMONIO", "preservacao_historica", "Ladrilhos de Ontem",
                 "Inventário fotográfico e restauro de fachadas azulejadas do centro histórico de Santos.",
-                "Preservação", 1_400_000L, 40, 36, CampaignStatus.ACTIVE);
+                "Preservação", 1_400_000L, 40, 144, CampaignStatus.ACTIVE);
 
         // ----- Destaques da home (curadoria), com vídeo-pitch e descrição rica -----
         destaque(vozesDoSertao, admin, "Três anos de pesquisa em 12 comunidades", 1);
@@ -353,7 +353,7 @@ public class DevDataSeeder implements CommandLineRunner {
      */
     private Work seed(User autor, String categoria, String sub, String titulo, String desc,
                       String tag, long metaBrl, int pct, int deadlineDays, CampaignStatus status) {
-        int idadeDias = Math.max(deadlineDays < 0 ? 30 - deadlineDays : 60 - deadlineDays, 5);
+        int idadeDias = Math.max(deadlineDays < 0 ? 30 - deadlineDays : 60 - deadlineDays, 20);
 
         Work w = new Work();
         w.authorId = autor.id;

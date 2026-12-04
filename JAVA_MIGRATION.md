@@ -174,8 +174,8 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - [ ] 5.3 Split na cobrança PIX + repasse no fechamento FUNDED
 
 **6. Robustez**
-- [ ] 6.1 Sentry (free) no frontend e backend — erro de usuário vira alerta
-- [ ] 6.2 Flyway com baseline do schema atual (aposentar `ddl-auto=update` em prod)
+- [x] 6.1 Sentry (feito 2026-12-04, **inerte até o Leo criar a conta**): backend `sentry-spring-boot-starter-jakarta` 8.67 + logback — todo log ERROR vira alerta, tag `requestId`, sem PII; frontend `@sentry/react` 11.23 ligado por `REACT_APP_SENTRY_DSN`. Junto: `AppErrorBoundary` — erro de renderização mostra "Algo deu errado / Recarregar" em vez de tela branca (funciona mesmo sem Sentry). **Pendente (Leo)**: criar projeto grátis no sentry.io e setar `SENTRY_DSN` (Render) e `REACT_APP_SENTRY_DSN` (Vercel).
+- [x] 6.2 Flyway (feito 2026-12-04): `db/migration/V1__esquema_base.sql` = esquema que o Hibernate gera (pg_dump schema-only, 31 tabelas). `baseline-on-migrate` + `baseline-version=1`: banco vazio roda a V1; banco existente sem histórico (produção) é marcado como V1 sem executar. `ddl-auto` passa a **validate** (padrão e render.yaml). Testes H2 com Flyway desligado. Verificado: banco novo (V1 aplicada + seed) e cópia exata do esquema de produção (baseline + validate ok). **Regra a partir de agora**: mudou entidade → criar `V2__descricao.sql` junto (o validate derruba o boot se esquecer).
 
 **7. Alcance** (decisões maiores)
 - [ ] 7.1 Open Graph/SEO das páginas públicas — avaliar pré-render vs migração Next.js

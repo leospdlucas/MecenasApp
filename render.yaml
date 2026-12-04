@@ -28,4 +28,4 @@ services:
       - key: SEED_ENABLED
         value: "true"
       - key: DDL_AUTO
-        value: update
+        value: validate

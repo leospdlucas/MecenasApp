@@ -26,7 +26,8 @@ export const worksAPI = {
 };
 
 export const campaignsAPI = {
-  list: (status) => api.get('/campaigns', { params: { status } }),
+  // filtros opcionais: { q, categoria, sort } (sort: popular | ending_soon | almost_funded | newest | relevance)
+  list: (status, filters = {}) => api.get('/campaigns', { params: { status, ...filters } }),
   getById: (id) => api.get(`/campaigns/${id}`),
   create: (data) => api.post('/campaigns', data),
   createCheckout: (id, amountBrl) => api.post(`/campaigns/${id}/pledges/checkout`, { amountBrl }),

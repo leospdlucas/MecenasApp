@@ -3,6 +3,8 @@ package com.mecenas.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mecenas.common.ApiException;
+import com.mecenas.common.TextSearch;
+import com.mecenas.domain.Categories;
 import com.mecenas.domain.Campaign;
 import com.mecenas.domain.CampaignStatus;
 import com.mecenas.domain.PerkTier;
@@ -94,10 +96,20 @@ public class CampaignService {
 
     /** Lista campanhas com a obra embutida (busca em lote, corrige o N+1 do Python). */
     public List<Map<String, Object>> listCampaigns(String status) {
+        return listCampaigns(status, null, null, null);
+    }
+
+    /**
+     * Vitrine de campanhas: filtro por status/categoria, busca textual (ignora
+     * acento; título, tags, autor, categoria e descrição) e ordenação.
+     * Ordenações: popular (padrão), relevance (padrão com busca), ending_soon,
+     * almost_funded, newest.
+     */
+    public List<Map<String, Object>> listCampaigns(String status, String q, String categoria, String sort) {
         CampaignStatus filter = CampaignStatus.ACTIVE;
-        if (status != null) {
+        if (status != null && !status.isBlank()) {
             try {
-                filter = CampaignStatus.valueOf(status);
+                filter = CampaignStatus.valueOf(status.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 return List.of();
             }
@@ -107,6 +119,9 @@ public class CampaignService {
         Set<String> workIds = campaigns.stream().map(c -> c.workId).collect(Collectors.toSet());
         Map<String, Work> worksById = workRepository.findAllById(workIds).stream()
                 .collect(Collectors.toMap(w -> w.id, Function.identity()));
+        Map<String, User> authorsById = userRepository.findAllById(worksById.values().stream()
+                        .map(w -> w.authorId).filter(java.util.Objects::nonNull).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(u -> u.id, Function.identity()));
 
         // Apoiadores por campanha em uma query só (evita N+1 na listagem).
         Set<String> campaignIds = campaigns.stream().map(c -> c.id).collect(Collectors.toSet());
@@ -117,17 +132,62 @@ public class CampaignService {
             }
         }
 
-        List<Map<String, Object>> result = new ArrayList<>();
+        String cat = categoria == null || categoria.isBlank() ? null : categoria.toUpperCase(Locale.ROOT);
+        List<String> tokens = TextSearch.tokens(q);
+        String normalizedQuery = TextSearch.normalize(q);
+
+        record Item(Campaign c, Work w, User author, long backers, int score) {
+        }
+        List<Item> items = new ArrayList<>();
         for (Campaign campaign : campaigns) {
-            Map<String, Object> doc = toMap(campaign);
             Work work = worksById.get(campaign.workId);
-            if (work != null) {
-                doc.put("work", toMap(work));
+            if (work == null || (cat != null && !cat.equals(work.categoria))) {
+                continue;
             }
-            doc.put("backers_count", backersByCampaign.getOrDefault(campaign.id, 0L));
+            User author = authorsById.get(work.authorId);
+            int score = 0;
+            if (!tokens.isEmpty()) {
+                score = WorkSearch.score(work, author, tokens, normalizedQuery);
+                if (score == 0) {
+                    continue;
+                }
+            }
+            items.add(new Item(campaign, work, author, backersByCampaign.getOrDefault(campaign.id, 0L), score));
+        }
+
+        String order = sort == null || sort.isBlank() ? (tokens.isEmpty() ? "popular" : "relevance") : sort;
+        Comparator<Item> byPopular = Comparator.comparingLong((Item i) -> -i.backers())
+                .thenComparingLong(i -> -i.c().raisedBrl);
+        Comparator<Item> comparator = switch (order) {
+            case "relevance" -> Comparator.comparingInt((Item i) -> -i.score()).thenComparing(byPopular);
+            case "ending_soon" -> Comparator.comparing((Item i) ->
+                    i.c().deadlineAt == null ? java.time.Instant.MAX : i.c().deadlineAt);
+            // Mais perto da meta primeiro; as que já bateram vão para o fim.
+            case "almost_funded" -> Comparator.comparing((Item i) -> progress(i.c()) >= 1.0)
+                    .thenComparingDouble(i -> -progress(i.c()));
+            case "newest" -> Comparator.comparing((Item i) ->
+                    i.c().createdAt == null ? java.time.Instant.EPOCH : i.c().createdAt, Comparator.reverseOrder());
+            default -> byPopular;
+        };
+        items.sort(comparator);
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Item i : items) {
+            Map<String, Object> doc = toMap(i.c());
+            Map<String, Object> workDoc = toMap(i.w());
+            if (i.author() != null) {
+                workDoc.put("author", Map.of("id", i.author().id,
+                        "name", i.author().name == null ? "" : i.author().name));
+            }
+            doc.put("work", workDoc);
+            doc.put("backers_count", i.backers());
             result.add(doc);
         }
         return result;
+    }
+
+    private static double progress(Campaign c) {
+        return c.metaBrl > 0 ? (double) c.raisedBrl / c.metaBrl : 0;
     }
 
     public Map<String, Object> getCampaign(String campaignId) {
@@ -147,10 +207,13 @@ public class CampaignService {
         if (!work.authorId.equals(user.id)) {
             throw ApiException.forbidden("Esta não é a sua obra");
         }
-        if (!campaignRepository.findByWorkId(workId).isEmpty()) {
-            throw ApiException.badRequest("Já existe uma campanha para esta obra");
+        // Uma campanha em andamento por obra. Encerrada (FUNDED/FAILED) não reabre:
+        // o artista abre uma nova campanha para a mesma obra.
+        boolean emAndamento = campaignRepository.findByWorkId(workId).stream()
+                .anyMatch(c -> c.status == CampaignStatus.ACTIVE || c.status == CampaignStatus.DRAFT);
+        if (emAndamento) {
+            throw ApiException.badRequest("Esta obra já tem uma campanha em andamento");
         }
-        // Uma campanha por obra, e só o autor da obra pode abri-la.
         Campaign campaign = new Campaign();
         campaign.workId = workId;
         campaign.metaBrl = metaBrl;

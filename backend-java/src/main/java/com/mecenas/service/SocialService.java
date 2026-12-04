@@ -6,6 +6,7 @@ import com.mecenas.common.OffsetPageRequest;
 import com.mecenas.domain.Achievements;
 import com.mecenas.domain.Achievements.Achievement;
 import com.mecenas.domain.Campaign;
+import com.mecenas.domain.Campaigns;
 import com.mecenas.domain.CampaignStatus;
 import com.mecenas.domain.Categories;
 import com.mecenas.domain.ChatMessage;
@@ -513,11 +514,14 @@ public class SocialService {
                 live.id, user.id, workId, platform, scheduledAt);
 
         if (workId != null && !workId.isBlank()) {
-            campaignRepository.findByWorkId(workId).stream().findFirst().ifPresent(campaign -> {
+            // Avisa os apoiadores de todas as campanhas da obra (inclusive as já encerradas).
+            {
                 Set<String> supporterIds = new LinkedHashSet<>();
-                for (Pledge pledge : pledgeRepository
-                        .findByCampaignIdAndStatus(campaign.id, "PAID")) {
-                    supporterIds.add(pledge.userId);
+                for (Campaign campaign : campaignRepository.findByWorkId(workId)) {
+                    for (Pledge pledge : pledgeRepository
+                            .findByCampaignIdAndStatus(campaign.id, "PAID")) {
+                        supporterIds.add(pledge.userId);
+                    }
                 }
                 for (String supporterId : supporterIds) {
                     notificationService.createNotification(supporterId, "live_scheduled",
@@ -525,7 +529,7 @@ public class SocialService {
                             user.email + " agendou uma live para " + scheduledAt,
                             "/lives/" + live.id, null);
                 }
-            });
+            }
         }
         return Map.of("id", live.id, "message", "Live created", "link", link);
     }

@@ -2,6 +2,7 @@ package com.mecenas.service;
 
 import com.mecenas.common.ApiException;
 import com.mecenas.domain.Campaign;
+import com.mecenas.domain.Campaigns;
 import com.mecenas.domain.CampaignStatus;
 import com.mecenas.domain.Categories;
 import com.mecenas.domain.Pledge;
@@ -250,8 +251,7 @@ public class AuthorMetricsService {
     public Map<String, Object> getWorkMetrics(String workId) {
         workRepository.findById(workId)
                 .orElseThrow(() -> ApiException.notFound("Obra não encontrada"));
-        Campaign campaign = campaignRepository.findByWorkId(workId).stream()
-                .findFirst().orElse(null);
+        Campaign campaign = Campaigns.current(campaignRepository.findByWorkId(workId)).orElse(null);
         if (campaign == null) {
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("work_id", workId);
@@ -293,8 +293,11 @@ public class AuthorMetricsService {
         List<Campaign> campaigns = workIds.isEmpty() ? List.of()
                 : campaignRepository.findByWorkIdIn(workIds);
 
-        long totalRaised = campaigns.stream().mapToLong(c -> c.raisedBrl).sum();
-        long totalGoal = campaigns.stream().mapToLong(c -> c.metaBrl).sum();
+        // Campanhas FAILED foram estornadas: fora do arrecadado e da meta agregada.
+        long totalRaised = campaigns.stream().filter(c -> c.status != CampaignStatus.FAILED)
+                .mapToLong(c -> c.raisedBrl).sum();
+        long totalGoal = campaigns.stream().filter(c -> c.status != CampaignStatus.FAILED)
+                .mapToLong(c -> c.metaBrl).sum();
         long activeCampaigns = campaigns.stream()
                 .filter(c -> c.status == CampaignStatus.ACTIVE).count();
         long completedCampaigns = campaigns.stream()

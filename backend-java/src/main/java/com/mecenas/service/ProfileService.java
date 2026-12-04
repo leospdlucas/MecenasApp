@@ -235,6 +235,8 @@ public class ProfileService {
                 .map(w -> String.valueOf(w.get("id"))).toList();
         long totalRaised = workIds.isEmpty() ? 0
                 : campaignRepository.findByWorkIdIn(workIds).stream()
+                        // campanha FAILED foi estornada: não conta como arrecadado
+                        .filter(c -> c.status != CampaignStatus.FAILED)
                         .mapToLong(c -> c.raisedBrl).sum();
         long activePatrons = sponsorshipRepository
                 .countByAuthorIdAndStatus(userId, SponsorshipStatus.ACTIVE);

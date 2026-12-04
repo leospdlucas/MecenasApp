@@ -30,8 +30,11 @@ public class CampaignController {
 
     @GetMapping("/campaigns")
     public List<Map<String, Object>> listCampaigns(
-            @RequestParam(value = "status", required = false) String status) {
-        return campaignService.listCampaigns(status);
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "categoria", required = false) String categoria,
+            @RequestParam(value = "sort", required = false) String sort) {
+        return campaignService.listCampaigns(status, q, categoria, sort);
     }
 
     @GetMapping("/campaigns/{campaignId}")

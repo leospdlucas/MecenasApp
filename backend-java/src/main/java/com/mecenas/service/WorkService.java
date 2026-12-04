@@ -3,6 +3,7 @@ package com.mecenas.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mecenas.common.ApiException;
 import com.mecenas.domain.Campaign;
+import com.mecenas.domain.Campaigns;
 import com.mecenas.domain.CampaignStatus;
 import com.mecenas.domain.Categories;
 import com.mecenas.domain.Comment;
@@ -174,7 +175,7 @@ public class WorkService {
             authorMap.put("kyc_verified", "approved".equals(author.kycStatus));
             doc.put("author", authorMap);
         });
-        campaignRepository.findByWorkId(workId).stream().findFirst()
+        Campaigns.current(campaignRepository.findByWorkId(workId))
                 .ifPresent(campaign -> doc.put("campaign_id", campaign.id));
         return doc;
     }

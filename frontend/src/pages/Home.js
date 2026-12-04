@@ -3,111 +3,83 @@ import CampaignCard from '../components/CampaignCard';
 import FeaturedSection from '../components/FeaturedSection';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Search, Filter, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
+import { Search, Sparkles } from 'lucide-react';
 import { campaignsAPI } from '../api/mecenas';
+import { CATEGORIES } from '../lib/categories';
 
-// Mock data - em produção, viria da API
-const mockCampaigns = [
-  {
-    id: 1,
-    work: {
-      id: 1,
-      titulo: 'Romance das Estações',
-      categoria: 'Literatura',
-      descricao: 'Uma história sobre mudanças, perdas e novos começos que atravessa as quatro estações do ano.',
-      autor: 'Maria Silva',
-    },
-    campaign: {
-      metaBrl: 20000000,
-      minPledgeBrl: 50000,
-      deadlineAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-  },
-  {
-    id: 2,
-    work: {
-      id: 2,
-      titulo: 'Sinfonias do Sertão',
-      categoria: 'Música',
-      descricao: 'Álbum que une ritmos regionais brasileiros com elementos de música clássica contemporânea.',
-      autor: 'João Pereira',
-    },
-    campaign: {
-      metaBrl: 15000000,
-      minPledgeBrl: 30000,
-      deadlineAt: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-  },
-  {
-    id: 3,
-    work: {
-      id: 3,
-      titulo: 'Memórias Visuais',
-      categoria: 'Fotografia',
-      descricao: 'Exposição fotográfica que documenta a vida cotidiana em pequenas cidades do interior.',
-      autor: 'Ana Costa',
-    },
-    campaign: {
-      metaBrl: 10000000,
-      minPledgeBrl: 25000,
-      deadlineAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-  },
+const SORTS = [
+  { id: 'popular', label: 'Mais apoiadas' },
+  { id: 'ending_soon', label: 'Terminando em breve' },
+  { id: 'almost_funded', label: 'Quase na meta' },
+  { id: 'newest', label: 'Novas' },
 ];
 
 const Home = () => {
   const [campaigns, setCampaigns] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [query, setQuery] = useState(''); // termo "assentado" (300ms após parar de digitar)
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sort, setSort] = useState(null); // null = automático (relevância com busca, senão mais apoiadas)
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    // Carregar campanhas reais da API
-    const loadCampaigns = async () => {
-      try {
-        const response = await campaignsAPI.list('ACTIVE');
-        const campaignData = response.data || [];
-        
-        // Transformar dados da API para o formato esperado
-        const formattedCampaigns = campaignData.map(campaign => ({
+    const t = setTimeout(() => setQuery(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    if (!query && sort === 'relevance') setSort(null);
+  }, [query, sort]);
+
+  // Ordenação de fato aplicada — é também a que aparece selecionada.
+  const effectiveSort = sort || (query ? 'relevance' : 'popular');
+  const sortOptions = query ? [{ id: 'relevance', label: 'Relevância' }, ...SORTS] : SORTS;
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(false);
+    campaignsAPI
+      .list('ACTIVE', {
+        q: query || undefined,
+        categoria: selectedCategory === 'all' ? undefined : selectedCategory,
+        sort: effectiveSort,
+      })
+      .then((response) => {
+        if (cancelled) return;
+        setCampaigns((response.data || []).map((campaign) => ({
           id: campaign.id,
           work: {
             id: campaign.work_id,
             titulo: campaign.work?.titulo || 'Obra',
-            categoria: campaign.work?.categoria || 'Geral',
+            categoria: campaign.work?.categoria || '',
             descricao: campaign.work?.descricao || '',
             cover_url: campaign.work?.cover_url,
-            autor: campaign.work?.author?.name || 'Autor',
+            autor: campaign.work?.author?.name || '',
           },
           campaign: {
             meta_brl: campaign.meta_brl,
             min_pledge_brl: campaign.min_pledge_brl,
             raised_brl: campaign.raised_brl || 0,
             deadline_at: campaign.deadline_at,
+            backers_count: campaign.backers_count || 0,
           },
-        }));
-        
-        setCampaigns(formattedCampaigns.length > 0 ? formattedCampaigns : mockCampaigns);
-      } catch (error) {
-        console.error('Erro ao carregar campanhas:', error);
-        // Fallback para mock data
-        setCampaigns(mockCampaigns);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadCampaigns();
-  }, []);
+        })));
+      })
+      .catch((err) => {
+        console.error('Erro ao carregar campanhas:', err);
+        if (!cancelled) {
+          setCampaigns([]);
+          setError(true);
+        }
+      })
+      .finally(() => !cancelled && setLoading(false));
+    return () => { cancelled = true; };
+  }, [query, selectedCategory, effectiveSort, reloadKey]);
 
-  const filteredCampaigns = campaigns.filter((item) => {
-    const matchesSearch = item.work.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.work.descricao.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || item.work.categoria === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const categories = ['all', ...new Set(campaigns.map((item) => item.work.categoria))];
+  const filtering = query || selectedCategory !== 'all';
 
   return (
     <div className="space-y-8">
@@ -130,53 +102,93 @@ const Home = () => {
       {/* Featured Projects */}
       <FeaturedSection />
 
-      {/* Search and Filter */}
-      <div className="flex flex-col md:flex-row gap-4" data-testid="search-filter-section">
-        <div className="flex-1 relative">
+      {/* Busca, categorias e ordenação */}
+      <div className="space-y-3" data-testid="search-filter-section">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           <Input
-            type="text"
-            placeholder="Buscar projetos..."
+            type="search"
+            placeholder="Buscar por obra, artista, cidade, tema..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
             data-testid="search-input"
           />
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-2">
-          {categories.map((category) => (
+        <div className="flex gap-2 overflow-x-auto pb-1" data-testid="category-filters">
+          <Button
+            size="sm"
+            variant={selectedCategory === 'all' ? 'default' : 'outline'}
+            onClick={() => setSelectedCategory('all')}
+            className="whitespace-nowrap"
+          >
+            Todas
+          </Button>
+          {CATEGORIES.map((c) => (
             <Button
-              key={category}
-              variant={selectedCategory === category ? 'default' : 'outline'}
-              onClick={() => setSelectedCategory(category)}
+              key={c.id}
+              size="sm"
+              variant={selectedCategory === c.id ? 'default' : 'outline'}
+              onClick={() => setSelectedCategory(c.id)}
               className="whitespace-nowrap"
             >
-              {category === 'all' ? 'Todos' : category}
+              <span className="mr-1" aria-hidden="true">{c.icon}</span>{c.label}
             </Button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="sort-options">
+          <span className="text-gray-500 dark:text-gray-400">Ordenar:</span>
+          {sortOptions.map((o) => (
+            <button
+              key={o.id}
+              onClick={() => setSort(o.id)}
+              className={`px-3 py-1 rounded-full border transition-colors ${
+                effectiveSort === o.id
+                  ? 'bg-verde-700 text-white border-verde-700'
+                  : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-verde-500'
+              }`}
+              aria-pressed={effectiveSort === o.id}
+            >
+              {o.label}
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Campaigns Grid */}
+      {/* Campanhas */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-96 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-lg"></div>
           ))}
         </div>
-      ) : filteredCampaigns.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="campaigns-grid">
-          {filteredCampaigns.map((item) => (
-            <CampaignCard
-              key={item.id}
-              work={item.work || {}}
-              campaign={item.campaign || {}}
-            />
-          ))}
+      ) : error ? (
+        <div className="text-center py-12 space-y-3">
+          <p className="text-gray-600 dark:text-gray-300 text-lg">Não foi possível carregar as campanhas agora.</p>
+          <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)}>Tentar novamente</Button>
         </div>
+      ) : campaigns.length > 0 ? (
+        <>
+          <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="results-count">
+            {campaigns.length} {campaigns.length === 1 ? 'campanha' : 'campanhas'}
+            {filtering ? ' encontradas' : ' ativas'}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="campaigns-grid">
+            {campaigns.map((item) => (
+              <CampaignCard key={item.id} work={item.work} campaign={item.campaign} />
+            ))}
+          </div>
+        </>
       ) : (
-        <div className="text-center py-12">
-          <p className="text-gray-500 dark:text-gray-400 text-lg">Nenhum projeto encontrado.</p>
+        <div className="text-center py-12 space-y-3" data-testid="empty-state">
+          <p className="text-gray-500 dark:text-gray-400 text-lg">
+            {filtering ? 'Nenhuma campanha encontrada com esses filtros.' : 'Nenhuma campanha ativa no momento.'}
+          </p>
+          {filtering && (
+            <Button variant="outline" onClick={() => { setSearchTerm(''); setSelectedCategory('all'); }}>
+              Limpar filtros
+            </Button>
+          )}
         </div>
       )}
 

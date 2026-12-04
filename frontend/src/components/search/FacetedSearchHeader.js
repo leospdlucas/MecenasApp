@@ -28,6 +28,7 @@ export const FacetedSearchHeader = ({
           className="px-3 py-2 border rounded-md text-sm"
           data-testid="sort-select"
         >
+          <option value="">Relevância</option>
           <option value="recent">Mais recentes</option>
           <option value="popular">Mais financiados</option>
           <option value="ending_soon">Terminando em breve</option>

@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/badge';
 import { Calendar, Target, Users, Heart, Share2, ArrowLeft, FileText, BadgeCheck, ChevronDown } from 'lucide-react';
 import Markdown from '../components/Markdown';
 import CoverImage from '../components/CoverImage';
+import { categoryLabel } from '../lib/categories';
 import { toast } from 'sonner';
 import { campaignsAPI, worksAPI } from '../api/mecenas';
 import DemoViewer from '../components/DemoViewer';
@@ -259,7 +260,7 @@ const WorkDetail = () => {
                 <div>
                   <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>
                   <div className="flex items-center flex-wrap gap-3 mb-4">
-                    <Badge variant="secondary">{work.categoria}</Badge>
+                    <Badge variant="secondary">{categoryLabel(work.categoria)}</Badge>
                     <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-300">
                       <Avatar className="w-6 h-6">
                         <AvatarFallback className="text-xs">MS</AvatarFallback>

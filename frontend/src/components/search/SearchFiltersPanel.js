@@ -6,6 +6,7 @@ import { Label } from '../ui/label';
 import { X, Clock, TrendingUp, DollarSign, ArrowUpDown } from 'lucide-react';
 
 const SORT_OPTIONS = [
+  { value: '', label: 'Relevância', icon: TrendingUp },
   { value: 'recent', label: 'Mais Recentes', icon: Clock },
   { value: 'popular', label: 'Mais Populares', icon: TrendingUp },
   { value: 'ending_soon', label: 'Terminando Logo', icon: Clock },

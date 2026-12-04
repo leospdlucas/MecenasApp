@@ -164,8 +164,9 @@ Provedor escolhido pelo Leo: **Asaas** (repasse/split nativo, ideal p/ crowdfund
 - [x] 3.2 GitHub Actions (`.github/workflows/ci.yml`): job backend (`mvnw test`, JDK 21) + job frontend (`yarn build`, Node 20) a cada push/PR na main. `CI=false` no build p/ warnings do CRA não falharem.
 
 **4. Descoberta na home**
-- [ ] 4.1 Ordenações: terminando em breve / quase na meta / mais apoiadas / novas
-- [ ] 4.2 Navegação por categoria decente + busca full-text (Postgres tsvector, português)
+- [x] 4.1 Ordenações no servidor (`GET /campaigns?sort=`): popular (padrão), ending_soon, almost_funded, newest, relevance (padrão com busca) — feito 2026-12-04
+- [x] 4.2 Categorias com rótulo/ícone (frontend `lib/categories.js`) + busca sem acento, multi-campo e ranqueada (`TextSearch` + `WorkSearch`: título 5, tags/artista 3, categoria/subcategoria 2, descrição 1; E lógico; plural simples) na home (`/campaigns?q=&categoria=`) e em `/search`/`/explore`. Escolha consciente: busca em Java (portátil p/ H2 nos testes) em vez de tsvector — migrar p/ tsvector+GIN se o catálogo passar de ~10 mil obras. — feito 2026-12-04
+- [x] 4.3 Correções junto: home não mostra mais campanhas falsas quando a API falha (estado de erro + tentar novamente); **nova campanha p/ a mesma obra após encerramento** (bloqueia só se houver ACTIVE/DRAFT) com "campanha atual" (`Campaigns.current`) nas telas; totais de arrecadado ignoram campanhas FAILED (estornadas); capas com plano B (`CoverImage`) após o loremflickr cair. Revisão multi-agente: 8 achados confirmados, todos corrigidos. 26 testes.
 
 **5. Split/repasse automático ao criador via Asaas** (⚠️ depende da conta Asaas do Leo)
 - [ ] 5.1 Conta sandbox + `ASAAS_API_KEY`/`ASAAS_WEBHOOK_TOKEN` (Leo)

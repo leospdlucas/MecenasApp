@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
+import { categoryIcon } from '../lib/categories';
 
-const ICONS = {
-  ARTES_VISUAIS: '🎨', ARTES_CENICAS: '🎭', MUSICA: '🎵', AUDIOVISUAL: '🎬',
-  LITERATURA: '📚', ARTESANATO: '🏺', ARTE_DIGITAL: '💻', PATRIMONIO: '🏛️',
-};
 
 /**
  * Capa da obra com plano B: sem URL ou se a imagem falhar ao carregar
@@ -16,7 +13,7 @@ const CoverImage = ({ src, alt, categoria, className = '', iconClassName = 'text
   if (!src || failed) {
     return (
       <div className={`bg-gradient-to-br from-verde-600 to-verde-400 flex items-center justify-center ${className}`}>
-        <span className={`text-white ${iconClassName}`} aria-hidden="true">{ICONS[categoria] || '🎭'}</span>
+        <span className={`text-white ${iconClassName}`} aria-hidden="true">{categoryIcon(categoria)}</span>
       </div>
     );
   }

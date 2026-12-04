@@ -24,7 +24,7 @@ const FacetedSearchPage = () => {
   const [selectedFaixaMeta, setSelectedFaixaMeta] = useState(searchParams.get('faixa_meta') || '');
   const [selectedFaixaProgresso, setSelectedFaixaProgresso] = useState(searchParams.get('faixa_progresso') || '');
   const [selectedPrazo, setSelectedPrazo] = useState(searchParams.get('prazo') || '');
-  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'recent');
+  const [sortBy, setSortBy] = useState(searchParams.get('sort') || '');
 
   const [openSections, setOpenSections] = useState({
     categorias: true,
@@ -50,7 +50,7 @@ const FacetedSearchPage = () => {
       if (selectedFaixaMeta) params.set('faixa_meta', selectedFaixaMeta);
       if (selectedFaixaProgresso) params.set('faixa_progresso', selectedFaixaProgresso);
       if (selectedPrazo) params.set('prazo', selectedPrazo);
-      params.set('sort', sortBy);
+      if (sortBy) params.set('sort', sortBy);
       params.set('limit', '50');
 
       const response = await api.get(`/search/faceted?${params.toString()}`);

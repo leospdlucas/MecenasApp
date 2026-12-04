@@ -30,7 +30,7 @@ public class SearchController {
             @RequestParam(name = "min_goal", required = false) Integer minGoal,
             @RequestParam(name = "max_goal", required = false) Integer maxGoal,
             @RequestParam(name = "deadline_within_days", required = false) Integer deadlineWithinDays,
-            @RequestParam(defaultValue = "recent") String sort,
+            @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(defaultValue = "0") int skip,
             @RequestParam(defaultValue = "20") int limit) {
         return searchService.searchWorks(q, categoria, subcategoria, status, hasCampaign,
@@ -60,7 +60,7 @@ public class SearchController {
             @RequestParam(name = "faixa_progresso", required = false) String faixaProgresso,
             @RequestParam(required = false) String prazo,
             @RequestParam(name = "has_campaign", defaultValue = "true") boolean hasCampaign,
-            @RequestParam(defaultValue = "recent") String sort,
+            @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(defaultValue = "0") int skip,
             @RequestParam(defaultValue = "20") int limit) {
         return searchService.facetedSearch(q, categoria, subcategoria, tipoProjeto,

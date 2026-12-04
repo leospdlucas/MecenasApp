@@ -17,7 +17,7 @@ const initialFilters = (params) => ({
   min_goal: '',
   max_goal: '',
   deadline_within_days: '',
-  sort: params.get('sort') || 'recent',
+  sort: params.get('sort') || '', // '' = automática (relevância com busca, senão recentes)
 });
 
 const SearchPage = () => {
@@ -64,7 +64,7 @@ const SearchPage = () => {
         if (filters.min_goal) params.append('min_goal', filters.min_goal);
         if (filters.max_goal) params.append('max_goal', filters.max_goal);
         if (filters.deadline_within_days) params.append('deadline_within_days', filters.deadline_within_days);
-        params.append('sort', filters.sort);
+        if (filters.sort) params.append('sort', filters.sort);
         params.append('limit', '50');
 
         const response = await api.get(`/search/works?${params.toString()}`);
@@ -74,7 +74,7 @@ const SearchPage = () => {
         const params = new URLSearchParams();
         if (filters.q) params.append('q', filters.q);
         if (filters.categoria) params.append('categoria', filters.categoria);
-        params.append('sort', filters.sort === 'recent' ? 'recent' : 'popular');
+        params.append('sort', (!filters.sort || filters.sort === 'recent') ? 'recent' : 'popular');
         params.append('limit', '50');
 
         const response = await api.get(`/search/authors?${params.toString()}`);
@@ -86,7 +86,7 @@ const SearchPage = () => {
       if (filters.q) urlParams.set('q', filters.q);
       if (filters.categoria) urlParams.set('categoria', filters.categoria);
       if (filters.has_campaign) urlParams.set('has_campaign', 'true');
-      if (filters.sort !== 'recent') urlParams.set('sort', filters.sort);
+      if (filters.sort) urlParams.set('sort', filters.sort);
       setSearchParams(urlParams);
     } catch (error) {
       console.error('Erro na busca:', error);

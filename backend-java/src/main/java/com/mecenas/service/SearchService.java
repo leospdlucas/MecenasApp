@@ -2,7 +2,9 @@ package com.mecenas.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mecenas.common.OffsetPageRequest;
+import com.mecenas.common.TextSearch;
 import com.mecenas.domain.Campaign;
+import com.mecenas.domain.Campaigns;
 import com.mecenas.domain.CampaignStatus;
 import com.mecenas.domain.Categories;
 import com.mecenas.domain.Role;
@@ -87,12 +89,6 @@ public class SearchService {
         return list.subList(from, to);
     }
 
-    private static Specification<Work> textFilter(String q) {
-        String like = "%" + q.toLowerCase() + "%";
-        return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("titulo")), like),
-                cb.like(cb.lower(root.get("descricao")), like));
-    }
 
     /** Busca de obras com filtros (query no Postgres, campanhas/autores em lote). */
     public Map<String, Object> searchWorks(String q, String categoria, String subcategoria,
@@ -111,9 +107,6 @@ public class SearchService {
         }
 
         Specification<Work> spec = (root, query, cb) -> cb.equal(root.get("status"), statusFilter);
-        if (q != null && !q.isBlank()) {
-            spec = spec.and(textFilter(q));
-        }
         if (categoria != null && !categoria.isBlank()) {
             String cat = categoria.toUpperCase();
             spec = spec.and((root, query, cb) -> cb.equal(root.get("categoria"), cat));
@@ -121,18 +114,26 @@ public class SearchService {
         if (subcategoria != null && !subcategoria.isBlank()) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("subcategoria"), subcategoria));
         }
-        List<Work> works = workRepository.findAll(spec, OffsetPageRequest.of(0, 500)).getContent();
+        List<Work> works = workRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        Map<String, Campaign> campaignsByWork = campaignRepository
-                .findByWorkIdIn(works.stream().map(w -> w.id).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(c -> c.workId, Function.identity(), (a, b) -> a));
+        Map<String, Campaign> campaignsByWork = Campaigns.currentByWork(campaignRepository
+                .findByWorkIdIn(works.stream().map(w -> w.id).collect(Collectors.toSet())));
         Map<String, User> authorsById = userRepository
                 .findAllById(works.stream().map(w -> w.authorId).filter(Objects::nonNull)
                         .collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(u -> u.id, Function.identity()));
 
         List<Map<String, Object>> enriched = new ArrayList<>();
+        List<String> tokens = TextSearch.tokens(q);
+        String normalizedQuery = TextSearch.normalize(q);
         for (Work work : works) {
+            int relevance = 0;
+            if (!tokens.isEmpty()) {
+                relevance = WorkSearch.score(work, authorsById.get(work.authorId), tokens, normalizedQuery);
+                if (relevance == 0) {
+                    continue;
+                }
+            }
             Campaign campaign = campaignsByWork.get(work.id);
             if (hasCampaign && campaign == null) {
                 continue;
@@ -175,10 +176,11 @@ public class SearchService {
             doc.put("campaign", campaign == null ? null : toMap(campaign));
             doc.put("progress", progress);
             doc.put("donations_count", donationsCount);
+            doc.put("relevance", relevance);
             enriched.add(doc);
         }
 
-        sortWorkMaps(enriched, sort);
+        sortWorkMaps(enriched, (sort == null || sort.isBlank()) ? (tokens.isEmpty() ? "recent" : "relevance") : sort);
 
         int total = enriched.size();
         List<Map<String, Object>> paginated =
@@ -213,6 +215,8 @@ public class SearchService {
     @SuppressWarnings("unchecked")
     private static void sortWorkMaps(List<Map<String, Object>> works, String sort) {
         Comparator<Map<String, Object>> comparator = switch (sort == null ? "recent" : sort) {
+            case "relevance" -> Comparator.comparingInt(
+                    w -> -((Number) w.getOrDefault("relevance", 0)).intValue());
             case "popular" -> Comparator.comparingLong(
                     w -> -((Number) w.getOrDefault("donations_count", 0)).longValue());
             case "ending_soon" -> Comparator.comparing(w -> {
@@ -263,7 +267,8 @@ public class SearchService {
             }
             long totalRaised = works.isEmpty() ? 0
                     : campaignRepository.findByWorkIdIn(works.stream().map(w -> w.id).toList())
-                            .stream().mapToLong(c -> c.raisedBrl).sum();
+                            .stream().filter(c -> c.status != CampaignStatus.FAILED)
+                            .mapToLong(c -> c.raisedBrl).sum();
 
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("id", author.id);
@@ -308,9 +313,6 @@ public class SearchService {
                                              String prazo, boolean hasCampaign, String sort,
                                              int skip, int limit) {
         Specification<Work> spec = (root, query, cb) -> cb.equal(root.get("status"), WorkStatus.ACTIVE);
-        if (q != null && !q.isBlank()) {
-            spec = spec.and(textFilter(q));
-        }
         if (categoria != null && !categoria.isBlank()) {
             String cat = categoria.toUpperCase();
             spec = spec.and((root, query, cb) -> cb.equal(root.get("categoria"), cat));
@@ -332,18 +334,26 @@ public class SearchService {
                 return root.join("tags").in(tagList);
             });
         }
-        List<Work> allWorks = workRepository.findAll(spec, OffsetPageRequest.of(0, 1000)).getContent();
+        List<Work> allWorks = workRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        Map<String, Campaign> campaignsByWork = campaignRepository
-                .findByWorkIdIn(allWorks.stream().map(w -> w.id).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(c -> c.workId, Function.identity(), (a, b) -> a));
+        Map<String, Campaign> campaignsByWork = Campaigns.currentByWork(campaignRepository
+                .findByWorkIdIn(allWorks.stream().map(w -> w.id).collect(Collectors.toSet())));
         Map<String, User> authorsById = userRepository
                 .findAllById(allWorks.stream().map(w -> w.authorId).filter(Objects::nonNull)
                         .collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(u -> u.id, Function.identity()));
 
         List<Map<String, Object>> filtered = new ArrayList<>();
+        List<String> tokens = TextSearch.tokens(q);
+        String normalizedQuery = TextSearch.normalize(q);
         for (Work work : allWorks) {
+            int relevance = 0;
+            if (!tokens.isEmpty()) {
+                relevance = WorkSearch.score(work, authorsById.get(work.authorId), tokens, normalizedQuery);
+                if (relevance == 0) {
+                    continue;
+                }
+            }
             Campaign campaign = campaignsByWork.get(work.id);
             if (hasCampaign && campaign == null) {
                 continue;
@@ -406,6 +416,7 @@ public class SearchService {
             authorMap.put("name", author != null ? author.name : null);
             authorMap.put("email", author != null ? author.email : null);
             doc.put("author", authorMap);
+            doc.put("relevance", relevance);
             filtered.add(doc);
         }
 
@@ -466,7 +477,7 @@ public class SearchService {
             }
         }
 
-        sortFacetedWorks(filtered, sort);
+        sortFacetedWorks(filtered, (sort == null || sort.isBlank()) ? (tokens.isEmpty() ? "recent" : "relevance") : sort);
 
         int total = filtered.size();
         List<Map<String, Object>> paginated =
@@ -519,6 +530,8 @@ public class SearchService {
         Function<Map<String, Object>, Map<String, Object>> campaignOf =
                 w -> (Map<String, Object>) w.get("campaign");
         Comparator<Map<String, Object>> comparator = switch (sort == null ? "recent" : sort) {
+            case "relevance" -> Comparator.comparingInt(
+                    w -> -((Number) w.getOrDefault("relevance", 0)).intValue());
             case "popular" -> Comparator.comparingLong(w -> {
                 Map<String, Object> c = campaignOf.apply(w);
                 return c == null ? 0 : -((Number) c.getOrDefault("raised_brl", 0)).longValue();
@@ -585,9 +598,8 @@ public class SearchService {
             }
         }
 
-        Map<String, Campaign> campaignsByWork = campaignRepository
-                .findByWorkIdIn(works.stream().map(w -> w.id).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(c -> c.workId, Function.identity(), (a, b) -> a));
+        Map<String, Campaign> campaignsByWork = Campaigns.currentByWork(campaignRepository
+                .findByWorkIdIn(works.stream().map(w -> w.id).collect(Collectors.toSet())));
 
         List<Map<String, Object>> enriched = new ArrayList<>();
         for (Work work : works) {

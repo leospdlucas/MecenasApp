@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
 import CoverImage from './CoverImage';
+import { categoryLabel } from '../lib/categories';
 import { Calendar, Target, TrendingUp, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -44,7 +45,7 @@ const CampaignCard = ({ work, campaign }) => {
         <CardDescription className="line-clamp-2">{work.descricao}</CardDescription>
         <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400 mt-2">
           <span className="px-2 py-1 bg-verde-100 dark:bg-verde-900 text-verde-700 dark:text-verde-200 rounded-full text-xs font-medium">
-            {work.categoria}
+            {categoryLabel(work.categoria)}
           </span>
         </div>
       </CardHeader>

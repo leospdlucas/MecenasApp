@@ -19,11 +19,12 @@ services:
         sync: false
       - key: POSTGRES_PASSWORD
         sync: false
-      # Trocar pela URL da Vercel assim que o frontend estiver no ar
+      # URL do frontend na Vercel. ATENÇÃO: o Render reaplica estes valores a cada
+      # sincronização do blueprint — mudar a URL aqui, não só no painel.
       - key: CORS_ORIGINS
-        value: http://localhost:3000
+        value: https://mecenas-project.vercel.app
       - key: APP_BASE_URL
-        value: http://localhost:3000
+        value: https://mecenas-project.vercel.app
       # Popula os dados de teste na 1ª subida (idempotente). Nunca true em produção.
       - key: SEED_ENABLED
         value: "true"

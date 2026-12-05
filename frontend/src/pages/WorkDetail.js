@@ -59,6 +59,8 @@ const WorkDetail = () => {
         subcategoria: workData.subcategoria,
         descricao: workData.descricao,
         cover_url: workData.cover_url,
+        cover_credit: workData.cover_credit,
+        cover_credit_url: workData.cover_credit_url,
         video_url: workData.video_url,
         autor: {
           id: workData.author_id,
@@ -256,6 +258,15 @@ const WorkDetail = () => {
                 className="w-full h-96 rounded-lg mb-4"
                 iconClassName="text-9xl"
               />
+              {work.cover_url && work.cover_credit && (
+                <p className="-mt-2 mb-4 text-xs text-gray-500 dark:text-gray-400" data-testid="cover-credit">
+                  {work.cover_credit_url ? (
+                    <a href={work.cover_credit_url} target="_blank" rel="noreferrer" className="hover:underline">
+                      {work.cover_credit}
+                    </a>
+                  ) : work.cover_credit}
+                </p>
+              )}
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="text-3xl mb-2">{work.titulo}</CardTitle>

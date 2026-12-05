@@ -361,8 +361,12 @@ public class DevDataSeeder implements CommandLineRunner {
         w.categoria = categoria;
         w.subcategoria = sub;
         w.descricao = desc;
-        // Capa temática por categoria (loremflickr), estável por obra via lock.
-        w.coverUrl = coverUrl(categoria, titulo);
+        // Capa: foto temática curada (Wikimedia Commons, licença livre, com crédito);
+        // obra fora da lista cai no picsum.
+        DemoCovers.Cover capa = DemoCovers.BY_TITLE.get(titulo);
+        w.coverUrl = capa != null ? capa.url() : coverUrl(categoria, titulo);
+        w.coverCredit = capa != null ? capa.credit() : null;
+        w.coverCreditUrl = capa != null ? capa.pageUrl() : null;
         w.status = WorkStatus.ACTIVE;
         w.tags = new ArrayList<>(List.of(tag, Categories.CATEGORIES.get(categoria).name()));
         w.createdAt = daysAgo(idadeDias + 2);

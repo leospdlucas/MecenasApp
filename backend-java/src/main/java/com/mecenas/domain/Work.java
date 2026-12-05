@@ -35,6 +35,14 @@ public class Work extends BaseEntity {
     /** Imagem de capa da obra (URL; upload direto vem no roadmap 1.3). */
     public String coverUrl;
 
+    /** Crédito da capa (ex.: "Foto: Fulano · CC BY 4.0 · Wikimedia Commons"). */
+    @Column(length = 500)
+    public String coverCredit;
+
+    /** Página de origem da foto (autor e licença completos). */
+    @Column(length = 1000)
+    public String coverCreditUrl;
+
     /** Vídeo-pitch da campanha (URL do YouTube; embed na página da obra). */
     public String videoUrl;
 

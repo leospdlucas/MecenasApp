@@ -1,5 +1,11 @@
 # Migração do backend Python (FastAPI) para Java (Spring Boot)
 
+> **2026-12-05 — limpeza do protótipo:** a pasta `backend/` (FastAPI/MongoDB da Emergent), os testes
+> e relatórios em Python, `memory/` e `scripts/` foram removidos do repositório — a migração está
+> concluída e nada em produção usava esse código. O documento de produto da Emergent foi guardado em
+> `docs/PRD-prototipo-emergent.md`. Para consultar o código antigo: `git log -- backend/` e
+> `git show <commit>:backend/<arquivo>` (está todo no histórico). Menções a `backend/` abaixo são registro histórico.
+
 ## Deploy grátis (pré-produção) — plano a executar numa sessão nova
 Objetivo: colocar no ar de graça para o Leo testar. Recomendação:
 - **Postgres**: **Neon** (free tier serverless, não expira como o do Render). Criar projeto, pegar a connection string.
@@ -243,7 +249,7 @@ Converter `backend/` (Python/FastAPI/MongoDB) para `backend-java/` (Java 21 + Sp
 | `routes/subgoals.py` (sub-metas — 5KB) | ✅ feito | `SubgoalService/Controller` + entidade CampaignGoal |
 | `routes/campaign_updates.py` (atualizações — 7KB) | ✅ feito | `CampaignUpdateService/Controller` + e-mail de atualização |
 | Coleções extras | ✅ feito | Todas modeladas como entidades (`subscriptions` só é lida por count no relatório financeiro, sem entidade) |
-| Testes (portar suíte de `backend/tests/`) | ❌ pendente | por último; hoje só existe o teste de contexto (`MecenasApiApplicationTests`), que valida a injeção de todos os beans |
+| Testes | ✅ feito | suíte própria em Java (bloco 3 do roadmap): integração MockMvc+H2 dos fluxos críticos + unitários; a suíte pytest do protótipo não foi portada 1:1 |
 
 ## Correções extras aplicadas durante o porte
 5. Webhooks Stripe (`/webhooks/stripe` e `/webhooks/stripe-subscriptions`) **verificam a assinatura** quando `STRIPE_WEBHOOK_SECRET` está definida (no Python qualquer um podia marcar doações como pagas).
